@@ -6,6 +6,7 @@ import { afterEach, assert, mockHost, mountWorker, test, type MockHost, type Tes
 import * as main from '../library/worker'
 import { byPath, MAX_CHANGED_PATHS, MAX_FILE_BYTES, mattersForIndex, RecipeIndex } from '../library/scan'
 import { zip } from '../src/zip'
+import { toBase64 } from '../src/convert'
 import { gzipSync } from 'node:zlib'
 import type { LibraryAnswer, LibraryNames } from '../library/protocol'
 import { isMarkupName } from '../src/completion'
@@ -559,6 +560,20 @@ test('opens an archive at the recipe: the editor asks which, once', async () => 
   assert.equal(await worker.request('library.selection', { size: pick.size + 1 }), null, 'another archive')
   assert.deepEqual(await worker.request('library.selection', { size: pick.size }), pick)
   assert.equal(await worker.request('library.selection', { size: pick.size }), null, 'used once')
+})
+
+test('answers print.fonts with the three bundled faces as base64, read from assets/fonts', async () => {
+  worker = await mountWorker(main, { host: hostFor(await tempFolder()) })
+  const { fonts } = (await worker.request('print.fonts', {})) as { fonts: { file: string; weight: number; style: string; base64: string }[] }
+  assert.deepEqual(
+    fonts.map((f) => `${f.file} ${f.weight} ${f.style}`),
+    ['eb-garamond-latin-400-normal.woff2 400 normal', 'eb-garamond-latin-400-italic.woff2 400 italic', 'eb-garamond-latin-600-normal.woff2 600 normal']
+  )
+  for (const font of fonts) {
+    const file = await readFile(fileURLToPath(new URL(`../assets/fonts/${font.file}`, import.meta.url)))
+    assert.equal(font.base64, toBase64(file), font.file)
+  }
+  assert.ok(JSON.stringify(fonts).length < 1024 * 1024, 'fits a worker answer')
 })
 
 test('lists recipes with markup problems apart from unreadable files, filters to them, and opens one in Edit', async () => {

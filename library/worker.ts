@@ -19,6 +19,7 @@ import { mattersForIndex, RecipeIndex, type LibraryItem } from './scan'
 import { convertPaths, inUse, placeFor, takenMessage, Uploads, writeConversion } from './convert'
 import { isFile, linksFor, recipesOf, unresolvedLinks, usedByOf } from './links'
 import { LINK_REASONS, normalizePath, REFERENCE_EXTENSIONS } from '../src/recipe-links'
+import { readPrintFonts } from './print-fonts'
 
 /** Wait after the last file change before indexing again. */
 export const CHANGE_DEBOUNCE_MS = 300
@@ -445,6 +446,9 @@ export default function activate(orca: OrcaWorkerApi): void {
     await openFile(workspace, item.relPath)
     return { opened: true, message: '' }
   })
+
+  // Save printable page… embeds these; the answer is about 90 KB of Orca's 1 MiB.
+  orca.panels.handle('print.fonts', async () => ({ fonts: await readPrintFonts() }))
 
   orca.panels.handle('library.selection', ({ size }) => {
     const found = pick

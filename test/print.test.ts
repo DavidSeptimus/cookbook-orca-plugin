@@ -6,8 +6,10 @@ import { parseSchemaOrg } from '../src/formats/schema-org'
 import type { Recipe } from '../src/model'
 import { noteParts } from '../src/notes'
 import { contrast, lightness, parseHex, chroma, type Rgb } from '../src/palette'
-import { CAP_DROP_CHARS, escapeHtml, printAccent, printBody, printableHtml, printCss, sourceLine, viewLine } from '../src/print'
-import { PRINT_FONTS } from '../editor/print-fonts'
+import { CAP_DROP_CHARS, escapeHtml, FONT_FACES, printAccent, printBody, printableHtml, printCss, sourceLine, viewLine } from '../src/print'
+import { readPrintFonts } from '../library/print-fonts'
+import { savePrintable } from '../editor/print'
+import { toBase64 } from '../src/convert'
 
 const text = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
 const bytes = (path: string) => new Uint8Array(readFileSync(new URL(path, import.meta.url)))
@@ -179,7 +181,7 @@ test('the stylesheet is theme-free, scoped and keeps lists and steps whole', () 
 
 test('the saved page stands alone: fonts embedded, no scripts', async () => {
   const tart = await lemonTart()
-  const html = printableHtml(tart, asWritten, printAccent(null), PRINT_FONTS)
+  const html = printableHtml(tart, asWritten, printAccent(null), await readPrintFonts())
   assert.match(html, /^<!doctype html>/)
   lacks(html, /<script|<link|src="https?:|url\("?https?:/i)
   assert.match(html, /Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:; font-src data:"/)
@@ -187,12 +189,70 @@ test('the saved page stands alone: fonts embedded, no scripts', async () => {
   assert.match(html, /<title>Lemon Tart<\/title>/)
 })
 
-test('the embedded fonts are the bundled files (scripts/make-print-fonts.py)', () => {
-  assert.equal(PRINT_FONTS.length, 3)
-  for (const font of PRINT_FONTS) {
-    const file = bytes(`../assets/fonts/${font.file}`)
-    assert.equal(font.base64, btoa(String.fromCharCode(...file)), `${font.file}: run python3 scripts/make-print-fonts.py`)
+test('the worker reads the fonts from assets/fonts', async () => {
+  const fonts = await readPrintFonts()
+  assert.deepEqual(
+    fonts.map(({ file, weight, style }) => ({ file, weight, style })),
+    FONT_FACES.map(({ file, weight, style }) => ({ file, weight, style }))
+  )
+  for (const font of fonts) {
+    assert.equal(font.base64, toBase64(bytes(`../assets/fonts/${font.file}`)), font.file)
   }
+})
+
+type Saved = { suggestedName: string; mimeType: string; data: string }
+
+/** Runs Save printable page with a stand-in Orca whose worker answers `print.fonts` with `answer`. */
+async function saveWith(answer: () => Promise<unknown>): Promise<{ saved: Saved; lines: string[] }> {
+  const g = globalThis as { orca?: unknown }
+  const before = g.orca
+  let saved: Saved | null = null
+  const asked: string[] = []
+  g.orca = {
+    plugin: {
+      request: (name: string) => {
+        asked.push(name)
+        return answer()
+      }
+    },
+    files: {
+      saveAs: async (options: Saved) => {
+        saved = options
+        return { status: 'saved' }
+      }
+    }
+  }
+  try {
+    const notice = await savePrintable(await lemonTart(), asWritten)
+    assert.deepEqual(asked, ['print.fonts'])
+    assert.ok(saved && notice)
+    return { saved: saved as Saved, lines: notice.lines }
+  } finally {
+    g.orca = before
+  }
+}
+
+test('Save printable page embeds the three font files the worker reads', async () => {
+  const { saved, lines } = await saveWith(async () => ({ fonts: await readPrintFonts() }))
+  assert.equal(saved.suggestedName, 'Lemon Tart.html')
+  const embedded = [...saved.data.matchAll(/src: url\("data:font\/woff2;base64,([A-Za-z0-9+/=]+)"\) format\("woff2"\); font-weight: (\d+); font-style: (\w+);/g)]
+  assert.deepEqual(
+    embedded.map((m) => `${m[2]} ${m[3]}`),
+    ['400 normal', '400 italic', '600 normal']
+  )
+  for (const [i, face] of FONT_FACES.entries()) {
+    assert.equal(embedded[i][1], toBase64(bytes(`../assets/fonts/${face.file}`)), face.file)
+  }
+  assert.equal(lines.length, 1)
+})
+
+test('Save printable page still saves, in another serif, when the worker can’t read the fonts', async () => {
+  const { saved, lines } = await saveWith(async () => {
+    throw new Error('No handler')
+  })
+  lacks(saved.data, /@font-face/)
+  assert.match(saved.data, /--pr-serif: "RC Garamond", "EB Garamond", "Iowan Old Style"/)
+  assert.match(lines[1], /couldn’t read its fonts/)
 })
 
 test('note markup splits into the same runs the card draws', () => {
