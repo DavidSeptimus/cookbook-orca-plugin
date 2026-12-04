@@ -187,3 +187,15 @@ test('timer labels keep date hyphens and dash ranges', () => {
     { kind: 'text', text: '.' }
   ])
 })
+
+test('timer markup typed without its sigil is a timer on the card, with no braces or % showing', () => {
+  // Fragments from the survey: braces without `~` (13 files), `%` without braces (10), temperatures in braces (16).
+  assert.equal(drawn('Simmer about {5%minutes}, then for {20%minutes} before transferring.'), 'Simmer about [5 minutes|300], then for [20 minutes|1200] before transferring.')
+  assert.equal(drawn('Rise until puffy, about 1%hour. Bake the bread for 20%minutes, stirring every 30 %minutes.'), 'Rise until puffy, about [1 hour|3600]. Bake the bread for [20 minutes|1200], stirring every [30 minutes|1800].')
+  assert.equal(drawn('Preheat oven to {350%°F}.'), 'Preheat oven to 350°F.')
+  assert.equal(stepParts([{ kind: 'text', text: 'Heat to {180%°C}.' }], 'us').map((p) => (p.kind === 'text' ? p.text : '')).join(''), 'Heat to 350°F.')
+  // A doubled `{}` after a mention and a doubled `~` before a timer show as nothing.
+  assert.equal(drawn('Use a #mixing #bowl{}{} and stir for ~~{3%minutes}.'), 'Use a mixing bowl and stir for [3 minutes|180].')
+  // A percentage and other units in braces stay as written.
+  assert.equal(drawn('Until increased by 50%, about ~{1%hour}. Divide into {10%pieces}.'), 'Until increased by 50%, about [1 hour|3600]. Divide into {10%pieces}.')
+})
