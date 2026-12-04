@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- One undo history in Edit: Cmd+Z in a field takes back its typing step by step, then carries on
+  through the card's edits, and the cursor goes back to where the change was, switching fields when
+  it has to. A Fix, Fix all, a rating and a favorite are one step each. A change made outside while
+  the card is open (another tab, git, an agent) is a step too, instead of clearing the history, and
+  a tab keeps its history when you switch away and back.
 - Links between recipes: a Cooklang recipe reference (`@./sauces/Hollandaise{150%g}`) shows as
   a link in the card and Cook mode that opens that recipe; its amount scales like any
   ingredient's. A reference that leads nowhere is plain text, with a title saying why. In Edit,

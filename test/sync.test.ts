@@ -79,18 +79,27 @@ test('when both change the same line, the person on the card wins', async () => 
   t.close()
 })
 
-test('an outside change with nothing pending redraws the card and clears undo', async () => {
+test('an outside change with nothing pending redraws the card and is one step undo takes back', async () => {
   const t = await open(cooklang, cook)
   const reasons: string[] = []
   t.controller.onUpdate((reason) => reasons.push(reason))
   t.controller.apply({ kind: 'meta', field: 'servings', value: '2' })
   await t.host.flush()
-  assert.ok(t.controller.canUndo)
-  t.host.replace(t.host.text?.replace('Shakshuka', 'Shakshouka') ?? '')
+  const edited = t.host.text ?? ''
+  t.host.replace(edited.replace('Shakshuka', 'Shakshouka'))
   await t.host.flush()
   assert.equal(t.controller.state.file?.recipes[0].title, 'Shakshouka')
-  assert.equal(t.controller.canUndo, false)
   assert.deepEqual(reasons, ['edit', 'outside'])
+  // Back across the outside change, then the card's own edit; redo puts both back.
+  assert.equal(t.controller.undo()?.outside, true)
+  assert.equal(t.controller.source, edited)
+  assert.equal(t.controller.undo()?.outside, false)
+  await t.host.flush()
+  assert.equal(t.host.text, cook)
+  assert.ok(t.controller.redo())
+  assert.ok(t.controller.redo())
+  await t.host.flush()
+  assert.equal(t.host.text, edited.replace('Shakshuka', 'Shakshouka'))
   t.close()
 })
 

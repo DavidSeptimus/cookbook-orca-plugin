@@ -30,9 +30,17 @@
  * counts as chosen, since today such a tab visibly stands apart and reopens that way; one that
  * matches it counts as not chosen, so it follows a Default units or Default style set later. At
  * Last used, the default, a tab shows the same either way.
+ *
+ * An entry also keeps the tab's undo history (src/history.ts), as the steps' differences within
+ * STORED_HISTORY_CHARS, with the hash of the text it ends at. It belongs to the tab and to that
+ * text alone: a frame takes it on only from an entry it takes over (never one it copies, which may
+ * be another file's or another frame's) and only when the document is exactly the text the history
+ * ends at. Anything else, such as an edit that never reached Orca or a change made while the card
+ * wasn't open, starts the tab with no history rather than one that would undo into the wrong text.
  */
 
 import { loadStyle, type BookStyle } from './book'
+import { readStoredHistory, type StoredHistory } from './history'
 import type { Region } from './unit-table'
 import type { UnitMode } from './units'
 import { loadUnits } from './view-memory'
@@ -78,7 +86,7 @@ export type TabView = {
 export type Fingerprint = { hash: string; lines: string[]; title?: string }
 
 /** `title`: the document's title line hash, '' for none; missing in entries saved before it was recorded. */
-type Entry = { at: number; workspace: string; hash: string; prev: string; lines: string[]; title?: string; view: TabView }
+type Entry = { at: number; workspace: string; hash: string; prev: string; lines: string[]; title?: string; view: TabView; history?: StoredHistory }
 
 export type TabMemoryOptions = {
   now?: () => number
@@ -108,10 +116,14 @@ export type TabHandle = {
   readonly match: Match
   /** The matching entry was held by another live frame, so its view was copied to a new entry (as a `similar` one always is). */
   readonly contested: boolean
+  /** This tab's undo history, only from an entry taken over whose history ends at this very text. */
+  readonly history: StoredHistory | null
   /** Writes this tab's view; storage that is missing or full just forgets. */
   save(view: TabView): void
   /** The document changed (an edit or an outside write): the entry follows it. */
   setDocument(doc: Fingerprint): void
+  /** The undo history to keep with the view from the next write; kept only while its `end` is the document's hash. */
+  setHistory(history: StoredHistory | null): void
   /** Renews this frame's lease, or moves to a new entry if another live frame holds this one. */
   beat(): void
   /** Gives up the lease (the frame is going), so the next frame on this document takes the entry over. */
@@ -311,11 +323,17 @@ function readEntry(raw: string | null): Entry | null {
       prev: str(e.prev, ''),
       lines: Array.isArray(e.lines) ? e.lines.filter((l): l is string => typeof l === 'string') : [],
       ...(typeof e.title === 'string' ? { title: e.title } : {}),
-      view: e.view as TabView
+      view: e.view as TabView,
+      ...storedHistoryOf(e.history)
     }
   } catch {
     return null
   }
+}
+
+function storedHistoryOf(v: unknown): { history?: StoredHistory } {
+  const history = v === undefined ? null : readStoredHistory(v)
+  return history ? { history } : {}
 }
 
 function keysWith(storage: Store, prefix: string): string[] {
@@ -447,6 +465,8 @@ export function openTab(storage: Store | undefined, doc: Fingerprint, workspace:
   let match: Match = 'none'
   let contested = false
   let restored: TabView | null = null
+  let restoredHistory: StoredHistory | null = null
+  let history: StoredHistory | null = null
   let current = { hash: doc.hash, prev: '', lines: doc.lines, title: doc.title ?? '' }
 
   /** Another frame's lease on `entryId`, renewed lately (and since `since`, when given). */
@@ -488,6 +508,7 @@ export function openTab(storage: Store | undefined, doc: Fingerprint, workspace:
         contested = best.held
         if (!contested && match === 'exact') {
           id = best.key.slice(PREFIX.length)
+          restoredHistory = best.entry.history?.end === doc.hash ? best.entry.history : null
         }
         if (contested || match === 'similar') {
           restored = { ...restored, drafts: [], focus: null }
@@ -500,6 +521,7 @@ export function openTab(storage: Store | undefined, doc: Fingerprint, workspace:
   claim()
 
   let last: TabView | null = restored
+  history = restoredHistory
   /** Another live frame took this entry (while this one was hidden): carry on in a new one. */
   const keepOwn = (store: Store) => {
     if (heldByOther(store, id)) {
@@ -511,7 +533,8 @@ export function openTab(storage: Store | undefined, doc: Fingerprint, workspace:
     if (!storage) {
       return
     }
-    const entry: Entry = { at: now(), workspace, hash: current.hash, prev: current.prev, lines: current.lines, title: current.title, view: trimmed(view) }
+    const kept = history && history.end === current.hash && (history.undo.length || history.redo.length) ? { history } : {}
+    const entry: Entry = { at: now(), workspace, hash: current.hash, prev: current.prev, lines: current.lines, title: current.title, view: trimmed(view), ...kept }
     const json = JSON.stringify(entry)
     try {
       keepOwn(storage)
@@ -530,6 +553,7 @@ export function openTab(storage: Store | undefined, doc: Fingerprint, workspace:
     restored,
     match,
     contested,
+    history: restoredHistory,
     save(view) {
       last = view
       write(view)
@@ -542,6 +566,9 @@ export function openTab(storage: Store | undefined, doc: Fingerprint, workspace:
       if (last) {
         write(last)
       }
+    },
+    setHistory(next) {
+      history = next
     },
     beat() {
       if (!storage) {

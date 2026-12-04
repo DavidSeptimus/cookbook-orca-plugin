@@ -80,7 +80,10 @@ function install(win: Window): void {
     const start = el.selectionStart ?? 0
     const end = el.selectionEnd ?? start
     const from = command === 'delete' && start === end ? Math.max(0, start - 1) : start
-    el.setRangeText(command === 'insertText' ? text : '', from, end, 'end')
+    const inserted = command === 'insertText' ? text : ''
+    el.setRangeText(inserted, from, end, 'end')
+    // happy-dom's 'end' puts the caret at the end of the whole text, not of what was inserted.
+    el.setSelectionRange(from + inserted.length, from + inserted.length)
     el.dispatchEvent(new win.InputEvent('input', { bubbles: true, inputType: command === 'insertText' ? 'insertText' : 'deleteContentBackward', data: command === 'insertText' ? text : null }) as unknown as Event)
     return true
   }

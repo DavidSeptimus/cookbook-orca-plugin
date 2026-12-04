@@ -74,6 +74,11 @@ describes each kind. Press Cmd+S (Ctrl+S) to save; Orca's
 auto save works too. If an agent or another editor changes the file while you have unsaved edits,
 the two are merged.
 
+Cmd+Z (Ctrl+Z) undoes, in a field and out of one: first what you've typed in the field, then the
+card's edits, a Fix, a rating, and changes made outside the card while it's open; Shift+Cmd+Z or
+Ctrl+Y redoes. The cursor goes back to where the change was. Each tab keeps its own history while
+you switch between tabs.
+
 **New recipe** in the tab bar's **+** menu, or in the Recipes panel, starts an empty Cooklang
 recipe in Edit mode.
 
