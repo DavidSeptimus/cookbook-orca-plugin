@@ -288,13 +288,35 @@ function insertParagraph(doc: CookDocument, offset: number, paragraph: string): 
   return { start: offset, end: offset, text: eol + eol + body + (atEnd && !doc.text.slice(offset) ? eol : '') }
 }
 
+/**
+ * The name a mention is written with after the card's name field says `typed`. A plain name is
+ * replaced as typed, so typing `./sauces/Hollandaise` makes it a recipe reference. A reference
+ * stays one: its field holds the path (src/model.ts `editableName`), and what's typed is the new
+ * path when it starts with `./` or `../`, else the name in the same folder (`Béarnaise` for
+ * `./sauces/Hollandaise` is `./sauces/Béarnaise`). The path, its display name or nothing at all
+ * changes nothing.
+ */
+function renamed(m: Mention, typed: string | undefined): string {
+  if (typed === undefined) {
+    return m.nameRaw
+  }
+  const t = typed.trim()
+  const path = recipeReference(m.nameRaw)
+  if (!path) {
+    return t !== m.name ? t : m.nameRaw
+  }
+  if (t === '' || t === path || t === m.name) {
+    return m.nameRaw
+  }
+  return /^\.{1,2}\//.test(t) ? t : `${path.slice(0, path.lastIndexOf('/') + 1)}${t}`
+}
+
 function rewriteMention(
   m: Mention,
   original: string,
   change: { name?: string; quantity?: string; unit?: string; note?: string }
 ): string {
-  const nameRaw =
-    change.name !== undefined && change.name.trim() !== m.name ? change.name.trim() : m.nameRaw
+  const nameRaw = renamed(m, change.name)
   // Compared with the amount and note as the card reads them (`{4.5%cups (540 g)}` is 4.5 cups,
   // note `540 g`); a change writes them the spec's way, `{4.5%cups}(540 g)`.
   const read = mentionAmount(m)

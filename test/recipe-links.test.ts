@@ -10,9 +10,9 @@ import type { LibraryAnswer, LibraryNames, RecipeLinks } from '../library/protoc
 import { usedText } from '../library/panel'
 import { applyInsertion, completionContext, insertion, rankReferences } from '../src/completion'
 import { stepIngredients, stepParts } from '../src/cook'
-import { parseCooklang } from '../src/formats/cooklang'
+import { applyCooklangEdit, parseCooklang } from '../src/formats/cooklang'
 import { ingredientView } from '../src/ingredient-view'
-import { allSteps } from '../src/model'
+import { allSteps, editableName, type Ingredient } from '../src/model'
 import {
   identifyRecipe,
   LINK_REASONS,
@@ -70,6 +70,67 @@ test('a reference’s amount scales and converts like any ingredient’s; the re
   assert.ok(item)
   assert.equal(ingredientView(item, 2, 'orig').amount.text, '300 g')
   assert.equal(ingredientView(item, 0.5, 'orig').amount.text, '75 g')
+})
+
+// ---------------------------------------------------------------- editing a reference's row
+
+const SAUCED = 'Spoon @./sauces/Hollandaise{150%g}(warm) over each, then more @&./sauces/Hollandaise{}.\n'
+
+function row(text: string, name: string): Ingredient {
+  const item = parseCooklang(text).recipes[0].ingredientSections.flatMap((s) => s.items).find((i) => i.name === name)
+  assert.ok(item, name)
+  return item
+}
+
+/** The step text after the Edit row of `name` is saved with `change`. */
+function saveRow(text: string, name: string, change: Partial<Ingredient>): string {
+  const item = row(text, name)
+  const value = { quantity: item.quantity, unit: item.unit, name: editableName(item), note: item.note, ...change }
+  return applyCooklangEdit(text, { kind: 'ingredient.update', id: item.id, value: { quantity: value.quantity, unit: value.unit, name: value.name, note: value.note } })
+}
+
+test('a reference’s name field holds its path, and saving it unchanged changes nothing', () => {
+  assert.equal(editableName(row(SAUCED, 'Hollandaise')), './sauces/Hollandaise')
+  assert.equal(saveRow(SAUCED, 'Hollandaise', {}), SAUCED)
+  // A caller sending the name the card shows doesn't drop the link either.
+  assert.equal(saveRow(SAUCED, 'Hollandaise', { name: 'Hollandaise' }), SAUCED)
+  assert.equal(saveRow(SAUCED, 'Hollandaise', { name: '' }), SAUCED)
+})
+
+test('renaming a reference edits its path; amounts and notes stay, every mention follows', () => {
+  assert.equal(saveRow(SAUCED, 'Hollandaise', { name: './sauces/Béarnaise' }), 'Spoon @./sauces/Béarnaise{150%g}(warm) over each, then more @&./sauces/Béarnaise{}.\n')
+  assert.equal(saveRow(SAUCED, 'Hollandaise', { name: '../basics/Hollandaise' }), 'Spoon @../basics/Hollandaise{150%g}(warm) over each, then more @&../basics/Hollandaise{}.\n')
+  // Only a name: the reference keeps its folder, never quietly turning into a plain ingredient.
+  const bearnaise = saveRow(SAUCED, 'Hollandaise', { name: 'Béarnaise' })
+  assert.equal(bearnaise, 'Spoon @./sauces/Béarnaise{150%g}(warm) over each, then more @&./sauces/Béarnaise{}.\n')
+  const item = row(bearnaise, 'Béarnaise')
+  assert.deepEqual([item.reference, item.quantity, item.unit, item.note], ['./sauces/Béarnaise', '150', 'g', 'warm'])
+})
+
+test('a reference’s amount and note change in its row, its path kept', () => {
+  assert.equal(saveRow(SAUCED, 'Hollandaise', { quantity: '200' }), 'Spoon @./sauces/Hollandaise{200%g}(warm) over each, then more @&./sauces/Hollandaise{}.\n')
+  assert.equal(saveRow(SAUCED, 'Hollandaise', { note: 'kept warm' }), 'Spoon @./sauces/Hollandaise{150%g}(kept warm) over each, then more @&./sauces/Hollandaise{}.\n')
+})
+
+test('a rename to a path that leads nowhere stays a reference, shown as plain text with its reason', () => {
+  const text = saveRow(SAUCED, 'Hollandaise', { name: './sauces/Mornay' })
+  assert.equal(row(text, 'Mornay').reference, './sauces/Mornay')
+  const has = (p: string) => p === 'sauces/Hollandaise.cook'
+  assert.deepEqual(resolveReference('Benedict.cook', './sauces/Mornay', has), { path: null, reason: LINK_REASONS.missing })
+})
+
+test('a plain ingredient renamed to start with ./ or ../ becomes a reference, amount and note kept', () => {
+  const butter = 'Melt @butter{150%g}(soft) and add @salt.\n'
+  const linked = saveRow(butter, 'butter', { name: './Brown Butter' })
+  assert.equal(linked, 'Melt @./Brown Butter{150%g}(soft) and add @salt.\n')
+  assert.deepEqual([row(linked, 'Brown Butter').reference, row(linked, 'Brown Butter').quantity, row(linked, 'Brown Butter').note], ['./Brown Butter', '150', 'soft'])
+  // A bare word gets the braces a reference needs.
+  assert.equal(saveRow(butter, 'salt', { name: '../pantry/Smoked Salt' }), 'Melt @butter{150%g}(soft) and add @../pantry/Smoked Salt{}.\n')
+  // And back: a plain name typed over a plain one stays plain.
+  assert.equal(saveRow(butter, 'butter', { name: 'ghee' }), 'Melt @ghee{150%g}(soft) and add @salt.\n')
+  // Adding a new ingredient by its path makes a reference too.
+  const added = applyCooklangEdit(butter, { kind: 'ingredient.add', sectionId: 'section:0', stepId: 'step:0', value: { quantity: '2', unit: 'tbsp', name: './sauces/Hollandaise', note: '' } })
+  assert.equal(row(added, 'Hollandaise').reference, './sauces/Hollandaise')
 })
 
 // ---------------------------------------------------------------- paths
