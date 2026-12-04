@@ -350,8 +350,8 @@ li.done .ck-timer-chip:not(.running):not(.done) { color: inherit; border-color: 
 // src/card.ts and the modules it imports, bundled by esbuild@0.25.12. Change the plugin's src/ and run
 //   node scripts/make-card-logic.mjs
 // from the plugin repository to regenerate it. Pure functions (no DOM), exposed as `RC`.
-// sources-sha256: c1c2344bce54a5b28a807f96ee7f9f6d8b820b6fb7e842902bc33c8097aed4c5
-// bundle-sha256: 9e1f01bba3dda1fd145eac697581a00e6b852916e068465b24ec467d7d516c2a
+// sources-sha256: aa6cc53152c676be14465523083a12637fd893f8df7b97b5939c24142553e931
+// bundle-sha256: 49fdea6c662fcecefddf48b1429f8f3f78d5054b0b960ead9aa6f73137f3c7ba
 var RC = (() => {
   "use strict";
   var __defProp = Object.defineProperty;
@@ -1674,7 +1674,7 @@ var RC = (() => {
   var NUM2 = `\\d+(?:[.,]\\d+)?|\\d*\\s*[½⅓⅔¼¾]|${Object.keys(WORD_NUMBERS).join("|")}`;
   var UNIT = "seconds?|secs?|minutes?|mins?|hours?|hrs?|hr|h";
   var DURATION_RE = new RegExp(
-    `(?<![\\p{L}\\p{N}])(?:(?:an?\\s+)?half[\\s-]+(?:an?\\s+)?(hours?|minutes?)|(${NUM2})(?:\\s*(?:-|–|—|to)\\s*(${NUM2}))?[\\s-]*(${UNIT})(\\s+and\\s+a\\s+half)?(?:\\s*(?:and\\s*)?(\\d+)\\s*(minutes?|mins?|m))?)(?![\\p{L}])`,
+    `(?<![\\p{L}\\p{N}])(?:(?:an?\\s+)?half[\\s-]+(?:an?\\s+)?(hours?|minutes?)|(${NUM2})(?:(?:\\s*(?:-|–|—|to)\\s*|(?<=\\bbetween\\s+(?:${NUM2}))\\s+and\\s+)(${NUM2}))?[\\s-]*(${UNIT})(\\s+and\\s+a\\s+half)?(?:\\s*(?:and\\s*)?(\\d+)\\s*(minutes?|mins?|m))?)(?![\\p{L}])`,
     "giu"
   );
   function numberOf(text) {
@@ -1705,6 +1705,17 @@ var RC = (() => {
     }
     return out;
   }
+  var RANGE_LEAD = new RegExp(`(?:\\bbetween\\s+(${NUMBER_SOURCE})\\s+and|(?<![\\p{L}\\p{N}/.,])(${NUMBER_SOURCE})(?:\\s+to|\\s*[-–]))\\s*$`, "iu");
+  var RANGE_JOIN = /^\s*(?:to|[-–])\s*$/i;
+  function rangeFrom(low, quantity) {
+    const from = parseNumber(low.trim());
+    const to = parseAmount(quantity);
+    return from !== null && to?.kind === "number" && from < to.value ? `${low.trim()}-${quantity.trim()}` : null;
+  }
+  function timerPart(name, quantity, unit) {
+    const shown = [displayQuantity(quantity), unit].filter(Boolean).join(" ") || name;
+    return { kind: "timer", text: shown, name, seconds: timerSeconds(quantity, unit) };
+  }
   function stepParts(tokens, units) {
     const out = [];
     const text = (t) => {
@@ -1712,6 +1723,7 @@ var RC = (() => {
         out.push({ kind: "text", text: t });
       }
     };
+    let lastTimer = null;
     for (const token of tokens) {
       if (token.kind === "text") {
         const shown = prose(token.text, units);
@@ -1723,13 +1735,37 @@ var RC = (() => {
         }
         text(shown.slice(last));
       } else if (token.kind === "timer") {
-        const shown = [displayQuantity(token.quantity), token.unit].filter(Boolean).join(" ") || token.name;
-        out.push({ kind: "timer", text: shown, name: token.name, seconds: timerSeconds(token.quantity, token.unit) });
+        out.push(foldRange(out, token, lastTimer) ?? timerPart(token.name, token.quantity, token.unit));
+        lastTimer = { at: out.length - 1, quantity: token.quantity, unit: token.unit };
       } else {
         out.push(token);
       }
     }
     return out;
+  }
+  function foldRange(out, token, lastTimer) {
+    const before = out[out.length - 1];
+    if (before?.kind !== "text") {
+      return null;
+    }
+    const lead = before.text.match(RANGE_LEAD);
+    const quantity = lead ? rangeFrom(lead[1] ?? lead[2], token.quantity) : null;
+    if (lead && quantity) {
+      const rest = before.text.slice(0, lead.index);
+      if (rest) {
+        before.text = rest;
+      } else {
+        out.pop();
+      }
+      return timerPart(token.name, quantity, token.unit);
+    }
+    const joined = lastTimer && lastTimer.at === out.length - 2 && RANGE_JOIN.test(before.text) && lastTimer.unit.trim().toLowerCase() === token.unit.trim().toLowerCase();
+    const range = joined && lastTimer ? rangeFrom(lastTimer.quantity, token.quantity) : null;
+    if (range) {
+      out.splice(out.length - 2, 2);
+      return timerPart(token.name, range, token.unit);
+    }
+    return null;
   }
 
   // src/density.ts

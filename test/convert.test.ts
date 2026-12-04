@@ -203,6 +203,9 @@ test('Cooklang: plain durations become timers; compound and worded ones stay as 
   const r = plainRecipe(['Rest 1 hour 15 minutes, then bake 25–30 mins and leave an hour. Boil 1½ hours, a 10-minute rest.'], [])
   const { text } = convertRecipe(r, 'cooklang')
   assert.match(text, /Rest 1 hour 15 minutes, then bake ~\{25-30%mins\} and leave an hour\. Boil ~\{1½%hours\}, a 10-minute rest\./)
+  // A range in words is one timer, never the low end left in the text (`between 2 and ~{4%hours}`).
+  const ranges = convertRecipe(plainRecipe(['Let it rise for between 2 and 4 hours, then bake 55 to 65 minutes.'], []), 'cooklang').text
+  assert.match(ranges, /Let it rise for ~\{2-4%hours\}, then bake ~\{55-65%minutes\}\./)
 })
 
 test('Cooklang: an ingredient no step names goes in a "Have ready" step; nothing is lost', () => {
