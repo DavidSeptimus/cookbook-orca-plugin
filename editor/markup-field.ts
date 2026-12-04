@@ -10,7 +10,9 @@
  * so Cmd+S's commit (app.ts commitActiveField), Escape and Cmd+Enter work as before.
  *
  * Completions (src/completion.ts) open as you type after `@`, `#` or `%`: this recipe's names
- * first, then the workspace's, which the Recipes panel's worker lists (`library.names`).
+ * first, then the workspace's, which the Recipes panel's worker lists (`library.names`). After
+ * `@./` or `@../` they offer the workspace's recipes, as paths from this recipe's folder with their
+ * titles beside them, once the worker has said which file this is (editor/recipe-links.ts).
  *
  * Markup problems (src/formats/cooklang/issues.ts) are underlined, dotted, in the mirror; the
  * pointer over one shows its message as the field's title. With the caret in one, a line under the
@@ -18,15 +20,16 @@
  * A fix goes through the editing commands like typing (Cmd+Z undoes it) and commits with the field.
  */
 
-import { completionContext, completionKey, initialActive, insertion, nameKey, rankNames, rankUnits, recipeNames, type CompletionContext, type Suggestion } from '../src/completion'
+import { completionContext, completionKey, initialActive, insertion, nameKey, rankNames, rankReferences, rankUnits, recipeNames, type CompletionContext, type Suggestion } from '../src/completion'
 import { highlightPieces } from '../src/formats/cooklang/highlight'
 import { stepIssues, type IssueKind, type MarkupIssue } from '../src/formats/cooklang/issues'
 import type { LibraryNames } from '../library/protocol'
 import { h } from './dom'
+import { selfPath } from './recipe-links'
 
-type WorkspaceNames = Pick<LibraryNames, 'ingredients' | 'cookware'>
+type WorkspaceNames = Pick<LibraryNames, 'ingredients' | 'cookware' | 'recipes'>
 
-const NONE: WorkspaceNames = { ingredients: [], cookware: [] }
+const NONE: WorkspaceNames = { ingredients: [], cookware: [], recipes: [] }
 let workspaceNames: Promise<WorkspaceNames> | null = null
 let listening = false
 
@@ -48,7 +51,7 @@ function workspace(): Promise<WorkspaceNames> {
   }
   workspaceNames ??= plugin
     .request('library.names', {}, { timeoutMs: 5000 })
-    .then((answer) => ({ ingredients: answer.ingredients, cookware: answer.cookware }))
+    .then((answer) => ({ ingredients: answer.ingredients, cookware: answer.cookware, recipes: answer.recipes ?? [] }))
     .catch(() => NONE)
   return workspaceNames
 }
@@ -75,7 +78,8 @@ const METRICS = [
   'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width'
 ]
 
-const LABELS = { ingredient: ['ingredient', 'ingredients'], cookware: ['piece of cookware', 'pieces of cookware'], unit: ['unit', 'units'] }
+const LABELS = { ingredient: ['ingredient', 'ingredients'], cookware: ['piece of cookware', 'pieces of cookware'], unit: ['unit', 'units'], recipe: ['recipe', 'recipes'] }
+const LIST_LABELS = { ingredient: 'Ingredients', cookware: 'Cookware', unit: 'Units', recipe: 'Recipes' }
 
 export type MarkupFieldOptions = {
   /** The recipe's other steps as written, for this recipe's own names; the field's own text is read live. */
@@ -336,10 +340,10 @@ export function markupField(el: HTMLTextAreaElement, options: MarkupFieldOptions
       return
     }
     const kind = ctx.kind
-    list.setAttribute('aria-label', kind === 'ingredient' ? 'Ingredients' : kind === 'cookware' ? 'Cookware' : 'Units')
+    list.setAttribute('aria-label', LIST_LABELS[kind])
     list.replaceChildren(
       ...items.map((item, i) => {
-        const detail = item.source === 'recipe' ? 'this recipe' : item.source === 'workspace' ? `${item.count} ${item.count === 1 ? 'recipe' : 'recipes'}` : ''
+        const detail = item.detail ?? (item.source === 'recipe' ? 'this recipe' : item.source === 'workspace' ? `${item.count} ${item.count === 1 ? 'recipe' : 'recipes'}` : '')
         const option = h('div', { class: 'rc-complete-item', role: 'option', id: `${id}-${i}`, 'aria-selected': String(i === active) },
           h('span', { class: 'rc-complete-name' }, item.name),
           detail ? h('span', { class: 'rc-complete-detail' }, detail) : null)
@@ -373,6 +377,9 @@ export function markupField(el: HTMLTextAreaElement, options: MarkupFieldOptions
   }
 
   function suggestions(c: CompletionContext, ws: WorkspaceNames): Suggestion[] {
+    if (c.kind === 'recipe') {
+      return rankReferences(c.query, selfPath(), ws.recipes)
+    }
     // This field as typed, without the mention being typed, which isn't a name the recipe uses yet.
     const own = recipeNames([...options.others(), el.value.slice(0, c.start) + el.value.slice(c.end)])
     if (c.kind === 'unit') {

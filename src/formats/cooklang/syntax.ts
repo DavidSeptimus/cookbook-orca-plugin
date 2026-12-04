@@ -655,7 +655,8 @@ function mentionToken(m: Mention): StepToken {
   const unit = m.amount?.unit ?? ''
   if (m.kind === 'ingredient') {
     const a = mentionAmount(m)
-    return { kind: 'ingredient', name: m.name, quantity: a.quantity, unit: a.unit, note: a.note, fixed: a.fixed, ...(a.parts ? { parts: a.parts } : {}) }
+    const reference = recipeReference(m.nameRaw)
+    return { kind: 'ingredient', name: m.name, quantity: a.quantity, unit: a.unit, note: a.note, fixed: a.fixed, ...(a.parts ? { parts: a.parts } : {}), ...(reference ? { reference } : {}) }
   }
   if (m.kind === 'cookware') {
     return { kind: 'cookware', name: m.name, quantity }

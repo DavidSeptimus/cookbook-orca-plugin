@@ -76,6 +76,20 @@ the two are merged.
 **New recipe** in the tab bar's **+** menu, or in the Recipes panel, starts an empty Cooklang
 recipe in Edit mode.
 
+## Links between recipes
+
+A Cooklang ingredient whose name starts with `./` or `../` is another recipe:
+`@./sauces/Hollandaise{150%g}` names `sauces/Hollandaise.cook` beside this recipe. The card and
+Cook mode show it as **Hollandaise**, underlined; click it (or press Enter on it) to open that
+recipe. Its amount scales and converts like any ingredient's; the recipe it opens isn't scaled. A
+link that leads nowhere, such as a misspelt path, shows as plain text, and the pointer over it says
+why. In Edit, typing `@./` or `@../` offers the workspace's recipes, with their titles, as paths
+from this recipe's folder.
+
+Orca doesn't tell the card which file it shows, so the Recipes panel's worker finds it by its text
+among the workspace's recipes. A recipe that isn't saved in the workspace can't follow its links
+yet.
+
 ## Paprika exports and Convert
 
 ![A Paprika archive searched for chickpeas](screenshots/paprika.png)

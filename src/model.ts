@@ -62,6 +62,11 @@ export type Ingredient = {
    * up, scale and convert them (src/sums.ts); `quantity` and `unit` then hold the sum as written.
    */
   parts?: MentionAmount[]
+  /**
+   * Cooklang: the path of the recipe this ingredient is (`./sauces/Hollandaise` for
+   * `@./sauces/Hollandaise{150%g}`), relative to the recipe's own folder; `name` is its last segment.
+   */
+  reference?: string
 }
 
 export type MentionAmount = { quantity: string; unit: string; fixed: boolean }
@@ -82,7 +87,7 @@ export type Step = {
 
 export type StepToken =
   | { kind: 'text'; text: string }
-  | { kind: 'ingredient'; name: string; quantity: string; unit: string; note: string; fixed: boolean; parts?: MentionAmount[] }
+  | { kind: 'ingredient'; name: string; quantity: string; unit: string; note: string; fixed: boolean; parts?: MentionAmount[]; reference?: string }
   | { kind: 'cookware'; name: string; quantity: string }
   | { kind: 'timer'; name: string; quantity: string; unit: string }
 

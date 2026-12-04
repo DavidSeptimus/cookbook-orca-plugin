@@ -12,6 +12,7 @@ import { scaleHint } from '../src/kitchen'
 import { ingredientView } from '../src/ingredient-view'
 import type { UnitMode } from '../src/units'
 import { h } from './dom'
+import { referenceNode } from './recipe-links'
 import { stepNodes } from './step-text'
 import type { TimerBoard } from './timers'
 
@@ -32,7 +33,7 @@ export type CookContext = {
   notes: HTMLElement | null
 }
 
-type Row = Pick<Ingredient, 'name' | 'quantity' | 'unit' | 'note' | 'fixed' | 'optional' | 'parts'>
+type Row = Pick<Ingredient, 'name' | 'quantity' | 'unit' | 'note' | 'fixed' | 'optional' | 'parts' | 'reference'>
 
 function ingredientRow(ctx: CookContext, section: string, item: Row) {
   const { name, optional } = item
@@ -43,7 +44,7 @@ function ingredientRow(ctx: CookContext, section: string, item: Row) {
     if (amount.text) {
       t.append(h('span', { class: 'rc-qty', title: amount.exact ? `Exactly ${amount.exact}` : undefined }, amount.text), ' ')
     }
-    t.append(shown.name)
+    t.append(referenceNode(shown.name, item.reference))
     if (shown.note) {
       t.append(h('span', { class: 'rc-ing-note' }, `, ${shown.note}`))
     }

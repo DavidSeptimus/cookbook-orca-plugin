@@ -19,6 +19,7 @@ import {
   decodeEntities,
   mentionAmount,
   parseDocument,
+  recipeReference,
   scanStep,
   stripComments,
   type CookDocument,
@@ -103,7 +104,9 @@ function list(entry: YamlEntry | undefined): string[] {
 }
 
 function rowKey(m: Mention): string {
-  return `${m.name.toLowerCase()}${m.modifiers.includes('?') ? '?' : ''}`
+  // A recipe reference is its path: `./sauces/Hollandaise` and an ingredient called Hollandaise are two rows.
+  const reference = recipeReference(m.nameRaw)
+  return `${reference ? `ref:${reference.toLowerCase()}` : m.name.toLowerCase()}${m.modifiers.includes('?') ? '?' : ''}`
 }
 
 function analyse(text: string): Parsed {
@@ -202,6 +205,7 @@ function quantifiedMentions(row: IngredientRow): Mention[] {
 
 function rowToIngredient(id: string, row: IngredientRow): Ingredient {
   const named = row.mentions.find((m) => !m.modifiers.includes('&')) ?? row.mentions[0]
+  const reference = recipeReference(named.nameRaw)
   const amounts = quantifiedMentions(row).map(mentionAmount)
   let quantity = ''
   let unit = ''
@@ -224,7 +228,8 @@ function rowToIngredient(id: string, row: IngredientRow): Ingredient {
     optional: named.modifiers.includes('?'),
     fixed,
     quantityEditable: each.length <= 1,
-    ...(parts ? { parts } : {})
+    ...(parts ? { parts } : {}),
+    ...(reference ? { reference } : {})
   }
 }
 
