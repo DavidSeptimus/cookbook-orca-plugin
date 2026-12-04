@@ -1,7 +1,17 @@
 {
   "extends": "./.orca/types/tsconfig.json",
   "compilerOptions": {
-    "noEmit": true
+    "noEmit": true,
+    "paths": {
+      "happy-dom": [
+        "./test/dom/happy-dom.d.ts"
+      ]
+    }
   },
-  "include": ["editor", "src", "library", "test"]
+  "include": [
+    "editor",
+    "src",
+    "library",
+    "test"
+  ]
 }
