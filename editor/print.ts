@@ -8,15 +8,16 @@
  * controls and the timer strip never reach the paper. When Orca's isolated frames are turned off
  * it falls back to an iframe sandboxed without allow-modals, where Chromium ignores
  * window.print(); there the control saves the same page as a self-contained HTML file to print
- * from a browser instead, through Orca's save dialog.
+ * from a browser instead, through Orca's save dialog. Printing here loads EB Garamond from
+ * assets/fonts by URL (editor/book-styles.ts); the saved page embeds the same files, which the
+ * plugin's worker reads when the page is saved (library/print-fonts.ts).
  */
 
 import { safeFileName } from '../src/filename'
 import type { Recipe } from '../src/model'
-import { printAccent, printBody, printCss, printableHtml, type PrintView } from '../src/print'
+import { printAccent, printBody, printCss, printableHtml, type FontFile, type PrintView } from '../src/print'
 import { h } from './dom'
 import { bookAccent } from './palette-fit'
-import { PRINT_FONTS } from './print-fonts'
 import type { SaveNotice } from './save-menu'
 
 /**
@@ -88,13 +89,25 @@ export async function printRecipe(recipe: Recipe, view: PrintView): Promise<bool
   return started
 }
 
+/** The bundled fonts as the worker reads them from assets/fonts, or null when it can't. */
+export async function printFonts(): Promise<FontFile[] | null> {
+  try {
+    const answer = (await globalThis.orca?.plugin?.request('print.fonts', {}, { timeoutMs: 10000 })) as { fonts?: FontFile[] } | undefined
+    return answer?.fonts?.length ? answer.fonts : null
+  } catch {
+    // No worker (not approved yet): the page still saves, set in the browser's serif.
+    return null
+  }
+}
+
 /** Writes the page as one HTML file, fonts and photo inside, through Orca's save dialog. Null when cancelled. */
 export async function savePrintable(recipe: Recipe, view: PrintView): Promise<SaveNotice | null> {
   const files = globalThis.orca?.files
   if (!files) {
     throw new Error('Saving needs Orca’s desktop app.')
   }
-  const html = printableHtml(recipe, view, printAccent(bookAccent()), PRINT_FONTS)
+  const fonts = await printFonts()
+  const html = printableHtml(recipe, view, printAccent(bookAccent()), fonts ?? [])
   const result = await files.saveAs({ suggestedName: `${safeFileName(recipe.title)}.html`, mimeType: 'text/html', data: html })
   if (result.status !== 'saved') {
     return null
@@ -102,7 +115,10 @@ export async function savePrintable(recipe: Recipe, view: PrintView): Promise<Sa
   return {
     error: false,
     title: `Saved “${recipe.title || 'Untitled recipe'}” as a printable page.`,
-    lines: ['Orca’s editor frame can’t print here, so open the page in your browser and print it from there, or choose Save as PDF in the print dialog.']
+    lines: [
+      'Orca’s editor frame can’t print here, so open the page in your browser and print it from there, or choose Save as PDF in the print dialog.',
+      ...(fonts ? [] : ['The plugin’s worker couldn’t read its fonts, so the page is set in another serif instead of EB Garamond.'])
+    ]
   }
 }
 

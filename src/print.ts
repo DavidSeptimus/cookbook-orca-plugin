@@ -349,7 +349,18 @@ body { margin: 0; }
 @media screen and (max-width: 640px) { .pr-body { grid-template-columns: minmax(0, 1fr); } .pr-method { border-left: 0; padding-left: 0; } }
 `
 
-export type FontFile = { file: string; weight: number; style: 'normal' | 'italic'; base64: string }
+/** A face of the bundled EB Garamond, a file in assets/fonts. */
+export type FontFace = { file: string; weight: number; style: 'normal' | 'italic' }
+
+/** The faces the Cookbook page and the printed page use (SIL OFL, see assets/fonts/OFL.txt). */
+export const FONT_FACES: readonly FontFace[] = [
+  { file: 'eb-garamond-latin-400-normal.woff2', weight: 400, style: 'normal' },
+  { file: 'eb-garamond-latin-400-italic.woff2', weight: 400, style: 'italic' },
+  { file: 'eb-garamond-latin-600-normal.woff2', weight: 600, style: 'normal' }
+]
+
+/** A face with its file's bytes as base64, read when a page is saved (library/print-fonts.ts). */
+export type FontFile = FontFace & { base64: string }
 
 /** `@font-face` rules for the bundled EB Garamond, as `data:` URLs, so a saved page needs no other file. */
 export function embeddedFontFaces(fonts: FontFile[]): string {

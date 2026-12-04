@@ -17,6 +17,8 @@
  * section heading gets a short rule under it, so they still read apart from the text.
  */
 
+import { FONT_FACES } from '../src/print'
+
 /** The bundled faces, resolved next to this module so no network is needed. */
 export function fontFaces(moduleUrl: string): string {
   const url = (file: string) => {
@@ -26,13 +28,9 @@ export function fontFaces(moduleUrl: string): string {
       return `../assets/fonts/${file}`
     }
   }
-  const face = (file: string, weight: number, style: string) =>
-    `@font-face { font-family: "RC Garamond"; src: url("${url(file)}") format("woff2"); font-weight: ${weight}; font-style: ${style}; font-display: swap; }`
-  return [
-    face('eb-garamond-latin-400-normal.woff2', 400, 'normal'),
-    face('eb-garamond-latin-400-italic.woff2', 400, 'italic'),
-    face('eb-garamond-latin-600-normal.woff2', 600, 'normal')
-  ].join('\n')
+  return FONT_FACES.map(
+    (f) => `@font-face { font-family: "RC Garamond"; src: url("${url(f.file)}") format("woff2"); font-weight: ${f.weight}; font-style: ${f.style}; font-display: swap; }`
+  ).join('\n')
 }
 
 export const bookCss = `
