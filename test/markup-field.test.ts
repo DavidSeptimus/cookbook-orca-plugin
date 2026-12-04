@@ -4,6 +4,7 @@
 import { assert, test } from 'orca/testing'
 import { applyInsertion, completionContext, completionKey, initialActive, insertion, isMarkupName, rankNames, rankUnits, recipeNames, type CompletionContext } from '../src/completion'
 import { highlightPieces, highlightSpans, type HighlightKind } from '../src/formats/cooklang/highlight'
+import { stepIssues } from '../src/formats/cooklang/issues'
 import { scanStep } from '../src/formats/cooklang/syntax'
 import { nameMatcher } from '../src/search'
 
@@ -64,6 +65,23 @@ test('runs never overlap and the pieces join back into the text', () => {
     })
     assert.equal(highlightPieces(text).map((p) => p.text).join(''), text)
   }
+})
+
+test('markup problems cut the pieces at their edges, without changing the colours', () => {
+  const text = 'Bake for 55 to ~{65%minutes}, until golden.'
+  const problems = stepIssues(text)
+  const pieces = highlightPieces(text, problems)
+  assert.equal(pieces.map((p) => p.text).join(''), text)
+  assert.deepEqual(
+    pieces.map((p) => `${p.kind ?? 'plain'}${p.problem === null ? '' : '!'}:${p.text}`),
+    ['plain:Bake for ', 'plain!:55 to ', 'timer!:~', 'punct!:{', 'timer!:65', 'punct!:%', 'timer!:minutes', 'punct!:}', 'plain:, until golden.']
+  )
+  // Without problems the pieces are the coloured runs and the text between them, as before.
+  assert.deepEqual(highlightPieces(text).map((p) => p.problem), highlightPieces(text).map(() => null))
+  assert.deepEqual(highlightPieces('@a{1}{=2}').map((p) => p.text), ['@a', '{', '1', '}', '{=2}'])
+  // A problem inside plain text, and two problems side by side.
+  const two = 'Rest {5%minutes}{10%minutes}'
+  assert.deepEqual(highlightPieces(two, [{ start: 5, end: 16 }, { start: 16, end: 28 }]).map((p) => `${p.problem}:${p.text}`), ['null:Rest ', '0:{5%minutes}', '1:{10%minutes}'])
 })
 
 test('the colours follow the card’s reader: every ingredient, cookware and timer it finds is coloured from its start', () => {

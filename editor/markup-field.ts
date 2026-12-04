@@ -11,10 +11,16 @@
  *
  * Completions (src/completion.ts) open as you type after `@`, `#` or `%`: this recipe's names
  * first, then the workspace's, which the Recipes panel's worker lists (`library.names`).
+ *
+ * Markup problems (src/formats/cooklang/issues.ts) are underlined, dotted, in the mirror; the
+ * pointer over one shows its message as the field's title. With the caret in one, a line under the
+ * field says what it is, with Fix when it has a fix and Fix all when the file has more of its kind.
+ * A fix goes through the editing commands like typing (Cmd+Z undoes it) and commits with the field.
  */
 
 import { completionContext, completionKey, initialActive, insertion, nameKey, rankNames, rankUnits, recipeNames, type CompletionContext, type Suggestion } from '../src/completion'
 import { highlightPieces } from '../src/formats/cooklang/highlight'
+import { stepIssues, type IssueKind, type MarkupIssue } from '../src/formats/cooklang/issues'
 import type { LibraryNames } from '../library/protocol'
 import { h } from './dom'
 
@@ -74,31 +80,55 @@ const LABELS = { ingredient: ['ingredient', 'ingredients'], cookware: ['piece of
 export type MarkupFieldOptions = {
   /** The recipe's other steps as written, for this recipe's own names; the field's own text is read live. */
   others: () => readonly string[]
+  /** How many fixable problems of a kind the whole file has, for Fix all; absent, there is no Fix all. */
+  fixableInFile?: (kind: IssueKind) => number
+  /** Fixes every problem of a kind in the file, at the person's click. */
+  fixAll?: (kind: IssueKind) => void
 }
 
 /**
  * Wraps `el` (already set up by app.ts's `field`) in a box with the coloured mirror and the
- * completion list, and returns the box to place where the textarea would go.
+ * completion list, with the problem line below it, and returns what to place where the textarea would go.
  */
 export function markupField(el: HTMLTextAreaElement, options: MarkupFieldOptions): HTMLElement {
   const id = `rc-complete-${++fieldCount}`
   const mirror = h('div', { class: 'rc-hl-mirror', 'aria-hidden': 'true' })
   const list = h('div', { class: 'rc-complete', role: 'listbox', id, hidden: true })
   const box = h('div', { class: 'rc-hl' }, el, mirror, list)
+  const problemId = `rc-problem-${fieldCount}`
+  const problemLine = h('div', { class: 'rc-problem', id: problemId, hidden: true })
+  const wrap = h('div', { class: 'rc-hl-field' }, box, problemLine)
   el.classList.add('rc-hl-input')
   el.setAttribute('aria-autocomplete', 'list')
 
   // ------------------------------------------------------------ the mirror
 
+  /** The field's own title (a hint such as ⌘/Ctrl+Enter), put back when the pointer leaves a problem. */
+  const ownTitle = el.getAttribute('title')
+  const describedBy = el.getAttribute('aria-describedby')
+  let problems: MarkupIssue[] = []
+  /** The problem the line under the field describes. */
+  let shown: MarkupIssue | null = null
   const render = () => {
     const text = el.value
-    const nodes: Node[] = highlightPieces(text).map((p) => (p.kind ? h('span', { class: `rc-hl-${p.kind}` }, p.text) : document.createTextNode(p.text)))
+    problems = stepIssues(text)
+    const nodes: Node[] = highlightPieces(text, problems).map((p) => {
+      if (!p.kind && p.problem === null) {
+        return document.createTextNode(p.text)
+      }
+      const span = h('span', { class: [p.kind ? `rc-hl-${p.kind}` : '', p.problem !== null ? 'rc-hl-problem' : ''].filter(Boolean).join(' ') }, p.text)
+      if (p.problem !== null) {
+        span.dataset.problem = String(p.problem)
+      }
+      return span
+    })
     // A last empty line has height in a textarea but none in a div.
     if (text === '' || text.endsWith('\n')) {
       nodes.push(document.createTextNode('\u200b'))
     }
     mirror.replaceChildren(...nodes)
     follow()
+    showProblem()
   }
   /** The textarea's text metrics, copied so the mirror wraps where it does; again whenever its size changes. */
   const fit = () => {
@@ -138,6 +168,105 @@ export function markupField(el: HTMLTextAreaElement, options: MarkupFieldOptions
   new ResizeObserver(fit).observe(el)
   el.addEventListener('focus', fit)
   render()
+
+  // ------------------------------------------------------------ markup problems
+
+  /** The problem the pointer is over, from the underlined pieces' boxes: the mirror ignores the pointer. */
+  function problemAt(x: number, y: number): MarkupIssue | null {
+    for (const span of Array.from(mirror.querySelectorAll<HTMLElement>('.rc-hl-problem'))) {
+      for (const r of Array.from(span.getClientRects())) {
+        if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) {
+          return problems[Number(span.dataset.problem)] ?? null
+        }
+      }
+    }
+    return null
+  }
+  el.addEventListener('mousemove', (e) => {
+    const title = problemAt(e.clientX, e.clientY)?.message ?? ownTitle
+    if (title !== el.getAttribute('title')) {
+      if (title) {
+        el.setAttribute('title', title)
+      } else {
+        el.removeAttribute('title')
+      }
+    }
+  })
+
+  /** The problem the caret is in, while the field has focus. */
+  function caretProblem(): MarkupIssue | null {
+    if (document.activeElement !== el || el.selectionStart !== el.selectionEnd) {
+      return null
+    }
+    const caret = el.selectionStart
+    return problems.find((p) => caret >= p.start && caret <= p.end) ?? null
+  }
+
+  /** Applies one fix to the field's text through the editing commands, so Cmd+Z undoes it. */
+  function applyFix(problem: MarkupIssue): void {
+    const fix = problem.fix
+    if (!fix) {
+      return
+    }
+    el.focus()
+    el.setSelectionRange(fix.start, fix.end)
+    const done = fix.text ? document.execCommand('insertText', false, fix.text) : fix.end > fix.start ? document.execCommand('delete') : true
+    if (!done) {
+      el.setRangeText(fix.text, fix.start, fix.end, 'end')
+      render()
+    }
+    el.setSelectionRange(fix.start + fix.text.length, fix.start + fix.text.length)
+    showProblem()
+  }
+
+  function showProblem(): void {
+    const problem = caretProblem()
+    if (problem === shown || (problem && shown && problem.start === shown.start && problem.message === shown.message && !!problem.fix === !!shown.fix)) {
+      shown = problem
+      return
+    }
+    shown = problem
+    if (!problem) {
+      problemLine.hidden = true
+      problemLine.replaceChildren()
+      if (describedBy) {
+        el.setAttribute('aria-describedby', describedBy)
+      } else {
+        el.removeAttribute('aria-describedby')
+      }
+      return
+    }
+    const actions: Node[] = []
+    const button = (label: string, onClick: () => void) => {
+      const b = h('button', { type: 'button', class: 'rc-btn ghost tiny' }, label)
+      // Keep focus (and the caret) in the field.
+      b.addEventListener('mousedown', (e) => e.preventDefault())
+      b.addEventListener('click', onClick)
+      return b
+    }
+    if (problem.fix) {
+      actions.push(button('Fix', () => applyFix(problem)))
+      const all = options.fixableInFile?.(problem.kind) ?? 0
+      if (all > 1 && options.fixAll) {
+        const fixAll = options.fixAll
+        actions.push(button(`Fix all ${all}`, () => fixAll(problem.kind)))
+      }
+    }
+    problemLine.replaceChildren(h('span', { class: 'rc-problem-text' }, problem.message), actions.length ? h('span', { class: 'rc-problem-actions' }, ...actions) : '')
+    problemLine.hidden = false
+    el.setAttribute('aria-describedby', [describedBy, problemId].filter(Boolean).join(' '))
+  }
+  el.addEventListener('keyup', showProblem)
+  el.addEventListener('mouseup', showProblem)
+  el.addEventListener('focus', showProblem)
+  // Leaving the field hides the line, unless focus went to one of its buttons.
+  wrap.addEventListener('focusout', (e) => {
+    if (!wrap.contains(e.relatedTarget as Node | null)) {
+      shown = null
+      problemLine.hidden = true
+      problemLine.replaceChildren()
+    }
+  })
 
   // ------------------------------------------------------------ completions
 
@@ -346,5 +475,5 @@ export function markupField(el: HTMLTextAreaElement, options: MarkupFieldOptions
     },
     true
   )
-  return box
+  return wrap
 }
