@@ -142,6 +142,8 @@ export type RecipeEdit =
   | { kind: 'note.remove'; id: string }
   /** 1 to 5 stars; 0 clears the rating. */
   | { kind: 'rating'; value: number }
+  /** Cooklang: applies the fix of every markup problem of one kind in the file (src/formats/cooklang/issues.ts). */
+  | { kind: 'markup.fix'; issue: string }
   | { kind: 'favorite'; value: boolean }
 
 /** What the card offers for a format; anything false is hidden rather than refused. */

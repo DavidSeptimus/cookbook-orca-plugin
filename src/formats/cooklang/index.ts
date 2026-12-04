@@ -13,6 +13,7 @@ import type {
 import { summedAmount } from '../../sums'
 import type { TextFormatAdapter } from '../types'
 import { amountText, ingredientMarkup, needsBraces, noteMarkup, yamlScalar } from './markup'
+import { applyFixes, recipeIssues } from './issues'
 import { serializeCooklang } from './write'
 import {
   parseDocument,
@@ -613,6 +614,9 @@ function otherSplices(p: Parsed, edit: RecipeEdit): Splice[] {
 }
 
 export function applyCooklangEdit(text: string, edit: RecipeEdit): string {
+  if (edit.kind === 'markup.fix') {
+    return applyFixes(text, recipeIssues(text).filter((i) => i.kind === edit.issue))
+  }
   const p = analyse(text)
   const splices = edit.kind.startsWith('step.')
     ? stepSplices(p, edit)
