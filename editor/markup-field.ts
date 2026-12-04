@@ -15,7 +15,8 @@
  * Markup problems (src/formats/cooklang/issues.ts) are underlined, dotted, in the mirror; the
  * pointer over one shows its message as the field's title. With the caret in one, a line under the
  * field says what it is, with Fix when it has a fix and Fix all when the file has more of its kind.
- * A fix goes through the editing commands like typing (Cmd+Z undoes it) and commits with the field.
+ * A fix commits the field at once, as leaving it would, so the document and the card follow; Cmd+Z
+ * undoes it as one edit.
  */
 
 import { completionContext, completionKey, initialActive, insertion, nameKey, rankNames, rankUnits, recipeNames, type CompletionContext, type Suggestion } from '../src/completion'
@@ -202,7 +203,11 @@ export function markupField(el: HTMLTextAreaElement, options: MarkupFieldOptions
     return problems.find((p) => caret >= p.start && caret <= p.end) ?? null
   }
 
-  /** Applies one fix to the field's text through the editing commands, so Cmd+Z undoes it. */
+  /**
+   * Applies one fix and commits the field, as leaving it would: the document, the ingredient list,
+   * the marks and the counts all follow at once, and Cmd+Z undoes it as one edit. The caret ends
+   * after the fixed text.
+   */
   function applyFix(problem: MarkupIssue): void {
     const fix = problem.fix
     if (!fix) {
@@ -217,6 +222,7 @@ export function markupField(el: HTMLTextAreaElement, options: MarkupFieldOptions
     }
     el.setSelectionRange(fix.start + fix.text.length, fix.start + fix.text.length)
     showProblem()
+    el.dispatchEvent(new Event('change'))
   }
 
   function showProblem(): void {

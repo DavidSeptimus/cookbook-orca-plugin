@@ -49,6 +49,7 @@ import type { ArchivePick } from '../library/protocol'
 import { askPick, onPick, pickedIndex } from './library-link'
 import { commitBeforeSave, startBytes, startText } from './sync'
 import { isNewRecipe, NEW_RECIPE } from '../src/template'
+import { caretAfterChange } from '../src/caret'
 
 type View = {
   /** `read` is the card; `cook` the step-by-step view; `edit` the card as fields. */
@@ -1170,7 +1171,7 @@ function drawPage(root: HTMLElement, model: Model, view: View, redraw: () => voi
   carried = restore ? null : carried
   const activeKey = pendingFocus ?? active?.dataset?.key ?? restore?.focus?.key ?? null
   const typed = !pendingFocus && active && 'value' in active && active.dataset?.key
-    ? { value: active.value as string | null, start: active.selectionStart, end: active.selectionEnd }
+    ? focusedText(active)
     : restore?.focus ? { value: null, start: restore.focus.start, end: restore.focus.end } : null
   const scroll = restore ? restore.scroll : window.scrollY
   pendingFocus = null
@@ -1306,8 +1307,12 @@ function drawPage(root: HTMLElement, model: Model, view: View, redraw: () => voi
         keepTyped(next, typed.value)
       }
       if (typed && typeof next.setSelectionRange === 'function' && next.type !== 'checkbox') {
+        // The document's text replaced what the field showed (a fix, an undo): the caret follows the change.
+        const moved = typed.value === null && typed.shown !== undefined && 'value' in next
+          ? (at: number | null) => (at === null ? null : caretAfterChange(typed.shown as string, next.value, at))
+          : (at: number | null) => at
         try {
-          next.setSelectionRange(typed.start, typed.end)
+          next.setSelectionRange(moved(typed.start), moved(typed.end))
         } catch {
           // Not a text control.
         }
@@ -1341,6 +1346,17 @@ function fieldState(): { focus: Caret | null; drafts: Draft[] } {
     }
   }
   return { focus, drafts }
+}
+
+/**
+ * The focused field before a redraw: its text when that is a draft, to keep, or null when it shows
+ * what the card drew, so the redraw shows the document's text (a fix, an undo, an agent's edit)
+ * rather than putting the old text back to be committed over it.
+ */
+function focusedText(el: HTMLInputElement | HTMLTextAreaElement): { value: string | null; start: number | null; end: number | null; shown?: string } {
+  const drawn = drawnValues.get(el)
+  const draft = drawn === undefined || el.value !== drawn
+  return { value: draft ? el.value : null, start: el.selectionStart, end: el.selectionEnd, shown: el.value }
 }
 
 /** Puts typed text back into the fields that still show what it was typed over. */
@@ -1582,6 +1598,11 @@ function isTextTarget(target: EventTarget | null): boolean {
   return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)
 }
 
+/** A card field showing exactly the text it was drawn with. */
+function isUntouchedField(target: EventTarget | null): boolean {
+  return (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) && target.classList.contains('rc-field') && drawnValues.get(target) === target.value
+}
+
 function installKeys(model: () => Model) {
   document.addEventListener('keydown', (e) => {
     if (cookNav && !e.metaKey && !e.ctrlKey && !e.altKey && !isTextTarget(e.target) && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
@@ -1589,7 +1610,9 @@ function installKeys(model: () => Model) {
       cookNav(e.key === 'ArrowRight' ? 1 : -1)
       return
     }
-    if (!(e.metaKey || e.ctrlKey) || isTextTarget(e.target)) {
+    // In a field holding only what the card drew (just fixed, committed or redrawn) the field has
+    // nothing of its own to undo, so Cmd+Z undoes the document's last edit; with a draft it's the field's.
+    if (!(e.metaKey || e.ctrlKey) || (isTextTarget(e.target) && !isUntouchedField(e.target))) {
       return
     }
     const key = e.key.toLowerCase()
