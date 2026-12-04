@@ -318,12 +318,20 @@ const WORD = /^[\p{L}\p{M}\p{N}_]+/u
 const MODIFIERS: Record<Mention['kind'], string> = { ingredient: '@&?-+', cookware: '&?', timer: '' }
 const KINDS: Record<string, Mention['kind']> = { '@': 'ingredient', '#': 'cookware', '~': 'timer' }
 
-function displayName(nameRaw: string): string {
+/**
+ * The path of a recipe reference (`@./sauces/Hollandaise{150%g}`), or null for an ordinary name.
+ * Only a name that starts with `./` or `../` is a reference, as in cooklang-rs: `@swede/rutabaga{}`
+ * and `#paring knife / cake tester{}` are names that happen to hold a slash.
+ */
+export function recipeReference(nameRaw: string): string | null {
   const trimmed = nameRaw.trim()
-  if (/^\.{1,2}\//.test(trimmed) || trimmed.includes('/')) {
-    return trimmed.split('/').pop() ?? trimmed
-  }
-  return trimmed
+  return /^\.{1,2}\//.test(trimmed) ? trimmed : null
+}
+
+/** What a person reads for a name as written: a reference's last path segment, otherwise the name itself. */
+export function displayName(nameRaw: string): string {
+  const path = recipeReference(nameRaw)
+  return path ? path.split('/').filter(Boolean).pop() ?? path : nameRaw.trim()
 }
 
 function lineEndFrom(text: string, from: number): number {
@@ -364,10 +372,10 @@ function readMention(text: string, at: number, offset: number): Mention | null {
   let amount: AmountPart | null = null
   let end = p
   if (brace >= 0 && brace < lineEnd) {
+    // As cooklang-rs and the spec read it: a braced name runs to the first `{` on the line,
+    // punctuation and all (`@butter, melted{1%tbsp}`), unless markup or a comment comes first.
     const candidate = text.slice(p, brace)
-    const isPath = /^\.{1,2}\//.test(candidate)
-    const bad = isPath ? /[@#~{}]|--|\[-/ : /[@#~{}.,;:!?()]|--|\[-/
-    if (!bad.test(candidate) && !/^\s/.test(candidate) && (candidate !== '' || kind === 'timer')) {
+    if (!/[@#~{}]|--|\[-/.test(candidate) && !/^\s/.test(candidate) && (candidate !== '' || kind === 'timer')) {
       amount = readAmount(text, brace, offset)
       if (amount) {
         nameRaw = candidate

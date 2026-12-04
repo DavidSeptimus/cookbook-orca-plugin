@@ -17,6 +17,9 @@ import { ingredientMarkup, noteMarkup, yamlScalar } from './markup'
 
 const URL_RE = /^https?:\/\//i
 
+/** Text after a sigil that the reader takes as a braced name: anything up to a `{` on the same line. */
+const BRACED_NAME = '[^\\s@#~{}][^\\n@#~{}]*\\{'
+
 function norm(title: string): string {
   return title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 }
@@ -64,6 +67,18 @@ function accept(matches: IngredientMatch[], taken: IngredientMatch[]): Ingredien
   return out
 }
 
+/**
+ * A name as a braced Cooklang name can hold it: no markup (`@ # ~ { }`), comment (`--`, `[-`) or
+ * `\\`, no leading modifier, and no leading `./` that would make it a recipe reference.
+ */
+function cleanName(name: string): string {
+  return name
+    .replace(/--|\[-|[@#~{}\\]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^(?:[&?\-+=]|\.{1,2}\/)+\s*/, '')
+}
+
 /** An ingredient's parts as Cooklang can hold them. */
 type Cleaned = { name: string; quantity: string; unit: string; note: string }
 
@@ -75,13 +90,13 @@ class Writer {
 
   clean(item: Ingredient): Cleaned {
     const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim()
-    let name = oneLine(item.name.replace(/--|\[-|[@#~{}.,;:!?()/\\]/g, ' ')).replace(/^[&?\-+=]+\s*/, '')
+    let name = cleanName(item.name)
     // `1 head of garlic` reads as unit `head`, name `of garlic`; the mention is `@garlic{1%head}`.
     if (item.unit.trim()) {
       name = name.replace(/^of\s+/i, '')
     }
     if (!name) {
-      name = oneLine((item.raw ?? '').replace(/--|\[-|[@#~{}.,;:!?()/\\]/g, ' ')).replace(/^[&?\-+=]+\s*/, '') || 'ingredient'
+      name = cleanName(item.raw ?? '') || 'ingredient'
     }
     if (name !== oneLine(item.name) && name !== oneLine(item.name).replace(/^of\s+/i, '')) {
       this.renamed.push(`“${item.name.trim() || item.raw || ''}” as “${name}”`)
@@ -119,9 +134,9 @@ class Writer {
    */
   escape(text: string, after = ''): string {
     let out = this.uncomment(text + after)
-      .replace(/@(?=[\p{L}\p{M}\p{N}_@&?\-+{.])/gu, '@ ')
-      .replace(/#(?=[\p{L}\p{M}\p{N}_&?{])/gu, '# ')
-      .replace(/~(?=\{|[^\s@#~{}.,;:!?()][^\n@#~{}.,;:!?()]*\{)/g, '~ ')
+      .replace(new RegExp(`@(?=[\\p{L}\\p{M}\\p{N}_@&?\\-+{.]|${BRACED_NAME})`, 'gu'), '@ ')
+      .replace(new RegExp(`#(?=[\\p{L}\\p{M}\\p{N}_&?{]|${BRACED_NAME})`, 'gu'), '# ')
+      .replace(new RegExp(`~(?=\\{|${BRACED_NAME})`, 'g'), '~ ')
     out = out.slice(0, out.length - after.length)
     if (out !== text) {
       this.textChanged = true
@@ -211,7 +226,7 @@ class Writer {
 
   finish(): void {
     if (this.renamed.length) {
-      this.notices.push(`Cooklang names can’t hold punctuation, so ${list(this.renamed)}.`)
+      this.notices.push(`Cooklang names can’t hold @, #, ~, braces or --, so ${list(this.renamed)}.`)
     }
     if (this.noteBrackets) {
       this.notices.push('Brackets inside ingredient notes became [ ], since a Cooklang note ends at the first “)”.')

@@ -36,10 +36,24 @@ Spoon over @./sauces/Hollandaise{150%g} and @../Base/Pizza dough{1}.
 --                              ^ punctuation.definition.amount.begin.cooklang
 --                                           ^^^^^^^^^^^^^^^^^^^ variable.other.ingredient.reference.cooklang
 
--- A multi-word name can't run across punctuation, so only @salt is an ingredient here.
-Add @salt, then the eggs{2}.
+-- A braced name runs to its `{`, punctuation and all, as cooklang-rs reads it.
+Add @butter, melted{1%tbsp} and @almond butter (optional){1.5%tsp}.
+--   ^^^^^^^^^^^^^^ variable.other.ingredient.cooklang
+--                 ^ punctuation.definition.amount.begin.cooklang
+--                               ^^^^^^^^^^^^^^^^^^^^^^^^ variable.other.ingredient.cooklang
+Use #8.5 x 4.5 inch loaf pans{} and #paring knife / cake tester{}, with @swede/rutabaga{1.5%cups}.
+--   ^^^^^^^^^^^^^^^^^^^^^^^^ entity.name.type.cookware.cooklang
+--                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^ entity.name.type.cookware.cooklang
+--                                                                       ^^^^^^^^^^^^^^ variable.other.ingredient.cooklang - variable.other.ingredient.reference
+
+-- So one in a sentence with braces later on the line reads to them, as it does in cooklang-rs.
+Season with @salt. Serve in a bowl{}.
+--           ^^^^^^^^^^^^^^^^^^^^^ variable.other.ingredient.cooklang
+
+-- Without braces on the line, a name is its first word only.
+Add @salt, then the eggs.
 --   ^^^^ variable.other.ingredient.cooklang
---       ^^^^^^^^^^^^^^^^^^^ - variable.other.ingredient - constant.numeric - invalid
+--       ^^^^^^^^^^^^^^^^ - variable - invalid
 
 -- ... nor across a comment.
 Add @salt -- and pepper{1}
