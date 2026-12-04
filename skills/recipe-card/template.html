@@ -350,8 +350,8 @@ li.done .ck-timer-chip:not(.running):not(.done) { color: inherit; border-color: 
 // src/card.ts and the modules it imports, bundled by esbuild@0.25.12. Change the plugin's src/ and run
 //   node scripts/make-card-logic.mjs
 // from the plugin repository to regenerate it. Pure functions (no DOM), exposed as `RC`.
-// sources-sha256: 27c954865b01f7a34afa7d3a8976aa047904b51a34ffb500c89c80ffe520eaea
-// bundle-sha256: 0eb300433dba773860d1db8f4839b7e0f7f6a38b9c8104162d9b108d31d0b2bb
+// sources-sha256: 5608948b77c05dc65bca6813b78f05a733e04238a4eff3f39d80374ce677ee4c
+// bundle-sha256: 3511931167c6ba21a6529411281348142e297505e64b94c69d921c72dc39b846
 var RC = (() => {
   "use strict";
   var __defProp = Object.defineProperty;
@@ -739,8 +739,17 @@ var RC = (() => {
     ["link", "links"],
     ["loaf", "loaves"],
     ["fillet", "fillets"],
-    ["sprinkle", "sprinkles"]
+    ["sprinkle", "sprinkles"],
+    ["container", "containers"],
+    ["pouch", "pouches"],
+    ["pkg", "pkgs"]
   ];
+  var CONTAINERS = /* @__PURE__ */ new Set(["can", "tin", "jar", "tub", "package", "pkg", "packet", "pack", "container", "bottle", "box", "bag", "carton", "pouch", "envelope", "sachet"]);
+  function isContainer(unit) {
+    const word = unit.trim().replace(/^\([^()]*\)\s*/, "").replace(/\.$/, "").toLowerCase();
+    const one = COUNT_UNITS.find(([, many]) => many === word)?.[0] ?? word;
+    return CONTAINERS.has(one);
+  }
   var MODIFIERS = ["heaped", "heaping", "level", "scant", "generous", "rounded", "good", "big", "small", "large"];
   var escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   function anyCase(s) {
@@ -2553,7 +2562,8 @@ var RC = (() => {
     const { name, note, equivalent } = splitEquivalent(item, !!amount.text);
     const f = item.fixed ? 1 : factor;
     let text = amount.text;
-    const scaled = (m) => `${equivalent?.about ?? ""}${amountText(equivalent?.quantity ?? "", equivalent?.unit ?? "", f, m)}`;
+    const sizeFactor = isContainer(item.unit) ? 1 : f;
+    const scaled = (m) => `${equivalent?.about ?? ""}${amountText(equivalent?.quantity ?? "", equivalent?.unit ?? "", sizeFactor, m)}`;
     const weight = estimate(item, equivalent, factor, mode);
     if (weight) {
       text = `${weight.grams} (${[weight.asWritten, equivalent ? scaled("orig") : ""].filter(Boolean).join(", ")})`;

@@ -7,7 +7,8 @@
  * The equivalent is the amount the author gave in parentheses or after a slash (`1 cup (2
  * sticks) butter`, `4 oz (115 g) chocolate`, `200g/7oz`); the line parser puts it first in the
  * note, as Cooklang keeps it (`@butter{1%cup}(2 sticks, softened)`), and an amount alone in a
- * note counts too (`1 cup walnuts (4 oz)`). Both scale. In US or Metric the card shows whichever
+ * note counts too (`1 cup walnuts (4 oz)`). Both scale, except a container's size (`1 can (15 oz)`
+ * at 2× is `2 cans (15 oz)`). In US or Metric the card shows whichever
  * of the pair is already in that system, the author's own number, instead of converting both.
  *
  * In Metric, cups of a baking staple show an estimated weight with the cups beside it
@@ -20,7 +21,7 @@ import { NUMBER_SOURCE } from './quantity'
 import { shownAmount, type Shown } from './kitchen'
 import { ingredientAmount } from './sums'
 import { weighed } from './density'
-import { countPattern, findMeasure, isLiquid, measurePattern, MODIFIERS, withMeasures } from './unit-table'
+import { countPattern, findMeasure, isContainer, isLiquid, measurePattern, MODIFIERS, withMeasures } from './unit-table'
 import { amountText, convertText, type UnitMode } from './units'
 
 export type IngredientShown = { amount: Shown; name: string; note: string }
@@ -120,7 +121,9 @@ function view(item: Item, factor: number, mode: UnitMode): IngredientShown {
   const { name, note, equivalent } = splitEquivalent(item, !!amount.text)
   const f = item.fixed ? 1 : factor
   let text = amount.text
-  const scaled = (m: UnitMode) => `${equivalent?.about ?? ''}${amountText(equivalent?.quantity ?? '', equivalent?.unit ?? '', f, m)}`
+  // A container's size is the container's: `1 can (15 oz)` at 2× is `2 cans (15 oz)`.
+  const sizeFactor = isContainer(item.unit) ? 1 : f
+  const scaled = (m: UnitMode) => `${equivalent?.about ?? ''}${amountText(equivalent?.quantity ?? '', equivalent?.unit ?? '', sizeFactor, m)}`
   // Metric weighs cups of baking staples (`240 g (2 cups)`), unless the author gave a weight.
   const weight = estimate(item, equivalent, factor, mode)
   if (weight) {

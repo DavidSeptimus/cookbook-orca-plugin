@@ -75,8 +75,19 @@ export const COUNT_UNITS: [string, string][] = [
   ['bag', 'bags'], ['box', 'boxes'], ['carton', 'cartons'], ['tub', 'tubs'], ['sheet', 'sheets'], ['slice', 'slices'],
   ['stick', 'sticks'], ['bunch', 'bunches'], ['head', 'heads'], ['bulb', 'bulbs'], ['stalk', 'stalks'], ['piece', 'pieces'],
   ['leaf', 'leaves'], ['knob', 'knobs'], ['cube', 'cubes'], ['rasher', 'rashers'], ['strip', 'strips'], ['wedge', 'wedges'],
-  ['pod', 'pods'], ['ear', 'ears'], ['link', 'links'], ['loaf', 'loaves'], ['fillet', 'fillets'], ['sprinkle', 'sprinkles']
+  ['pod', 'pods'], ['ear', 'ears'], ['link', 'links'], ['loaf', 'loaves'], ['fillet', 'fillets'], ['sprinkle', 'sprinkles'],
+  ['container', 'containers'], ['pouch', 'pouches'], ['pkg', 'pkgs']
 ]
+
+/** Count units that hold a fixed size: the size of a can (`1 can (15 oz)`) never scales, only how many. */
+const CONTAINERS = new Set(['can', 'tin', 'jar', 'tub', 'package', 'pkg', 'packet', 'pack', 'container', 'bottle', 'box', 'bag', 'carton', 'pouch', 'envelope', 'sachet'])
+
+/** Whether `unit` counts containers: `can`, `cans`, `pkg.`, and a sized `(15 oz) can`. */
+export function isContainer(unit: string): boolean {
+  const word = unit.trim().replace(/^\([^()]*\)\s*/, '').replace(/\.$/, '').toLowerCase()
+  const one = COUNT_UNITS.find(([, many]) => many === word)?.[0] ?? word
+  return CONTAINERS.has(one)
+}
 
 /** Words that qualify a measure and stay with it: `2 heaped tbsp`, `1 scant cup`. */
 export const MODIFIERS = ['heaped', 'heaping', 'level', 'scant', 'generous', 'rounded', 'good', 'big', 'small', 'large']
