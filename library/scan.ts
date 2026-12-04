@@ -11,8 +11,9 @@ import { lstat, open, readdir, readFile, stat, type Stats } from 'node:fs/promis
 import { basename, join, relative, sep } from 'node:path'
 import { formatForFile } from '../src/formats'
 import type { ByteSource } from '../src/formats/types'
-import type { Recipe } from '../src/model'
+import type { Recipe, RecipeFile } from '../src/model'
 import { categoriesOf } from '../src/search'
+import { fingerprintText } from '../src/tab-memory'
 
 /** Folders never searched: dependencies and build output. Hidden folders (`.git`, `.venv`) are skipped too. */
 export const SKIPPED_FOLDERS = new Set(['node_modules', 'bower_components', 'dist', 'build', 'out', 'target', 'coverage', '__pycache__'])
@@ -81,6 +82,13 @@ export type LibraryItem = {
   archive: string | null
   /** The parsed recipe, without its image, kept for search. */
   recipe: Recipe
+  /**
+   * A Cooklang file's text as recipe links identify the open recipe by (src/recipe-links.ts): its
+   * hash and its distinct lines' hashes, space-separated. Absent for other formats.
+   */
+  text?: { hash: string; lines: string }
+  /** Markup problems in the file (Cooklang; src/formats/cooklang/issues.ts): how many, and the first one's message; absent or null when none. */
+  markup?: { count: number; first: string } | null
 }
 
 type FileEntry = { relPath: string; mtimeMs: number; size: number; items: LibraryItem[]; error: string | null }
@@ -141,12 +149,21 @@ async function parseFile(path: string, relPath: string, size: number): Promise<L
   if (!adapter) {
     return []
   }
-  const file =
-    adapter.contentKind === 'text'
-      ? adapter.parse(await readFile(path, 'utf8'))
-      : adapter.index
-        ? await withFileSource(path, size, adapter.index)
-        : await adapter.parse(await readFile(path))
+  let markup: LibraryItem['markup'] = null
+  let known: LibraryItem['text']
+  let file: RecipeFile
+  if (adapter.contentKind === 'text') {
+    const text = await readFile(path, 'utf8')
+    file = adapter.parse(text)
+    if (adapter.id === 'cooklang') {
+      const print = fingerprintText(text)
+      known = { hash: print.hash, lines: print.lines.join(' ') }
+    }
+    const issues = adapter.issues?.(text) ?? []
+    markup = issues.length ? { count: issues.length, first: issues[0].message } : null
+  } else {
+    file = adapter.index ? await withFileSource(path, size, adapter.index) : await adapter.parse(await readFile(path))
+  }
   const archive = isArchive(name) ? name : null
   return file.recipes.map((recipe, index) => ({
     key: archive ? `${relPath}#${index}` : relPath,
@@ -156,7 +173,9 @@ async function parseFile(path: string, relPath: string, size: number): Promise<L
     formatLabel: FORMAT_LABELS[adapter.id] ?? adapter.title,
     index,
     archive,
-    recipe: indexed(recipe, adapter.contentKind === 'text')
+    recipe: indexed(recipe, adapter.contentKind === 'text'),
+    markup,
+    ...(known ? { text: known } : {})
   }))
 }
 
@@ -297,6 +316,8 @@ export class RecipeIndex {
   recipes: Recipe[] = []
   categories: { name: string; count: number }[] = []
   problems: { path: string; message: string }[] = []
+  /** Recipes whose files have markup problems, by path: the recipe's key and the first problem. */
+  markupProblems: { key: string; path: string; message: string; count: number }[] = []
   fileCount = 0
   lastScan: ScanStats | null = null
   private files = new Map<string, FileEntry>()
@@ -493,6 +514,9 @@ export class RecipeIndex {
     const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true })
     items.sort((a, b) => collator.compare(a.recipe.title || '￿', b.recipe.title || '￿') || collator.compare(a.relPath, b.relPath) || a.index - b.index)
     problems.sort((a, b) => collator.compare(a.path, b.path))
+    this.markupProblems = items
+      .flatMap((item) => (item.markup ? [{ key: item.key, path: item.relPath, message: item.markup.first, count: item.markup.count }] : []))
+      .sort((a, b) => collator.compare(a.path, b.path))
     this.items = items
     this.recipes = items.map((item) => item.recipe)
     this.categories = categoriesOf(this.recipes)

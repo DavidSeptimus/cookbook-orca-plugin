@@ -1,4 +1,5 @@
 import type { EditFeatures, Recipe, RecipeEdit, RecipeFile } from '../model'
+import type { MarkupIssue } from './cooklang/issues'
 
 /**
  * One recipe file format. A new format is one adapter: add it to `formats/index.ts`, give it an
@@ -28,6 +29,11 @@ export type TextFormatAdapter = AdapterBase & {
     features: EditFeatures
     apply(text: string, edit: RecipeEdit): string
   }
+  /**
+   * Present for formats whose markup can read other than its author meant (Cooklang): the text's
+   * markup problems, never errors, kept apart from `RecipeFile.warnings`.
+   */
+  issues?(text: string): MarkupIssue[]
   /**
    * Present for formats a recipe can be saved as. Writes a whole recipe from the model as a new
    * file, saying in `notices` what didn't carry over.

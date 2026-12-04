@@ -17,6 +17,9 @@ import { ingredientMarkup, noteMarkup, yamlScalar } from './markup'
 
 const URL_RE = /^https?:\/\//i
 
+/** Text after a sigil that the reader takes as a braced name: anything up to a `{` on the same line. */
+const BRACED_NAME = '[^\\s@#~{}][^\\n@#~{}]*\\{'
+
 function norm(title: string): string {
   return title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim()
 }
@@ -64,6 +67,18 @@ function accept(matches: IngredientMatch[], taken: IngredientMatch[]): Ingredien
   return out
 }
 
+/**
+ * A name as a braced Cooklang name can hold it: no markup (`@ # ~ { }`), comment (`--`, `[-`) or
+ * `\\`, no leading modifier, and no leading `./` that would make it a recipe reference.
+ */
+function cleanName(name: string): string {
+  return name
+    .replace(/--|\[-|[@#~{}\\]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^(?:[&?\-+=]|\.{1,2}\/)+\s*/, '')
+}
+
 /** An ingredient's parts as Cooklang can hold them. */
 type Cleaned = { name: string; quantity: string; unit: string; note: string }
 
@@ -75,13 +90,13 @@ class Writer {
 
   clean(item: Ingredient): Cleaned {
     const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim()
-    let name = oneLine(item.name.replace(/--|\[-|[@#~{}.,;:!?()/\\]/g, ' ')).replace(/^[&?\-+=]+\s*/, '')
+    let name = cleanName(item.name)
     // `1 head of garlic` reads as unit `head`, name `of garlic`; the mention is `@garlic{1%head}`.
     if (item.unit.trim()) {
       name = name.replace(/^of\s+/i, '')
     }
     if (!name) {
-      name = oneLine((item.raw ?? '').replace(/--|\[-|[@#~{}.,;:!?()/\\]/g, ' ')).replace(/^[&?\-+=]+\s*/, '') || 'ingredient'
+      name = cleanName(item.raw ?? '') || 'ingredient'
     }
     if (name !== oneLine(item.name) && name !== oneLine(item.name).replace(/^of\s+/i, '')) {
       this.renamed.push(`“${item.name.trim() || item.raw || ''}” as “${name}”`)
@@ -106,7 +121,8 @@ class Writer {
     if (!/[})]$/.test(s) && /^[\p{L}\p{M}\p{N}_{]/u.test(after)) {
       s += '{}'
     }
-    if (s.endsWith('}') && after === '(') {
+    // `@salt(` or `@salt{}(` would read the parenthesis as its note.
+    if (!s.endsWith(')') && after === '(') {
       s += ' '
     }
     return s
@@ -119,9 +135,9 @@ class Writer {
    */
   escape(text: string, after = ''): string {
     let out = this.uncomment(text + after)
-      .replace(/@(?=[\p{L}\p{M}\p{N}_@&?\-+{.])/gu, '@ ')
-      .replace(/#(?=[\p{L}\p{M}\p{N}_&?{])/gu, '# ')
-      .replace(/~(?=\{|[^\s@#~{}.,;:!?()][^\n@#~{}.,;:!?()]*\{)/g, '~ ')
+      .replace(new RegExp(`@(?=[\\p{L}\\p{M}\\p{N}_@&?\\-+{.]|${BRACED_NAME})`, 'gu'), '@ ')
+      .replace(new RegExp(`#(?=[\\p{L}\\p{M}\\p{N}_&?{]|${BRACED_NAME})`, 'gu'), '# ')
+      .replace(new RegExp(`~(?=\\{|${BRACED_NAME})`, 'g'), '~ ')
     out = out.slice(0, out.length - after.length)
     if (out !== text) {
       this.textChanged = true
@@ -145,15 +161,17 @@ class Writer {
     for (const d of findDurations(text)) {
       const m = text
         .slice(d.start, d.end)
-        .match(/^(\d+(?:\.\d+)?(?:\s*[½⅓⅔¼¾])?|[½⅓⅔¼¾])(?:\s*[-–]\s*(\d+(?:\.\d+)?(?:\s*[½⅓⅔¼¾])?|[½⅓⅔¼¾]))?\s*(seconds?|secs?|minutes?|mins?|hours?|hrs?|hr)$/i)
+        .match(/^(\d+(?:\.\d+)?(?:\s*[½⅓⅔¼¾])?|[½⅓⅔¼¾])(?:(\s*[-–]\s*|\s+to\s+|\s+and\s+)(\d+(?:\.\d+)?(?:\s*[½⅓⅔¼¾])?|[½⅓⅔¼¾]))?\s*(seconds?|secs?|minutes?|mins?|hours?|hrs?|hr)$/i)
       if (!m) {
         continue
       }
-      const quantity = (m[2] ? `${m[1]}-${m[2]}` : m[1]).replace(/\s+/g, '')
-      if (timerSeconds(quantity, m[3]) === null) {
+      const quantity = (m[3] ? `${m[1]}-${m[3]}` : m[1]).replace(/\s+/g, '')
+      if (timerSeconds(quantity, m[4]) === null) {
         continue
       }
-      out += this.escape(text.slice(last, d.start), '~') + `~{${quantity}%${m[3]}}`
+      // `between 2 and 4 hours` is the range `~{2-4%hours}`, never `between 2 and ~{4%hours}`.
+      const lead = /\band\b/i.test(m[2] ?? '') ? text.slice(last, d.start).replace(/\bbetween\s+$/i, '') : text.slice(last, d.start)
+      out += this.escape(lead, '~') + `~{${quantity}%${m[4]}}`
       last = d.end
     }
     return out + this.escape(text.slice(last), after)
@@ -211,7 +229,7 @@ class Writer {
 
   finish(): void {
     if (this.renamed.length) {
-      this.notices.push(`Cooklang names can’t hold punctuation, so ${list(this.renamed)}.`)
+      this.notices.push(`Cooklang names can’t hold @, #, ~, braces or --, so ${list(this.renamed)}.`)
     }
     if (this.noteBrackets) {
       this.notices.push('Brackets inside ingredient notes became [ ], since a Cooklang note ends at the first “)”.')

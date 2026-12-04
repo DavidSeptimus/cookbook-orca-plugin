@@ -6,8 +6,7 @@
 
 import type { EditorSession } from 'orca/frame'
 import type { BytesFormatAdapter, FormatAdapter, TextFormatAdapter } from '../src/formats/types'
-import type { EditFeatures, Ingredient, IngredientValue, Recipe, RecipeEdit, RecipeFile, Step } from '../src/model'
-import { allSteps } from '../src/model'
+import { allSteps, editableName, type EditFeatures, type Ingredient, type IngredientValue, type Recipe, type RecipeEdit, type RecipeFile, type Step } from '../src/model'
 import { bookHeading, credit, kicker, loadStyle, metaLine, saveStyle, type BookStyle } from '../src/book'
 import { stepParts } from '../src/cook'
 import { capInitial } from '../src/drop-cap'
@@ -38,6 +37,9 @@ import { convertFormView } from './convert'
 import { printControl } from './print'
 import { stepNodes } from './step-text'
 import { markupField } from './markup-field'
+import { withRecipePaths } from './name-completion'
+import { onLinksChanged, referenceNode, updateLinks } from './recipe-links'
+import { ISSUE_TITLES, type IssueKind, type MarkupIssue } from '../src/formats/cooklang/issues'
 import { Chime, frameChannels, listenForPresses, sendAlert } from './alerts'
 import { TimerBoard } from './timers'
 import { bookCss, fontFaces } from './book-styles'
@@ -48,6 +50,9 @@ import type { ArchivePick } from '../library/protocol'
 import { askPick, onPick, pickedIndex } from './library-link'
 import { commitBeforeSave, startBytes, startText } from './sync'
 import { isNewRecipe, NEW_RECIPE } from '../src/template'
+import { caretAfterChange } from '../src/caret'
+import { changedField } from '../src/history'
+import { drawnValues, fieldUndo, forgetField, installFieldUndo, isCardField, textBeforeFix } from './field-undo'
 
 type View = {
   /** `read` is the card; `cook` the step-by-step view; `edit` the card as fields. */
@@ -92,9 +97,12 @@ type Model = {
   /** The file's size in bytes, for Convert to find it (bytes formats); 0 otherwise. */
   size: number
   features: EditFeatures | null
+  /** The file's markup problems (Cooklang; src/formats/cooklang/issues.ts), offsets into its text. */
+  issues: readonly MarkupIssue[]
   apply: (edit: RecipeEdit) => void
-  undo: () => void
-  redo: () => void
+  /** Takes back the document's last step; the field it was committed from, or null when nothing was undone. */
+  undo: () => { origin: string | null } | null
+  redo: () => { origin: string | null } | null
 }
 
 type FieldOptions = {
@@ -111,8 +119,8 @@ type FieldOptions = {
   describedBy?: string
 }
 
-/** What each field was drawn with, to tell text typed and not yet sent (a draft) from the document's. */
-const drawnValues = new WeakMap<Element, string>()
+/** The field committing now, for the step's origin (src/history.ts): undo puts the caret back there. */
+let committing: string | null = null
 
 /** An input that commits on change (blur or Enter; Cmd/Ctrl+Enter in a text area) and reverts on Escape. */
 function field(o: FieldOptions): HTMLInputElement | HTMLTextAreaElement {
@@ -135,21 +143,49 @@ function field(o: FieldOptions): HTMLInputElement | HTMLTextAreaElement {
     el.setAttribute('aria-describedby', o.describedBy)
   }
   el.disabled = o.disabled ?? false
-  el.addEventListener('change', () => {
-    if (el.value !== o.value) {
-      o.onCommit(el.value)
+  // A committed value is sent, no longer a draft: the redraw shows what the file now says, which
+  // may differ (a recipe reference renamed to `Béarnaise` reads `./sauces/Béarnaise`). The field's
+  // typing becomes one document step (src/history.ts), and a fix after typing a second one.
+  let busy = false
+  const commit = () => {
+    // Chromium fires change on a focused field the redraw removes: once inside the first of two
+    // commits, it would commit the second in the middle of the first one's redraw.
+    if (busy) {
+      return
     }
-  })
+    const typed = textBeforeFix(el)
+    forgetField(el)
+    if (el.value === o.value) {
+      return
+    }
+    drawnValues.set(el, el.value)
+    committing = o.key
+    busy = true
+    if (document.activeElement !== el) {
+      // Focus is leaving the field (a click elsewhere, Tab): the redraw waits until it has landed.
+      holdRedraws()
+    }
+    try {
+      // Not when the typing adds a paragraph break: that splits the step, and the fix would land on the wrong one.
+      if (typed !== null && typed !== o.value && !/\n[^\S\n]*\n/.test(typed)) {
+        o.onCommit(typed)
+      }
+      o.onCommit(el.value)
+    } finally {
+      committing = null
+      busy = false
+    }
+  }
+  el.addEventListener('change', commit)
   el.addEventListener('keydown', (event) => {
     const e = event as KeyboardEvent
     if (e.key === 'Escape') {
+      forgetField(el)
       el.value = o.value
       el.blur()
     } else if (o.multiline && e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault()
-      if (el.value !== o.value) {
-        o.onCommit(el.value)
-      }
+      commit()
     }
   })
   return el
@@ -480,6 +516,10 @@ function servingsField(people: number, view: View, redraw: () => void): HTMLElem
       const factor = n / people
       if (Math.abs(factor - view.factor) > 1e-9) {
         view.factor = factor
+        if (document.activeElement !== input) {
+          // Left for another control: drawn once focus has landed there (holdRedraws).
+          holdRedraws()
+        }
         redraw()
       }
     } else {
@@ -523,7 +563,7 @@ function ingredientLine(item: Ingredient, view: View): HTMLElement {
   if (amount.text) {
     t.append(h('span', { class: 'rc-qty', title: amount.exact ? `Exactly ${amount.exact}` : undefined }, amount.text), ' ')
   }
-  t.append(shown.name)
+  t.append(referenceNode(shown.name, item.reference))
   if (shown.note) {
     t.append(h('span', { class: 'rc-ing-note' }, `, ${shown.note}`))
   }
@@ -589,7 +629,8 @@ function ingredientsColumn(r: Recipe, view: View, model: Model, redraw: () => vo
       })
       const commit = () => model.apply({ kind: 'ingredient.update', id: item.id, value: value() })
       const part = (name: keyof IngredientValue, placeholder: string, extra: Partial<FieldOptions> = {}) => {
-        const f = field({ key: `${item.id}:${name}`, value: item[name], onCommit: commit, placeholder, label: `${item.name} ${name}`, ...extra })
+        // A recipe reference's name field holds its path, so a rename can't drop the link.
+        const f = field({ key: `${item.id}:${name}`, value: name === 'name' ? editableName(item) : item[name], onCommit: commit, placeholder, label: `${item.name} ${name}`, ...extra })
         f.dataset.part = name
         return f
       }
@@ -604,8 +645,12 @@ function ingredientsColumn(r: Recipe, view: View, model: Model, redraw: () => vo
       }
       tools.append(iconButton('remove', `Remove ${item.name}`, () => model.apply({ kind: 'ingredient.remove', id: item.id }), { danger: true }))
       // The name gets its own line so it never truncates in the narrow column.
+      const nameField = part('name', 'ingredient', { className: 'rc-part-name' })
+      if (features.stepMarkup === 'cooklang') {
+        withRecipePaths(nameField as HTMLInputElement)
+      }
       row.append(
-        part('name', 'ingredient', { className: 'rc-part-name' }),
+        nameField,
         part('quantity', 'qty', { disabled: locked, title: lockedHint, className: 'rc-part-qty' }),
         part('unit', 'unit', { disabled: locked, title: lockedHint, className: 'rc-part-unit' }),
         part('note', 'note', { className: 'rc-part-note' }),
@@ -635,7 +680,11 @@ function addIngredientForm(r: Recipe, sectionId: string, features: EditFeatures,
     })
     return el
   }
-  const row = h('div', { class: 'rc-edit-row' }, input('quantity', 'qty'), input('unit', 'unit'), input('name', 'Add an ingredient…'))
+  const name = input('name', 'Add an ingredient…')
+  if (features.stepMarkup === 'cooklang') {
+    withRecipePaths(name)
+  }
+  const row = h('div', { class: 'rc-edit-row' }, input('quantity', 'qty'), input('unit', 'unit'), name)
   const note = input('note', 'note')
   note.classList.add('rc-note-field')
   row.append(h('span'), h('span'), note)
@@ -701,6 +750,17 @@ function stepsColumn(r: Recipe, view: View, model: Model, redraw: () => void, re
         }))
       )
     }
+    // One muted line, only when the file has markup problems; Edit is where they show.
+    if (view.mode === 'read' && model.issues.length) {
+      const editable = !!model.features && !model.readOnly
+      col.append(h('p', { class: 'rc-foot rc-problems-line' },
+        problemCount(model.issues.length),
+        editable ? ' · ' : null,
+        editable ? h('button', { type: 'button', class: 'rc-text-btn', onclick: () => {
+          view.mode = 'edit'
+          redraw()
+        } }, 'Edit') : null))
+    }
     return col
   }
   const features = model.features as EditFeatures
@@ -718,8 +778,11 @@ function stepsColumn(r: Recipe, view: View, model: Model, redraw: () => void, re
   }
   const all = allSteps(r)
   // Cooklang steps colour their markup and complete names as you type (editor/markup-field.ts).
+  const fixable = (kind: IssueKind) => model.issues.filter((i) => i.kind === kind && i.fix).length
   const markup = (el: HTMLInputElement | HTMLTextAreaElement, step?: Step): HTMLElement =>
-    mono && el instanceof HTMLTextAreaElement ? markupField(el, { others: () => all.filter((s) => s !== step).map((s) => s.source) }) : el
+    mono && el instanceof HTMLTextAreaElement
+      ? markupField(el, { others: () => all.filter((s) => s !== step).map((s) => s.source), fixableInFile: fixable, fixAll: (kind) => fixAll(model, kind) })
+      : el
   r.stepSections.forEach((section) => {
     if (isSpareSection(section, section.steps.length, r.stepSections.length)) {
       return
@@ -766,8 +829,58 @@ function stepsColumn(r: Recipe, view: View, model: Model, redraw: () => void, re
   if (features.sections) {
     col.append(addSectionForm(r, model))
   }
+  const problems = problemList(model)
+  if (problems) {
+    col.append(problems)
+  }
   return col
 }
+
+/** Fixes every markup problem of one kind in the file, after committing the field being typed in. */
+function fixAll(model: Model, kind: IssueKind): void {
+  commitActiveField()
+  model.apply({ kind: 'markup.fix', issue: kind })
+}
+
+function problemCount(n: number): string {
+  return `${n} markup ${n === 1 ? 'problem' : 'problems'}`
+}
+
+/**
+ * Edit: the file's markup problems by kind, closed until opened, with Fix all for the kinds that
+ * have fixes. It also lists problems outside the step fields (metadata, comments, notes).
+ */
+function problemList(model: Model): HTMLElement | null {
+  if (!model.issues.length) {
+    return null
+  }
+  const kinds = new Map<IssueKind, MarkupIssue[]>()
+  for (const issue of model.issues) {
+    kinds.set(issue.kind, [...(kinds.get(issue.kind) ?? []), issue])
+  }
+  const rows = [...kinds].map(([kind, issues]) => {
+    const fixes = issues.filter((i) => i.fix).length
+    let button: HTMLElement = h('span')
+    if (fixes) {
+      button = h('button', { type: 'button', class: 'rc-btn ghost tiny', onclick: () => fixAll(model, kind) }, fixes === 1 ? 'Fix' : `Fix all ${fixes}`)
+      // The field being typed in commits in fixAll, not on blur: a blur redraws the card under the pointer.
+      button.addEventListener('mousedown', (e) => e.preventDefault())
+    }
+    return h('li', { class: 'rc-problems-row' },
+      h('span', { class: 'rc-problems-kind', title: issues[0].message }, ISSUE_TITLES[kind]),
+      h('span', { class: 'rc-problems-n' }, String(issues.length)),
+      button)
+  })
+  const list = h('details', { class: 'rc-problems' }, h('summary', {}, problemCount(model.issues.length)), h('ul', {}, ...rows))
+  list.open = problemsOpen
+  list.addEventListener('toggle', () => {
+    problemsOpen = list.open
+  })
+  return list
+}
+
+/** Edit's problem list stays open across redraws (every edit redraws) once opened. */
+let problemsOpen = false
 
 /** A name field and a button, so a new section starts with the name typed rather than a stand-in. */
 function addSectionForm(r: Recipe, model: Model): HTMLElement {
@@ -1024,6 +1137,72 @@ function recipeList(file: RecipeFile, view: View, redraw: () => void): HTMLEleme
 // ---------------------------------------------------------------- drawing and focus
 
 let pendingFocus: string | null = null
+
+/**
+ * Redraws held while focus moves out of a field that commits as it goes. Chromium takes focus off
+ * the field first (the body is the active element during its change event), then focuses the
+ * element the click or Tab was going to, but only if that element is still in the page; and it
+ * clicks only an element still there from mousedown to mouseup. A redraw replaces every element,
+ * so drawn in the middle of the move it left focus nowhere and a button unpressed. Held, the
+ * browser puts focus and the caret where the click landed (its own hit test: wrapped lines,
+ * proportional type), the button gets its click, and the redraw then carries focus and the caret
+ * to the new elements by `data-key`, as any redraw does. The commit itself is not held: the
+ * document has the typing at once.
+ */
+const held = { on: false, pointer: false, redraw: null as (() => void) | null }
+
+function holdRedraws() {
+  if (!held.on) {
+    held.on = true
+    if (!held.pointer) {
+      // Tab, or a field left from code: focus has moved by the next task.
+      setTimeout(releaseRedraws, 0)
+    }
+  }
+}
+
+function releaseRedraws() {
+  const redraw = held.redraw
+  held.on = false
+  held.redraw = null
+  redraw?.()
+}
+
+/** `redraw`, or nothing yet while redraws are held: the latest one asked for runs when they are released. */
+function unlessHeld(redraw: () => void): () => void {
+  return () => {
+    if (held.on) {
+      held.redraw = redraw
+    } else {
+      redraw()
+    }
+  }
+}
+
+/** Listens for the pointer going down and for what ends a press, which releases held redraws. */
+function installRedrawHold() {
+  held.on = false
+  held.pointer = false
+  held.redraw = null
+  window.addEventListener('mousedown', () => {
+    held.pointer = true
+  }, true)
+  // The click comes in the same task as mouseup: released after it. A dropdown's menu, a drag or
+  // the frame losing focus may take the mouseup; then what they end with releases them.
+  for (const type of ['mouseup', 'dragend', 'keydown', 'blur', 'change'] as const) {
+    window.addEventListener(type, (e) => {
+      // Not a field's blur or change: those are the move itself.
+      if ((type === 'blur' && e.target !== window) || (type === 'change' && !(e.target instanceof HTMLSelectElement))) {
+        return
+      }
+      held.pointer = false
+      if (held.on) {
+        setTimeout(releaseRedraws, 0)
+      }
+    }, true)
+  }
+}
+
 /** Cook mode's step navigation, for the arrow keys; null outside cook mode. */
 let cookNav: ((delta: number) => void) | null = null
 /** Redraws whatever the editor shows; set once the document is open. */
@@ -1103,7 +1282,7 @@ function drawPage(root: HTMLElement, model: Model, view: View, redraw: () => voi
   carried = restore ? null : carried
   const activeKey = pendingFocus ?? active?.dataset?.key ?? restore?.focus?.key ?? null
   const typed = !pendingFocus && active && 'value' in active && active.dataset?.key
-    ? { value: active.value as string | null, start: active.selectionStart, end: active.selectionEnd }
+    ? focusedText(active)
     : restore?.focus ? { value: null, start: restore.focus.start, end: restore.focus.end } : null
   const scroll = restore ? restore.scroll : window.scrollY
   pendingFocus = null
@@ -1239,8 +1418,12 @@ function drawPage(root: HTMLElement, model: Model, view: View, redraw: () => voi
         keepTyped(next, typed.value)
       }
       if (typed && typeof next.setSelectionRange === 'function' && next.type !== 'checkbox') {
+        // The document's text replaced what the field showed (a fix, an undo): the caret follows the change.
+        const moved = typed.value === null && typed.shown !== undefined && 'value' in next
+          ? (at: number | null) => (at === null ? null : caretAfterChange(typed.shown as string, next.value, at))
+          : (at: number | null) => at
         try {
-          next.setSelectionRange(typed.start, typed.end)
+          next.setSelectionRange(moved(typed.start), moved(typed.end))
         } catch {
           // Not a text control.
         }
@@ -1274,6 +1457,17 @@ function fieldState(): { focus: Caret | null; drafts: Draft[] } {
     }
   }
   return { focus, drafts }
+}
+
+/**
+ * The focused field before a redraw: its text when that is a draft, to keep, or null when it shows
+ * what the card drew, so the redraw shows the document's text (a fix, an undo, an agent's edit)
+ * rather than putting the old text back to be committed over it.
+ */
+function focusedText(el: HTMLInputElement | HTMLTextAreaElement): { value: string | null; start: number | null; end: number | null; shown?: string } {
+  const drawn = drawnValues.get(el)
+  const draft = drawn === undefined || el.value !== drawn
+  return { value: draft ? el.value : null, start: el.selectionStart, end: el.selectionEnd, shown: el.value }
 }
 
 /** Puts typed text back into the fields that still show what it was typed over. */
@@ -1515,6 +1709,72 @@ function isTextTarget(target: EventTarget | null): boolean {
   return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)
 }
 
+/** Each card field the page shows, by key, with the text it was drawn with, in the order drawn. */
+function drawnFields(): [string, string][] {
+  return Array.from(document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('.rc-field[data-key]')).map((el) => [el.dataset.key ?? '', drawnValues.get(el) ?? el.value])
+}
+
+/**
+ * Undo or redo in the document's history, then the caret where the change was: in the field the
+ * step was committed from, else the focused one, else the first that changed (src/history.ts
+ * changedField). Nothing moves when no field changed (a rating, or a view without fields).
+ */
+function documentUndo(model: Model, redo: boolean): void {
+  // The fields compared below are the ones drawn now, not a redraw still held from a field just left.
+  if (held.on) {
+    releaseRedraws()
+  }
+  const before = drawnFields()
+  const step = redo ? model.redo() : model.undo()
+  if (!step) {
+    return
+  }
+  const active = document.activeElement
+  const target = changedField(before, drawnFields(), [step.origin, isCardField(active) ? active.dataset.key ?? null : null])
+  const el = target ? document.querySelector<HTMLInputElement | HTMLTextAreaElement>(`.rc-field[data-key="${CSS.escape(target.key)}"]`) : null
+  if (!target || !el || el.disabled) {
+    return
+  }
+  if (el !== active) {
+    el.focus({ preventScroll: true })
+    el.scrollIntoView({ block: 'nearest' })
+  }
+  el.setSelectionRange(target.at, target.at)
+  remember()
+}
+
+/**
+ * Cmd+Z, Cmd+Shift+Z and Cmd+Y (Ctrl on other platforms), and Undo and Redo from a menu: one
+ * history for the card. In a card field the field's own typing goes first (editor/field-undo.ts),
+ * then the document's steps; outside the fields (a button, a tick box, a dropdown), the document's
+ * steps. Other text boxes (search, servings) keep the browser's own undo.
+ */
+function undoKey(target: EventTarget | null, redo: boolean, model: Model): boolean {
+  if (isCardField(target)) {
+    if (!fieldUndo(target, redo)) {
+      documentUndo(model, redo)
+    }
+    return true
+  }
+  if (takesTyping(target)) {
+    return false
+  }
+  documentUndo(model, redo)
+  return true
+}
+
+/** A control with text of its own to undo: not a checkbox, a button or a dropdown, where Cmd+Z is the card's. */
+function takesTyping(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null
+  if (!el) {
+    return false
+  }
+  if (el instanceof HTMLInputElement) {
+    return !['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file'].includes(el.type)
+  }
+  return el.tagName === 'TEXTAREA' || el.isContentEditable
+}
+
 function installKeys(model: () => Model) {
   document.addEventListener('keydown', (e) => {
     if (cookNav && !e.metaKey && !e.ctrlKey && !e.altKey && !isTextTarget(e.target) && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) {
@@ -1522,16 +1782,18 @@ function installKeys(model: () => Model) {
       cookNav(e.key === 'ArrowRight' ? 1 : -1)
       return
     }
-    if (!(e.metaKey || e.ctrlKey) || isTextTarget(e.target)) {
+    if (!(e.metaKey || e.ctrlKey) || e.altKey) {
       return
     }
     const key = e.key.toLowerCase()
-    if (key === 'z' && !e.shiftKey) {
+    if ((key === 'z' || key === 'y') && undoKey(e.target, key === 'y' || e.shiftKey, model())) {
       e.preventDefault()
-      model().undo()
-    } else if ((key === 'z' && e.shiftKey) || key === 'y') {
+    }
+  })
+  document.addEventListener('beforeinput', (e) => {
+    if ((e.inputType === 'historyUndo' || e.inputType === 'historyRedo') && isCardField(e.target)) {
       e.preventDefault()
-      model().redo()
+      undoKey(e.target, e.inputType === 'historyRedo', model())
     }
   })
 }
@@ -1573,6 +1835,17 @@ async function runText(root: HTMLElement, adapter: TextFormatAdapter, view: View
       nameNotice = { error: false, title: 'Not named yet.', lines: [`Press ${saveKey()} and Orca asks for the file’s name and folder.`] }
     }
   }
+  // The problems of the text last drawn, found again only when the text changes.
+  let checked: { text: string; issues: MarkupIssue[] } | null = null
+  const issuesOf = (text: string): MarkupIssue[] => {
+    if (!adapter.issues) {
+      return []
+    }
+    if (checked?.text !== text) {
+      checked = { text, issues: adapter.issues(text) }
+    }
+    return checked.issues
+  }
   const model = (): Model => ({
     adapter,
     file: controller.state.file,
@@ -1582,30 +1855,67 @@ async function runText(root: HTMLElement, adapter: TextFormatAdapter, view: View
     saveable: false,
     size: 0,
     features: adapter.edit && !session.readOnly && controller.state.file ? adapter.edit.features : null,
+    issues: controller.state.file ? issuesOf(controller.source) : [],
     apply: (edit) => {
       try {
-        controller.apply(edit)
+        controller.apply(edit, committing)
         send()
       } catch (error) {
         console.error(error)
       }
     },
     undo: () => {
-      controller.undo()
+      const step = controller.undo()
       send()
+      return step
     },
     redo: () => {
-      controller.redo()
+      const step = controller.redo()
       send()
+      return step
     }
   })
-  const redraw = () => draw(root, model(), view, redraw)
+  const redraw = unlessHeld(() => draw(root, model(), view, redraw))
   redrawAll = redraw
+  // This tab's undo history, from its memory when that ends at this very text (src/tab-memory.ts).
+  if (tabMemory?.history) {
+    controller.restoreHistory(tabMemory.history)
+  }
+  let docHash = fingerprintText(controller.source).hash
+  const keepHistory = () => tabMemory?.setHistory(controller.storedHistory(docHash))
+  keepHistory()
+  // Typing in a field is a new edit: what was undone can't be redone.
+  installFieldUndo(() => {
+    controller.dropRedo()
+    keepHistory()
+  })
   // The entry follows the text first, so the save after the redraw carries it.
-  controller.onUpdate(() => tabMemory?.setDocument(fingerprintText(controller.source)))
+  controller.onUpdate(() => {
+    const doc = fingerprintText(controller.source)
+    docHash = doc.hash
+    keepHistory()
+    tabMemory?.setDocument(doc)
+  })
   controller.onUpdate(redraw)
+  if (adapter.id === 'cooklang') {
+    // Recipe references become links once the worker says where they lead.
+    onLinksChanged(redraw)
+    const links = () => updateLinks(controller.source, controller.state.file?.recipes[0])
+    controller.onUpdate(links)
+    links()
+  }
   installKeys(model)
   redraw()
+  // Opened from the Recipes panel's markup problems: the card starts in Edit, where they show.
+  const startEditing = (pick: ArchivePick | null) => {
+    const shown = controller.state.file?.recipes[0]
+    if (pick?.edit && shown && pick.title === shown.title && pick.size === new TextEncoder().encode(controller.source).length && view.mode !== 'edit') {
+      view.mode = 'edit'
+      redraw()
+    }
+  }
+  onPick(startEditing)
+  void askPick(new TextEncoder().encode(session.value).length).then(startEditing)
 }
 
 async function runBytes(root: HTMLElement, adapter: BytesFormatAdapter, view: View, workspace: Promise<string>, settings: Promise<void>) {
@@ -1625,11 +1935,12 @@ async function runBytes(root: HTMLElement, adapter: BytesFormatAdapter, view: Vi
     saveable: true,
     size: session.value.length,
     features: null,
+    issues: [],
     apply: () => undefined,
-    undo: () => undefined,
-    redo: () => undefined
+    undo: () => null,
+    redo: () => null
   })
-  const redraw = () => draw(root, model(), view, redraw)
+  const redraw = unlessHeld(() => draw(root, model(), view, redraw))
   redrawAll = redraw
   installKeys(model)
   const load = async (bytes: Uint8Array) => {
@@ -1674,6 +1985,7 @@ async function runBytes(root: HTMLElement, adapter: BytesFormatAdapter, view: Vi
 
 export async function run(adapter: FormatAdapter): Promise<void> {
   installStyles()
+  installRedrawHold()
   installThemeColors()
   const root = h('div', { class: 'rc-app' })
   document.body.append(root)

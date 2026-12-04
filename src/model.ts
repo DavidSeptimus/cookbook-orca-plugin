@@ -62,6 +62,11 @@ export type Ingredient = {
    * up, scale and convert them (src/sums.ts); `quantity` and `unit` then hold the sum as written.
    */
   parts?: MentionAmount[]
+  /**
+   * Cooklang: the path of the recipe this ingredient is (`./sauces/Hollandaise` for
+   * `@./sauces/Hollandaise{150%g}`), relative to the recipe's own folder; `name` is its last segment.
+   */
+  reference?: string
 }
 
 export type MentionAmount = { quantity: string; unit: string; fixed: boolean }
@@ -82,7 +87,7 @@ export type Step = {
 
 export type StepToken =
   | { kind: 'text'; text: string }
-  | { kind: 'ingredient'; name: string; quantity: string; unit: string; note: string; fixed: boolean }
+  | { kind: 'ingredient'; name: string; quantity: string; unit: string; note: string; fixed: boolean; parts?: MentionAmount[]; reference?: string }
   | { kind: 'cookware'; name: string; quantity: string }
   | { kind: 'timer'; name: string; quantity: string; unit: string }
 
@@ -142,6 +147,8 @@ export type RecipeEdit =
   | { kind: 'note.remove'; id: string }
   /** 1 to 5 stars; 0 clears the rating. */
   | { kind: 'rating'; value: number }
+  /** Cooklang: applies the fix of every markup problem of one kind in the file (src/formats/cooklang/issues.ts). */
+  | { kind: 'markup.fix'; issue: string }
   | { kind: 'favorite'; value: boolean }
 
 /** What the card offers for a format; anything false is hidden rather than refused. */
@@ -195,6 +202,15 @@ export function isYes(value: unknown): boolean {
 
 export function textTokens(text: string): StepToken[] {
   return text ? [{ kind: 'text', text }] : []
+}
+
+/**
+ * What an ingredient's name field in Edit holds: a recipe reference's path as written
+ * (`./sauces/Hollandaise`), so a rename edits where it leads and never quietly drops the link;
+ * otherwise the name.
+ */
+export function editableName(item: Pick<Ingredient, 'name' | 'reference'>): string {
+  return item.reference ?? item.name
 }
 
 export function allSteps(recipe: Recipe): Step[] {

@@ -4,8 +4,8 @@
  * tests.
  */
 
-import type { Ingredient, Recipe, Step, StepToken } from './model'
-import { displayQuantity, parseAmount, parseNumber } from './quantity'
+import type { Ingredient, MentionAmount, Recipe, Step, StepToken } from './model'
+import { displayQuantity, NUMBER_SOURCE, parseAmount, parseNumber } from './quantity'
 import { prose, type UnitMode } from './units'
 
 export type StepIngredient = {
@@ -17,6 +17,10 @@ export type StepIngredient = {
   optional: boolean
   /** The ingredient section's title, for tick-off keys shared with the card. */
   section: string
+  /** An amount to add up, `{3/4%cup + 1%Tbsp}` (src/sums.ts). */
+  parts?: MentionAmount[]
+  /** A Cooklang recipe reference's path (src/model.ts `Ingredient.reference`). */
+  reference?: string
 }
 
 const SECONDS: [RegExp, number][] = [
@@ -64,12 +68,12 @@ const WORD_NUMBERS: Record<string, number> = {
 const NUM = `\\d+(?:[.,]\\d+)?|\\d*\\s*[½⅓⅔¼¾]|${Object.keys(WORD_NUMBERS).join('|')}`
 const UNIT = 'seconds?|secs?|minutes?|mins?|hours?|hrs?|hr|h'
 /**
- * `10 minutes`, `30-35 mins`, `1 hour 15 minutes`, `1 h 30 m`, `1h30m`, `2 h`, `an hour and a
- * half`, `half an hour`, `a half-hour`. A lone `m` is never minutes (it could be metres), and `h`
- * needs digits (`2 h`, not `an h`).
+ * `10 minutes`, `30-35 mins`, `between 2 and 4 hours` (from the number on), `1 hour 15 minutes`,
+ * `1 h 30 m`, `1h30m`, `2 h`, `an hour and a half`, `half an hour`, `a half-hour`. A lone `m` is
+ * never minutes (it could be metres), and `h` needs digits (`2 h`, not `an h`).
  */
 const DURATION_RE = new RegExp(
-  `(?<![\\p{L}\\p{N}])(?:(?:an?\\s+)?half[\\s-]+(?:an?\\s+)?(hours?|minutes?)|(${NUM})(?:\\s*(?:-|–|—|to)\\s*(${NUM}))?[\\s-]*(${UNIT})(\\s+and\\s+a\\s+half)?(?:\\s*(?:and\\s*)?(\\d+)\\s*(minutes?|mins?|m))?)(?![\\p{L}])`,
+  `(?<![\\p{L}\\p{N}])(?:(?:an?\\s+)?half[\\s-]+(?:an?\\s+)?(hours?|minutes?)|(${NUM})(?:(?:\\s*(?:-|–|—|to)\\s*|(?<=\\bbetween\\s+(?:${NUM}))\\s+and\\s+)(${NUM}))?[\\s-]*(${UNIT})(\\s+and\\s+a\\s+half)?(?:\\s*(?:and\\s*)?(\\d+)\\s*(minutes?|mins?|m))?)(?![\\p{L}])`,
   'giu'
 )
 
@@ -78,7 +82,7 @@ function numberOf(text: string): number | null {
   return WORD_NUMBERS[t] ?? parseNumber(t.replace(',', '.'))
 }
 
-/** Durations written in prose: `10 minutes`, `30-35 minutes`, `1 hour 15 minutes`, `an hour and a half`. */
+/** Durations written in prose: `10 minutes`, `30-35 minutes`, `between 2 and 4 hours`, `1 hour 15 minutes`, `an hour and a half`. */
 export function findDurations(text: string): Duration[] {
   const out: Duration[] = []
   for (const m of text.matchAll(DURATION_RE)) {
@@ -115,6 +119,51 @@ export type StepPart =
   | { kind: 'timer'; text: string; name: string; seconds: number | null }
   | Extract<StepToken, { kind: 'ingredient' | 'cookware' }>
 
+/**
+ * The low end of a range written before a timer instead of inside it (`55 to ~{65%minutes}`,
+ * `55-~{65%minutes}`, `between 1 and ~{2%hours}`): text ending in it, with the number in group 1.
+ */
+const RANGE_LEAD = new RegExp(`(?:\\bbetween\\s+(${NUMBER_SOURCE})\\s+and|(?<![\\p{L}\\p{N}/.,])(${NUMBER_SOURCE})(?:\\s+to|\\s*[-–]))\\s*$`, 'iu')
+/** What joins two timers into one range: `~{3%minutes} to ~{5%minutes}`. */
+const RANGE_JOIN = /^\s*(?:to|[-–])\s*$/i
+
+/** A timer's quantity as a range from `low`, when `low` is a plain number below its own. */
+function rangeFrom(low: string, quantity: string): string | null {
+  const from = parseNumber(low.trim())
+  const to = parseAmount(quantity)
+  return from !== null && to?.kind === 'number' && from < to.value ? `${low.trim()}-${quantity.trim()}` : null
+}
+
+function timerPart(name: string, quantity: string, unit: string): Extract<StepPart, { kind: 'timer' }> {
+  const shown = [displayQuantity(quantity), unit].filter(Boolean).join(' ') || name
+  return { kind: 'timer', text: shown, name, seconds: timerSeconds(quantity, unit) }
+}
+
+const AMOUNT = `${NUMBER_SOURCE}(?:\\s*[-–]\\s*${NUMBER_SOURCE})?`
+const TIME_UNIT = '(?:seconds?|secs?|minutes?|mins?|hours?|hrs?|hr|days?)'
+/** `{20%minutes}` or `20%minutes` without the timer's `~`, and `{350%°F}`, a temperature in an amount's braces. */
+const UNMARKED = new RegExp(
+  `\\{\\s*(${AMOUNT})\\s*%\\s*(${TIME_UNIT})\\s*\\}|(?<![\\p{L}\\p{N}])(${AMOUNT})[ \\t]*%[ \\t]*(${TIME_UNIT})(?![\\p{L}])|\\{\\s*(${NUMBER_SOURCE})\\s*%\\s*(°\\s*[CF])\\s*\\}`,
+  'giu'
+)
+
+/**
+ * Markup typed without its sigil, as the author meant it: `about {5%minutes}` and `about
+ * 5%minutes` read `about 5 minutes` (a timer, as any duration in the text is), `{350%°F}` reads
+ * `350°F`. After a mention, the `{}` of a doubled `#bowl{}{}` and the extra `~` of `~~{3%minutes}`
+ * (just before the timer) go. Display only.
+ */
+function unmarked(text: string, afterMention: boolean, beforeTimer: boolean): string {
+  let out = text.replace(UNMARKED, (all, bq, bu, pq, pu, tq, tu) => (bq ? `${bq} ${bu}` : pq ? `${pq} ${pu}` : `${tq}${tu.replace(/\s+/g, '')}`))
+  if (afterMention) {
+    out = out.replace(/^\{\s*\}/, '')
+  }
+  if (beforeTimer) {
+    out = out.replace(/(^|\s)~$/, '$1')
+  }
+  return out
+}
+
 export function stepParts(tokens: StepToken[], units: UnitMode): StepPart[] {
   const out: StepPart[] = []
   const text = (t: string) => {
@@ -122,9 +171,11 @@ export function stepParts(tokens: StepToken[], units: UnitMode): StepPart[] {
       out.push({ kind: 'text', text: t })
     }
   }
-  for (const token of tokens) {
+  // The last Cooklang timer drawn, for a range written across two of them.
+  let lastTimer: { at: number; quantity: string; unit: string } | null = null
+  tokens.forEach((token, i) => {
     if (token.kind === 'text') {
-      const shown = prose(token.text, units)
+      const shown = prose(unmarked(token.text, i > 0, tokens[i + 1]?.kind === 'timer'), units)
       let last = 0
       for (const d of findDurations(shown)) {
         text(shown.slice(last, d.start))
@@ -133,13 +184,45 @@ export function stepParts(tokens: StepToken[], units: UnitMode): StepPart[] {
       }
       text(shown.slice(last))
     } else if (token.kind === 'timer') {
-      const shown = [displayQuantity(token.quantity), token.unit].filter(Boolean).join(' ') || token.name
-      out.push({ kind: 'timer', text: shown, name: token.name, seconds: timerSeconds(token.quantity, token.unit) })
+      out.push(foldRange(out, token, lastTimer) ?? timerPart(token.name, token.quantity, token.unit))
+      lastTimer = { at: out.length - 1, quantity: token.quantity, unit: token.unit }
     } else {
       out.push(token)
     }
-  }
+  })
   return out
+}
+
+/**
+ * A range the author split around a timer, read as they meant it: `bake 55 to ~{65%minutes}` shows
+ * `bake 55–65 minutes`, and `~{3%minutes} to ~{5%minutes}` one `3–5 minutes`, each counting down
+ * from the low end as the spec asks of ranges. Takes the low end (and what joins it) off `out`.
+ * Display only: Edit shows the source as written.
+ */
+function foldRange(out: StepPart[], token: Extract<StepToken, { kind: 'timer' }>, lastTimer: { at: number; quantity: string; unit: string } | null): StepPart | null {
+  const before = out[out.length - 1]
+  if (before?.kind !== 'text') {
+    return null
+  }
+  const lead = before.text.match(RANGE_LEAD)
+  const quantity = lead ? rangeFrom(lead[1] ?? lead[2], token.quantity) : null
+  if (lead && quantity) {
+    const rest = before.text.slice(0, lead.index)
+    // `between` goes with its range; a space before the low end stays.
+    if (rest) {
+      before.text = rest
+    } else {
+      out.pop()
+    }
+    return timerPart(token.name, quantity, token.unit)
+  }
+  const joined = lastTimer && lastTimer.at === out.length - 2 && RANGE_JOIN.test(before.text) && lastTimer.unit.trim().toLowerCase() === token.unit.trim().toLowerCase()
+  const range = joined && lastTimer ? rangeFrom(lastTimer.quantity, token.quantity) : null
+  if (range) {
+    out.splice(out.length - 2, 2)
+    return timerPart(token.name, range, token.unit)
+  }
+  return null
 }
 
 function plural(word: string): string[] {
@@ -192,13 +275,13 @@ export function stepIngredients(recipe: Recipe, step: Step): StepIngredient[] {
   if (marked.length) {
     const seen = new Set<string>()
     return marked.flatMap((t) => {
-      const key = `${t.name}|${t.quantity}|${t.unit}`
+      const key = `${t.reference ?? t.name}|${t.quantity}|${t.unit}`
       if (seen.has(key)) {
         return []
       }
       seen.add(key)
-      const item = items.find((i) => i.name.toLowerCase() === t.name.toLowerCase())
-      return [{ name: t.name, quantity: t.quantity, unit: t.unit, note: t.note, fixed: t.fixed, optional: item?.optional ?? false, section: item ? sectionOf(recipe, item) : '' }]
+      const item = items.find((i) => (t.reference ? i.reference === t.reference : !i.reference && i.name.toLowerCase() === t.name.toLowerCase())) ?? items.find((i) => i.name.toLowerCase() === t.name.toLowerCase())
+      return [{ name: t.name, quantity: t.quantity, unit: t.unit, note: t.note, fixed: t.fixed, optional: item?.optional ?? false, section: item ? sectionOf(recipe, item) : '', ...(t.parts ? { parts: t.parts } : {}), ...(t.reference ? { reference: t.reference } : {}) }]
     })
   }
   const text = plain(step.tokens)

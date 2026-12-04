@@ -8,6 +8,7 @@ import type { StepToken } from '../src/model'
 import { ingredientView } from '../src/ingredient-view'
 import type { UnitMode } from '../src/units'
 import { h, ICONS } from './dom'
+import { referenceNode } from './recipe-links'
 import type { TimerBoard } from './timers'
 
 export type StepTextOptions = {
@@ -48,8 +49,10 @@ export function stepNodes(tokens: StepToken[], o: StepTextOptions): Node[] {
         return document.createTextNode(part.text)
       case 'ingredient': {
         // The same amount the ingredient list shows: scaled, converted, weighed in Metric.
-        const shown = ingredientView({ quantity: part.quantity, unit: part.unit, name: part.name, note: part.note, fixed: part.fixed }, o.factor, o.units)
-        return h('span', { class: 'rc-m-ingredient', title: [shown.amount.text, shown.note].filter(Boolean).join(', ') || undefined }, part.name)
+        const shown = ingredientView({ quantity: part.quantity, unit: part.unit, name: part.name, note: part.note, fixed: part.fixed, parts: part.parts }, o.factor, o.units)
+        const title = [shown.amount.text, shown.note].filter(Boolean).join(', ')
+        // A recipe reference is a link to that recipe (editor/recipe-links.ts).
+        return part.reference ? referenceNode(part.name, part.reference, { className: 'rc-m-ingredient', title }) : h('span', { class: 'rc-m-ingredient', title: title || undefined }, part.name)
       }
       case 'cookware':
         return h('span', { class: 'rc-m-cookware' }, part.name)

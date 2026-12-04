@@ -30,7 +30,7 @@ in Orca's Source view.
 
 ## The recipe card
 
-![The Recipes panel beside a Cooklang recipe as a card](screenshots/card.png)
+![The Recipes panel beside a Cooklang recipe as a card, its hollandaise a link to another recipe](screenshots/card.png)
 
 Three modes sit in the top right: **Recipe**, **Cook** and, for Cooklang and JSON, **Edit**.
 Orca's **Source** view shows the file itself.
@@ -62,16 +62,39 @@ and → keys, move between steps. Timers live in the open tab: closing it stops 
 
 ## Edit mode
 
-![Edit mode for a Cooklang recipe, with ingredient completions](screenshots/edit.png)
+![Edit mode for a Cooklang recipe, with a markup problem underlined and its Fix](screenshots/edit.png)
 
 Change the title, description, times, tags, source, ingredients, steps, sections and notes. In a
 Cooklang step the markup is coloured as you type, and `@`, `#` and `%` offer ingredients, cookware
-and units from this recipe and the rest of the workspace. Press Cmd+S (Ctrl+S) to save; Orca's
+and units from this recipe and the rest of the workspace. Markup the card had to guess at, such as
+`@butter (optional){1%tbsp}` for `@?butter{1%tbsp}`, gets a dotted underline and, where the rewrite
+is certain, a **Fix**; nothing changes until you click it, and the Recipe view counts them in one
+quiet line. [Markup problems](https://github.com/DavidSeptimus/cookbook-orca-plugin/blob/develop/docs/inspections/README.md)
+describes each kind. Press Cmd+S (Ctrl+S) to save; Orca's
 auto save works too. If an agent or another editor changes the file while you have unsaved edits,
 the two are merged.
 
+Cmd+Z (Ctrl+Z) undoes, in a field and out of one: first what you've typed in the field, then the
+card's edits, a Fix, a rating, and changes made outside the card while it's open; Shift+Cmd+Z or
+Ctrl+Y redoes. The cursor goes back to where the change was. Each tab keeps its own history while
+you switch between tabs.
+
 **New recipe** in the tab bar's **+** menu, or in the Recipes panel, starts an empty Cooklang
 recipe in Edit mode.
+
+## Links between recipes
+
+A Cooklang ingredient whose name starts with `./` or `../` is another recipe:
+`@./sauces/Hollandaise{150%g}` names `sauces/Hollandaise.cook` beside this recipe. The card and
+Cook mode show it as **Hollandaise**, underlined; click it (or press Enter on it) to open that
+recipe. Its amount scales and converts like any ingredient's; the recipe it opens isn't scaled. A
+link that leads nowhere, such as a misspelt path, shows as plain text, and the pointer over it says
+why. In Edit, typing `@./` or `@../` offers the workspace's recipes, with their titles, as paths
+from this recipe's folder.
+
+Orca doesn't tell the card which file it shows, so the Recipes panel's worker finds it by its text
+among the workspace's recipes. A recipe that isn't saved in the workspace can't follow its links
+yet. In the Recipes panel, a recipe other recipes link to says "Used in 3 recipes".
 
 ## Paprika exports and Convert
 
@@ -98,7 +121,8 @@ scale and units on screen; its PDF menu saves a PDF. If the dialog doesn't open,
 The book icon in the right sidebar opens **Recipes**: every recipe file in the focused workspace's
 folder, each Paprika archive's recipes included, with search, a category filter, a Favorites
 switch and an order by rating. Press a recipe to open it. The panel follows file changes as they
-happen; **Re-index** reads the folder again. It skips hidden folders, `node_modules` and build
+happen; **Re-index** reads the folder again. Under the list, "N recipes have markup problems" (closed
+until you open it) names the Cooklang recipes with markup to tidy, and opens each in Edit. It skips hidden folders, `node_modules` and build
 output, and works on folders on this computer only.
 
 ![A cookbook page in the dark theme](screenshots/cookbook.png)

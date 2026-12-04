@@ -9,13 +9,15 @@ import { scanStep } from './formats/cooklang/syntax'
 import { nameMatcher, type NameMatch } from './search'
 import { isPlural } from './plural'
 import { parseAmount } from './quantity'
+import { rankRecipes, type WorkspaceRecipe } from './recipe-links'
 import { COUNT_UNITS, findMeasure, isLiquid, MEASURES, type System } from './unit-table'
 
 export type NameCount = { name: string; count: number }
 
 /** Where the caret is in markup that can be completed. `start`..`end` is the text a choice replaces. */
 export type CompletionContext = {
-  kind: 'ingredient' | 'cookware' | 'unit'
+  /** `recipe`: a recipe reference's path, after `@./` or `@../` (src/recipe-links.ts). */
+  kind: 'ingredient' | 'cookware' | 'unit' | 'recipe'
   /** Units: whose braces these are, for which units to offer. */
   of?: 'ingredient' | 'timer'
   /** Units: the ingredient's (or timer's) name as written, and the quantity before `%`. */
@@ -30,14 +32,24 @@ export type CompletionContext = {
   braced: boolean
 }
 
-/** Characters a mention's name can't hold (syntax.ts reads them as the end of the name, or as markup). */
+/**
+ * Characters that end what's typed after a sigil. The reader takes a braced name up to its `{`,
+ * punctuation and all, but completion offers plain names only: punctuation in one is nearly always
+ * a note or a typo (`@butter, melted{}`), so typing `,` or `.` ends the list.
+ */
 const NOT_NAME = '@#~{}.,;:!?()\\n\\r'
 const MAX_QUERY = 60
+/** The longest recipe path completion follows. */
+const MAX_PATH = 200
 const MAX_WORDS = 4
 
 const NAME_RE = new RegExp(`(^|[^\\p{L}\\p{M}\\p{N}_])([@#])([@&?+-]{0,3})([^${NOT_NAME}]*)$`, 'u')
 const UNIT_RE = /([@~])([@&?+-]{0,3})([^@#~{}\n\r]*)\{[ \t]*=?[ \t]*([^%{}\n\r]*)%([ \t]*)([^%{}\n\r]*)$/u
 const WORD_AFTER = /^[\p{L}\p{M}\p{N}_]*/u
+/** A recipe reference being typed: `@./`, `@../sauces/Holl`; the path runs to the caret. */
+const RECIPE_RE = /(^|[^\p{L}\p{M}\p{N}_])@([&?+-]{0,3})(\.{1,2}\/[^@#~{}\n\r]*)$/u
+/** The rest of a path the caret is inside. */
+const PATH_AFTER = /^[^@#~{}\s]*/u
 
 function inComment(text: string, at: number): boolean {
   return scanStep(text, 0).comments.some((c) => at > c.start && at <= c.end)
@@ -65,6 +77,16 @@ export function completionContext(text: string, caret: number): CompletionContex
     const end = caret + after.length
     return { kind: 'unit', of: unit[1] === '~' ? 'timer' : 'ingredient', name: unit[3].trim(), quantity: unit[4].trim(), query: typed, start, end, braced: false }
   }
+  const reference = before.match(RECIPE_RE)
+  if (reference) {
+    const typed = reference[3]
+    if (/--|\[-|\s\s/.test(typed) || typed.length > MAX_PATH || inComment(text, caret)) {
+      return null
+    }
+    const start = caret - typed.length
+    const end = caret + (text.slice(caret).match(PATH_AFTER)?.[0] ?? '').length
+    return { kind: 'recipe', query: typed, start, end, braced: text[end] === '{' }
+  }
   const name = before.match(NAME_RE)
   if (!name) {
     return null
@@ -89,8 +111,10 @@ export function completionContext(text: string, caret: number): CompletionContex
 export type Suggestion = {
   /** What's inserted. */
   name: string
-  /** `recipe`: used in this recipe; `workspace`: elsewhere in the workspace; `unit`: the unit table. */
-  source: 'recipe' | 'workspace' | 'unit'
+  /** `recipe`: used in this recipe; `workspace`: elsewhere in the workspace; `unit`: the unit table; `link`: a recipe to refer to. */
+  source: 'recipe' | 'workspace' | 'unit' | 'link'
+  /** Shown beside the name instead of the count: a linked recipe's title. */
+  detail?: string
   /** Mentions in this recipe, or recipes in the workspace, that use it. */
   count: number
   match: NameMatch
@@ -98,12 +122,24 @@ export type Suggestion = {
 
 const MATCH_ORDER: NameMatch[] = ['prefix', 'word', 'exact', 'close', 'typo']
 
-/** A name Cooklang can hold as one mention (no characters that end the name or start markup). */
+/** A name completion offers: no punctuation, markup or comment, at most 60 characters, single spaces. */
 export function isMarkupName(name: string): boolean {
   const n = name.trim()
   return !!n && n === name && n.length <= MAX_QUERY && !/[@#~{}.,;:!?()\n\r]|--|\[-/.test(n) && !/\s\s/.test(n)
 }
 
+
+/**
+ * Recipes to refer to for what's typed after `@` (`./`, `../sau`), from the open recipe's file
+ * `self`, each with its title (src/recipe-links.ts `rankRecipes`). None while `self` is unknown:
+ * a reference is relative to it.
+ */
+export function rankReferences(query: string, self: string | null, recipes: readonly WorkspaceRecipe[], limit = 50): Suggestion[] {
+  if (self === null) {
+    return []
+  }
+  return rankRecipes(query, self, recipes, limit).map((r) => ({ name: r.path, source: 'link', count: 0, match: 'prefix', detail: r.title || undefined }))
+}
 
 /**
  * Suggestions for `query`: this recipe's names first, then the workspace's, each ranked by how they
@@ -288,7 +324,8 @@ export function insertion(ctx: CompletionContext, name: string): Insertion {
   if (ctx.braced) {
     return { start: ctx.start, end: ctx.end, text: name, caret: ctx.start + name.length + 1 }
   }
-  if (needsBraces(name)) {
+  // A recipe reference always takes braces: without them the reader stops at the `.`.
+  if (ctx.kind === 'recipe' || needsBraces(name)) {
     return { start: ctx.start, end: ctx.end, text: `${name}{}`, caret: ctx.start + name.length + 1 }
   }
   return { start: ctx.start, end: ctx.end, text: name, caret: ctx.start + name.length }

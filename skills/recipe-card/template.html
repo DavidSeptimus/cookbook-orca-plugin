@@ -350,8 +350,8 @@ li.done .ck-timer-chip:not(.running):not(.done) { color: inherit; border-color: 
 // src/card.ts and the modules it imports, bundled by esbuild@0.25.12. Change the plugin's src/ and run
 //   node scripts/make-card-logic.mjs
 // from the plugin repository to regenerate it. Pure functions (no DOM), exposed as `RC`.
-// sources-sha256: c1c2344bce54a5b28a807f96ee7f9f6d8b820b6fb7e842902bc33c8097aed4c5
-// bundle-sha256: 9e1f01bba3dda1fd145eac697581a00e6b852916e068465b24ec467d7d516c2a
+// sources-sha256: 716e566a679cd0a71380a9bd538efd110fa63314d428684fd1b70d635d7ee827
+// bundle-sha256: 3511931167c6ba21a6529411281348142e297505e64b94c69d921c72dc39b846
 var RC = (() => {
   "use strict";
   var __defProp = Object.defineProperty;
@@ -739,8 +739,17 @@ var RC = (() => {
     ["link", "links"],
     ["loaf", "loaves"],
     ["fillet", "fillets"],
-    ["sprinkle", "sprinkles"]
+    ["sprinkle", "sprinkles"],
+    ["container", "containers"],
+    ["pouch", "pouches"],
+    ["pkg", "pkgs"]
   ];
+  var CONTAINERS = /* @__PURE__ */ new Set(["can", "tin", "jar", "tub", "package", "pkg", "packet", "pack", "container", "bottle", "box", "bag", "carton", "pouch", "envelope", "sachet"]);
+  function isContainer(unit) {
+    const word = unit.trim().replace(/^\([^()]*\)\s*/, "").replace(/\.$/, "").toLowerCase();
+    const one = COUNT_UNITS.find(([, many]) => many === word)?.[0] ?? word;
+    return CONTAINERS.has(one);
+  }
   var MODIFIERS = ["heaped", "heaping", "level", "scant", "generous", "rounded", "good", "big", "small", "large"];
   var escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   function anyCase(s) {
@@ -1674,7 +1683,7 @@ var RC = (() => {
   var NUM2 = `\\d+(?:[.,]\\d+)?|\\d*\\s*[½⅓⅔¼¾]|${Object.keys(WORD_NUMBERS).join("|")}`;
   var UNIT = "seconds?|secs?|minutes?|mins?|hours?|hrs?|hr|h";
   var DURATION_RE = new RegExp(
-    `(?<![\\p{L}\\p{N}])(?:(?:an?\\s+)?half[\\s-]+(?:an?\\s+)?(hours?|minutes?)|(${NUM2})(?:\\s*(?:-|–|—|to)\\s*(${NUM2}))?[\\s-]*(${UNIT})(\\s+and\\s+a\\s+half)?(?:\\s*(?:and\\s*)?(\\d+)\\s*(minutes?|mins?|m))?)(?![\\p{L}])`,
+    `(?<![\\p{L}\\p{N}])(?:(?:an?\\s+)?half[\\s-]+(?:an?\\s+)?(hours?|minutes?)|(${NUM2})(?:(?:\\s*(?:-|–|—|to)\\s*|(?<=\\bbetween\\s+(?:${NUM2}))\\s+and\\s+)(${NUM2}))?[\\s-]*(${UNIT})(\\s+and\\s+a\\s+half)?(?:\\s*(?:and\\s*)?(\\d+)\\s*(minutes?|mins?|m))?)(?![\\p{L}])`,
     "giu"
   );
   function numberOf(text) {
@@ -1705,6 +1714,33 @@ var RC = (() => {
     }
     return out;
   }
+  var RANGE_LEAD = new RegExp(`(?:\\bbetween\\s+(${NUMBER_SOURCE})\\s+and|(?<![\\p{L}\\p{N}/.,])(${NUMBER_SOURCE})(?:\\s+to|\\s*[-–]))\\s*$`, "iu");
+  var RANGE_JOIN = /^\s*(?:to|[-–])\s*$/i;
+  function rangeFrom(low, quantity) {
+    const from = parseNumber(low.trim());
+    const to = parseAmount(quantity);
+    return from !== null && to?.kind === "number" && from < to.value ? `${low.trim()}-${quantity.trim()}` : null;
+  }
+  function timerPart(name, quantity, unit) {
+    const shown = [displayQuantity(quantity), unit].filter(Boolean).join(" ") || name;
+    return { kind: "timer", text: shown, name, seconds: timerSeconds(quantity, unit) };
+  }
+  var AMOUNT = `${NUMBER_SOURCE}(?:\\s*[-–]\\s*${NUMBER_SOURCE})?`;
+  var TIME_UNIT = "(?:seconds?|secs?|minutes?|mins?|hours?|hrs?|hr|days?)";
+  var UNMARKED = new RegExp(
+    `\\{\\s*(${AMOUNT})\\s*%\\s*(${TIME_UNIT})\\s*\\}|(?<![\\p{L}\\p{N}])(${AMOUNT})[ \\t]*%[ \\t]*(${TIME_UNIT})(?![\\p{L}])|\\{\\s*(${NUMBER_SOURCE})\\s*%\\s*(°\\s*[CF])\\s*\\}`,
+    "giu"
+  );
+  function unmarked(text, afterMention, beforeTimer) {
+    let out = text.replace(UNMARKED, (all, bq, bu, pq, pu, tq, tu) => bq ? `${bq} ${bu}` : pq ? `${pq} ${pu}` : `${tq}${tu.replace(/\s+/g, "")}`);
+    if (afterMention) {
+      out = out.replace(/^\{\s*\}/, "");
+    }
+    if (beforeTimer) {
+      out = out.replace(/(^|\s)~$/, "$1");
+    }
+    return out;
+  }
   function stepParts(tokens, units) {
     const out = [];
     const text = (t) => {
@@ -1712,9 +1748,10 @@ var RC = (() => {
         out.push({ kind: "text", text: t });
       }
     };
-    for (const token of tokens) {
+    let lastTimer = null;
+    tokens.forEach((token, i) => {
       if (token.kind === "text") {
-        const shown = prose(token.text, units);
+        const shown = prose(unmarked(token.text, i > 0, tokens[i + 1]?.kind === "timer"), units);
         let last = 0;
         for (const d of findDurations(shown)) {
           text(shown.slice(last, d.start));
@@ -1723,13 +1760,37 @@ var RC = (() => {
         }
         text(shown.slice(last));
       } else if (token.kind === "timer") {
-        const shown = [displayQuantity(token.quantity), token.unit].filter(Boolean).join(" ") || token.name;
-        out.push({ kind: "timer", text: shown, name: token.name, seconds: timerSeconds(token.quantity, token.unit) });
+        out.push(foldRange(out, token, lastTimer) ?? timerPart(token.name, token.quantity, token.unit));
+        lastTimer = { at: out.length - 1, quantity: token.quantity, unit: token.unit };
       } else {
         out.push(token);
       }
-    }
+    });
     return out;
+  }
+  function foldRange(out, token, lastTimer) {
+    const before = out[out.length - 1];
+    if (before?.kind !== "text") {
+      return null;
+    }
+    const lead = before.text.match(RANGE_LEAD);
+    const quantity = lead ? rangeFrom(lead[1] ?? lead[2], token.quantity) : null;
+    if (lead && quantity) {
+      const rest = before.text.slice(0, lead.index);
+      if (rest) {
+        before.text = rest;
+      } else {
+        out.pop();
+      }
+      return timerPart(token.name, quantity, token.unit);
+    }
+    const joined = lastTimer && lastTimer.at === out.length - 2 && RANGE_JOIN.test(before.text) && lastTimer.unit.trim().toLowerCase() === token.unit.trim().toLowerCase();
+    const range = joined && lastTimer ? rangeFrom(lastTimer.quantity, token.quantity) : null;
+    if (range) {
+      out.splice(out.length - 2, 2);
+      return timerPart(token.name, range, token.unit);
+    }
+    return null;
   }
 
   // src/density.ts
@@ -2296,7 +2357,12 @@ var RC = (() => {
   function formatVals(vals) {
     return vals.length > 1 && vals[0] === vals[1] ? formatNumber(vals[0]) : vals.map(formatNumber).join("–");
   }
+  var SIZED_CONTAINER = /^\(([^()]+)\)\s+(\S[^()]*)$/;
   function shownAmount(quantity, unit, factor, mode, fixed = false, note = "") {
+    if (!quantity.trim() && SIZED_CONTAINER.test(unit.trim())) {
+      const one = shownAmount("1", unit, factor, mode, fixed, note);
+      return (fixed ? 1 : factor) === 1 ? { ...one, text: one.text.replace(/^1\s+\(([^()]+)\)\s+/, "$1 ") } : one;
+    }
     const written = scaledCount(quantity, 1);
     const f = fixed ? 1 : factor;
     if (!written.length || f === 1) {
@@ -2496,7 +2562,8 @@ var RC = (() => {
     const { name, note, equivalent } = splitEquivalent(item, !!amount.text);
     const f = item.fixed ? 1 : factor;
     let text = amount.text;
-    const scaled = (m) => `${equivalent?.about ?? ""}${amountText(equivalent?.quantity ?? "", equivalent?.unit ?? "", f, m)}`;
+    const sizeFactor = isContainer(item.unit) ? 1 : f;
+    const scaled = (m) => `${equivalent?.about ?? ""}${amountText(equivalent?.quantity ?? "", equivalent?.unit ?? "", sizeFactor, m)}`;
     const weight = estimate(item, equivalent, factor, mode);
     if (weight) {
       text = `${weight.grams} (${[weight.asWritten, equivalent ? scaled("orig") : ""].filter(Boolean).join(", ")})`;
