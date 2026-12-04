@@ -146,12 +146,54 @@ export type LibraryNames = {
    */
   ingredients: { name: string; count: number; units: { name: string; count: number }[] }[]
   cookware: { name: string; count: number }[]
+  /**
+   * The workspace's Cooklang and schema.org JSON recipes (paths relative to the workspace, A to Z),
+   * for completions after `@./`, which offer them relative to the open recipe; at most MAX_NAMES.
+   */
+  recipes: { path: string; title: string }[]
+}
+
+/** One recipe reference of the open recipe, as `recipe.links` resolves it. */
+export type RecipeLink = {
+  /** The path as written: `./sauces/Hollandaise`. */
+  reference: string
+  /** The recipe it leads to, relative to the workspace; null when it can't be followed. */
+  path: string | null
+  /** That recipe's title, '' when it has none or there is none. */
+  title: string
+  /** Why it can't be followed, in a sentence; '' when it can. */
+  reason: string
+}
+
+export type RecipeLinks = {
+  /** The open recipe's own file, relative to the workspace, when the worker could tell; send it back as `self`. */
+  self: string | null
+  /** How it knew (src/recipe-links.ts `identifyRecipe`). */
+  how: 'hint' | 'exact' | 'similar' | 'none'
+  links: RecipeLink[]
+}
+
+/** What the editor sends to have its recipe references resolved. */
+export type RecipeLinksInput = {
+  /** The open document's fingerprint (src/tab-memory.ts `fingerprintText`): its hash and line hashes. */
+  doc: { hash: string; lines: string[] }
+  /** The file an earlier answer found this document to be. */
+  self?: string | null
+  /** The references in the recipe, as written. */
+  references: string[]
 }
 
 declare module 'orca' {
   interface PluginRequests {
     /** The ingredient and cookware names the focused workspace's recipes use, indexing it first if the panel never has. */
     'library.names': { input: { workspaceId?: string | null }; output: LibraryNames }
+    /**
+     * Where the open Cooklang recipe's references lead: finds the recipe's own file among the
+     * focused workspace's (indexing it first if the panel never has), then each reference from its folder.
+     */
+    'recipe.links': { input: RecipeLinksInput; output: RecipeLinks }
+    /** Opens a recipe a link leads to (a path `recipe.links` answered) in the recipe editor. */
+    'recipe.follow': { input: { path: string }; output: { opened: boolean; message: string } }
     /** Indexes the workspace's folder if needed, then searches it. */
     'library.query': { input: LibraryQuery; output: LibraryAnswer }
     /** Opens a recipe's file in the recipe editor; an archive opens at that recipe, and `edit` opens the card in Edit. */
