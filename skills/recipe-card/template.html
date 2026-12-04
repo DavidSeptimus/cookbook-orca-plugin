@@ -350,8 +350,8 @@ li.done .ck-timer-chip:not(.running):not(.done) { color: inherit; border-color: 
 // src/card.ts and the modules it imports, bundled by esbuild@0.25.12. Change the plugin's src/ and run
 //   node scripts/make-card-logic.mjs
 // from the plugin repository to regenerate it. Pure functions (no DOM), exposed as `RC`.
-// sources-sha256: aa6cc53152c676be14465523083a12637fd893f8df7b97b5939c24142553e931
-// bundle-sha256: 49fdea6c662fcecefddf48b1429f8f3f78d5054b0b960ead9aa6f73137f3c7ba
+// sources-sha256: 64d6256c1faeab76c5e6193b7d98faac028a7f46784719e13db3e597634ef550
+// bundle-sha256: 8f4965f9bf2a3ccf560fe7038053992f9cf117bb4020a4cf86cb8067e6829159
 var RC = (() => {
   "use strict";
   var __defProp = Object.defineProperty;
@@ -1716,6 +1716,22 @@ var RC = (() => {
     const shown = [displayQuantity(quantity), unit].filter(Boolean).join(" ") || name;
     return { kind: "timer", text: shown, name, seconds: timerSeconds(quantity, unit) };
   }
+  var AMOUNT = `${NUMBER_SOURCE}(?:\\s*[-–]\\s*${NUMBER_SOURCE})?`;
+  var TIME_UNIT = "(?:seconds?|secs?|minutes?|mins?|hours?|hrs?|hr|days?)";
+  var UNMARKED = new RegExp(
+    `\\{\\s*(${AMOUNT})\\s*%\\s*(${TIME_UNIT})\\s*\\}|(?<![\\p{L}\\p{N}])(${AMOUNT})[ \\t]*%[ \\t]*(${TIME_UNIT})(?![\\p{L}])|\\{\\s*(${NUMBER_SOURCE})\\s*%\\s*(°\\s*[CF])\\s*\\}`,
+    "giu"
+  );
+  function unmarked(text, afterMention, beforeTimer) {
+    let out = text.replace(UNMARKED, (all, bq, bu, pq, pu, tq, tu) => bq ? `${bq} ${bu}` : pq ? `${pq} ${pu}` : `${tq}${tu.replace(/\s+/g, "")}`);
+    if (afterMention) {
+      out = out.replace(/^\{\s*\}/, "");
+    }
+    if (beforeTimer) {
+      out = out.replace(/(^|\s)~$/, "$1");
+    }
+    return out;
+  }
   function stepParts(tokens, units) {
     const out = [];
     const text = (t) => {
@@ -1724,9 +1740,9 @@ var RC = (() => {
       }
     };
     let lastTimer = null;
-    for (const token of tokens) {
+    tokens.forEach((token, i) => {
       if (token.kind === "text") {
-        const shown = prose(token.text, units);
+        const shown = prose(unmarked(token.text, i > 0, tokens[i + 1]?.kind === "timer"), units);
         let last = 0;
         for (const d of findDurations(shown)) {
           text(shown.slice(last, d.start));
@@ -1740,7 +1756,7 @@ var RC = (() => {
       } else {
         out.push(token);
       }
-    }
+    });
     return out;
   }
   function foldRange(out, token, lastTimer) {

@@ -135,6 +135,31 @@ function timerPart(name: string, quantity: string, unit: string): Extract<StepPa
   return { kind: 'timer', text: shown, name, seconds: timerSeconds(quantity, unit) }
 }
 
+const AMOUNT = `${NUMBER_SOURCE}(?:\\s*[-–]\\s*${NUMBER_SOURCE})?`
+const TIME_UNIT = '(?:seconds?|secs?|minutes?|mins?|hours?|hrs?|hr|days?)'
+/** `{20%minutes}` or `20%minutes` without the timer's `~`, and `{350%°F}`, a temperature in an amount's braces. */
+const UNMARKED = new RegExp(
+  `\\{\\s*(${AMOUNT})\\s*%\\s*(${TIME_UNIT})\\s*\\}|(?<![\\p{L}\\p{N}])(${AMOUNT})[ \\t]*%[ \\t]*(${TIME_UNIT})(?![\\p{L}])|\\{\\s*(${NUMBER_SOURCE})\\s*%\\s*(°\\s*[CF])\\s*\\}`,
+  'giu'
+)
+
+/**
+ * Markup typed without its sigil, as the author meant it: `about {5%minutes}` and `about
+ * 5%minutes` read `about 5 minutes` (a timer, as any duration in the text is), `{350%°F}` reads
+ * `350°F`. After a mention, the `{}` of a doubled `#bowl{}{}` and the extra `~` of `~~{3%minutes}`
+ * (just before the timer) go. Display only.
+ */
+function unmarked(text: string, afterMention: boolean, beforeTimer: boolean): string {
+  let out = text.replace(UNMARKED, (all, bq, bu, pq, pu, tq, tu) => (bq ? `${bq} ${bu}` : pq ? `${pq} ${pu}` : `${tq}${tu.replace(/\s+/g, '')}`))
+  if (afterMention) {
+    out = out.replace(/^\{\s*\}/, '')
+  }
+  if (beforeTimer) {
+    out = out.replace(/(^|\s)~$/, '$1')
+  }
+  return out
+}
+
 export function stepParts(tokens: StepToken[], units: UnitMode): StepPart[] {
   const out: StepPart[] = []
   const text = (t: string) => {
@@ -144,9 +169,9 @@ export function stepParts(tokens: StepToken[], units: UnitMode): StepPart[] {
   }
   // The last Cooklang timer drawn, for a range written across two of them.
   let lastTimer: { at: number; quantity: string; unit: string } | null = null
-  for (const token of tokens) {
+  tokens.forEach((token, i) => {
     if (token.kind === 'text') {
-      const shown = prose(token.text, units)
+      const shown = prose(unmarked(token.text, i > 0, tokens[i + 1]?.kind === 'timer'), units)
       let last = 0
       for (const d of findDurations(shown)) {
         text(shown.slice(last, d.start))
@@ -160,7 +185,7 @@ export function stepParts(tokens: StepToken[], units: UnitMode): StepPart[] {
     } else {
       out.push(token)
     }
-  }
+  })
   return out
 }
 

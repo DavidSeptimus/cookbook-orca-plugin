@@ -214,11 +214,11 @@ export function stepIssues(text: string, offset = 0): MarkupIssue[] {
     if (m.kind === 'ingredient' && !amount && text[m.end] === '(') {
       add('note-without-braces', m.start, m.end + 1, `A note goes after braces: ${m.sigil}${m.modifiers}${m.nameRaw}{}(…)`)
     }
-    // `@salt{1%tsp}{}`: the second pair shows as written.
+    // `@salt{1%tsp}{}`: the card hides the second pair, other apps show it.
     if (amount) {
       const after = text.slice(m.end).match(/^\{\s*\}/)
       if (after && !issues.some((i) => i.start - offset <= m.end && i.end - offset >= m.end + after[0].length)) {
-        add('doubled-markup', m.end, m.end + after[0].length, 'The second {} shows as written.', { start: m.end, end: m.end + after[0].length, text: '' })
+        add('doubled-markup', m.end, m.end + after[0].length, 'A second {} after the name; it can go.', { start: m.end, end: m.end + after[0].length, text: '' })
       }
     }
   }
@@ -297,7 +297,7 @@ export function stepIssues(text: string, offset = 0): MarkupIssue[] {
   for (const hit of text.matchAll(/~{2,}(?=[^\s~{}]*\{)/g)) {
     const start = hit.index ?? 0
     if (!inComment(start)) {
-      add('doubled-markup', start, start + hit[0].length, 'The extra ~ shows as written.', { start, end: start + hit[0].length - 1, text: '' })
+      add('doubled-markup', start, start + hit[0].length, 'An extra ~ before the timer; one is enough.', { start, end: start + hit[0].length - 1, text: '' })
     }
   }
   // `~{20%minutes)`: closed with a parenthesis, so it isn't read.
@@ -341,10 +341,10 @@ export function stepIssues(text: string, offset = 0): MarkupIssue[] {
     const inner = text.slice(i + 1, close)
     const amount = inner.match(new RegExp(`^\\s*(${NUMBER}(?:\\s*-\\s*${NUMBER})?)\\s*%\\s*(.*?)\\s*$`))
     if (amount && timerSeconds(amount[1], amount[2]) !== null) {
-      add('missing-tilde', i, close + 1, `Not a timer without ~: did you mean ~{${inner}}?`, { start: i, end: i, text: '~' })
+      add('missing-tilde', i, close + 1, `A timer starts with ~: did you mean ~{${inner}}?`, { start: i, end: i, text: '~' })
     } else if (amount && TEMPERATURE_UNIT.test(amount[2])) {
       const shown = amount[2].startsWith('°') ? `${amount[1]}${amount[2]}` : `${amount[1]} ${amount[2]}`
-      add('temperature', i, close + 1, `Braces around a temperature show as written: did you mean ${shown}?`, { start: i, end: close + 1, text: shown })
+      add('temperature', i, close + 1, `A temperature needs no braces: did you mean ${shown}?`, { start: i, end: close + 1, text: shown })
     } else {
       add('bare-braces', i, close + 1, 'Braces without @, # or ~ before them show as written.')
     }
@@ -358,7 +358,7 @@ export function stepIssues(text: string, offset = 0): MarkupIssue[] {
       continue
     }
     const fixed = `~{${hit[1]}%${hit[2]}}`
-    add('missing-tilde', start, start + hit[0].length, `Not a timer without ~{}: did you mean ${fixed}?`, { start, end: start + hit[0].length, text: fixed })
+    add('missing-tilde', start, start + hit[0].length, `A timer is written ~{…}: did you mean ${fixed}?`, { start, end: start + hit[0].length, text: fixed })
   }
 
   // ------------------------------------------------------------ comments
