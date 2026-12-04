@@ -6,6 +6,8 @@ in [README.main.md](README.main.md), which becomes the README of each release.
 format's rules, scaling and units, printing, saving, highlighting and the Recipes panel's indexing.
 [docs/units.md](docs/units.md) is the background to scaling and units: the measures and standards
 the card uses, how it decides a recipe's region, its rounding, and how other recipe tools do it.
+[docs/inspections](docs/inspections/README.md) has a page for each Cooklang markup problem the
+plugin flags, with examples and its quick fix; `test/inspections-docs.test.ts` runs the examples.
 
 `main` holds only releases: each commit there has just the files the plugin ships, because Orca's
 plugin directory reads every file at a release tag. `npm run release` writes it (see

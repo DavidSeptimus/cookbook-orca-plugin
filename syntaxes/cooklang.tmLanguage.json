@@ -9,6 +9,7 @@
     { "include": "#section" },
     { "include": "#note" },
     { "include": "#continuation" },
+    { "include": "#entity" },
     { "include": "#ingredient" },
     { "include": "#cookware" },
     { "include": "#timer" },
@@ -127,24 +128,39 @@
           }
         },
         {
-          "match": "(@)([@&?\\-+]{0,3})([\\p{L}\\p{M}\\p{N}_]+)",
+          "comment": "@name(note): one word, and a note right after it, as cooklang-rs reads it.",
+          "match": "(@)([@&?\\-+]{0,3})([\\p{L}\\p{M}\\p{N}_]+)(?:((\\()[^)\\n]*(\\)))|(\\()(?![^)\\n]*\\)))?",
           "captures": {
             "1": { "name": "keyword.other.markup.cooklang punctuation.definition.ingredient.cooklang" },
             "2": { "name": "storage.modifier.ingredient.cooklang" },
-            "3": { "name": "variable.other.ingredient.cooklang string.unquoted.ingredient.cooklang" }
+            "3": { "name": "variable.other.ingredient.cooklang string.unquoted.ingredient.cooklang" },
+            "4": { "name": "comment.other.preparation.cooklang" },
+            "5": { "name": "punctuation.definition.preparation.begin.cooklang" },
+            "6": { "name": "punctuation.definition.preparation.end.cooklang" },
+            "7": { "name": "invalid.illegal.unclosed-preparation.cooklang" }
           }
         }
       ]
     },
+    "entity": {
+      "comment": "it&#8217;s: an HTML entity a converter left, not the cookware #8217.",
+      "match": "&#(?:[0-9]{1,6}|[xX][0-9a-fA-F]{1,6});",
+      "name": "constant.character.entity.cooklang"
+    },
     "cookware": {
       "patterns": [
         {
-          "match": "(#)([&?]{0,3})((?!\\s)(?:(?!--|\\[-)[^@#~{}\\n])+)(\\{[^}\\n]*\\})",
+          "comment": "#name{count}(note)",
+          "match": "(#)([&?]{0,3})((?!\\s)(?:(?!--|\\[-)[^@#~{}\\n])+)(\\{[^}\\n]*\\})(?:((\\()[^)\\n]*(\\)))|(\\()(?![^)\\n]*\\)))?",
           "captures": {
             "1": { "name": "keyword.other.markup.cooklang punctuation.definition.cookware.cooklang" },
             "2": { "name": "storage.modifier.cookware.cooklang" },
             "3": { "name": "entity.name.type.cookware.cooklang" },
-            "4": { "patterns": [{ "include": "#amount" }] }
+            "4": { "patterns": [{ "include": "#amount" }] },
+            "5": { "name": "comment.other.preparation.cooklang" },
+            "6": { "name": "punctuation.definition.preparation.begin.cooklang" },
+            "7": { "name": "punctuation.definition.preparation.end.cooklang" },
+            "8": { "name": "invalid.illegal.unclosed-preparation.cooklang" }
           }
         },
         {
@@ -157,11 +173,16 @@
           }
         },
         {
-          "match": "(#)([&?]{0,3})([\\p{L}\\p{M}\\p{N}_]+)",
+          "comment": "#name(note): one word, and a note right after it.",
+          "match": "(#)([&?]{0,3})([\\p{L}\\p{M}\\p{N}_]+)(?:((\\()[^)\\n]*(\\)))|(\\()(?![^)\\n]*\\)))?",
           "captures": {
             "1": { "name": "keyword.other.markup.cooklang punctuation.definition.cookware.cooklang" },
             "2": { "name": "storage.modifier.cookware.cooklang" },
-            "3": { "name": "entity.name.type.cookware.cooklang" }
+            "3": { "name": "entity.name.type.cookware.cooklang" },
+            "4": { "name": "comment.other.preparation.cooklang" },
+            "5": { "name": "punctuation.definition.preparation.begin.cooklang" },
+            "6": { "name": "punctuation.definition.preparation.end.cooklang" },
+            "7": { "name": "invalid.illegal.unclosed-preparation.cooklang" }
           }
         }
       ]

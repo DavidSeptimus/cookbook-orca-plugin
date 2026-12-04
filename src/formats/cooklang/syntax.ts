@@ -554,7 +554,10 @@ function readMention(text: string, at: number, offset: number): Mention | null {
   if (amount) {
     mention.amount = amount
   }
-  if (kind === 'ingredient' && amount && text[end] === '(') {
+  // As cooklang-rs reads it: a `(note)` right after the name or the braces, with no space, for an
+  // ingredient or cookware, braced or not (`@salt(to taste)`, `#pan{}(s)`); never a timer's. It runs
+  // to the first `)`, on the same line.
+  if (kind !== 'timer' && text[end] === '(') {
     const close = text.indexOf(')', end)
     if (close > 0 && close < lineEndFrom(text, end)) {
       mention.note = { start: offset + end, end: offset + close + 1, text: text.slice(end + 1, close).trim() }
@@ -618,13 +621,16 @@ export function scanStep(text: string, offset: number): ScannedStep {
       }
       continue
     }
-    if (ch === '@' || ch === '#' || ch === '~') {
+    // `it&#8217;s` is an HTML entity a converter left, not the cookware `#8217`.
+    const entity = ch === '#' && text[i - 1] === '&' && /^#(?:\d{1,6}|x[0-9a-f]{1,6});/i.test(text.slice(i, i + 9))
+    if ((ch === '@' || ch === '#' || ch === '~') && !entity) {
       const mention = readMention(text, i, offset)
       if (mention) {
         flush()
         mentions.push(mention)
         tokens.push(mentionToken(mention))
-        i = mention.end - offset
+        // The card lists cookware by name alone, so a cookware's note stays in the step as written.
+        i = (mention.kind === 'cookware' && mention.note ? mention.note.start : mention.end) - offset
         continue
       }
     }

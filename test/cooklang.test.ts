@@ -1,7 +1,7 @@
 import { assert, test } from 'orca/testing'
 import { readFileSync } from 'node:fs'
 import { applyCooklangEdit, parseCooklang } from '../src/formats/cooklang'
-import { displayName, recipeReference } from '../src/formats/cooklang/syntax'
+import { displayName, recipeReference, scanStep } from '../src/formats/cooklang/syntax'
 import { recipeIssues, stepIssues } from '../src/formats/cooklang/issues'
 
 const sample = readFileSync(new URL('../samples/shakshuka.cook', import.meta.url), 'utf8')
@@ -375,6 +375,9 @@ test('step text shows HTML entities decoded, and no space where a comment line c
   assert.deepEqual(step.tokens.map((t) => (t.kind === 'text' ? t.text : t.name)), ['Sift the ', 'flour', ' (spooned & leveled) for the "dough".'])
   assert.ok(step.source.includes('&amp;'), 'the source keeps what the author wrote')
   assert.deepEqual(items('Add @flour (spooned &amp; leveled){1%cup}.'), [['flour (spooned & leveled)', '1', 'cup', '']])
+  // A numeric entity isn't the cookware `#8217` (Handmade Puff Pastry Rough Puff Method.cook).
+  const numeric = firstStep('Roll it until it&#8217;s 1/2 inch thick, about 6&#215;12 inches, on a #board{}.')
+  assert.deepEqual(numeric.tokens.map((t) => (t.kind === 'text' ? t.text : `#${t.name}`)), ['Roll it until it’s 1/2 inch thick, about 6×12 inches, on a ', '#board', '.'])
   const after = firstStep('-- Brioche Sponge\nIn a bowl, whisk @milk{1%cup}.')
   assert.deepEqual(after.tokens[0], { kind: 'text', text: 'In a bowl, whisk ' })
   // `--` stays a comment, as the spec says, even when it was meant as a dash.
@@ -386,4 +389,44 @@ test('timer markup in metadata is still a markup problem, saying the card shows 
   const [issue] = recipeIssues('>> cook time: 4 to ~{5%hours}\n\nMix.')
   assert.equal(issue.kind, 'meta-markup')
   assert.equal(issue.message, 'Timer markup in metadata: the card shows its words, other apps show the markup.')
+})
+
+test('a (note) right after a name or its braces, with no space, is its note, as cooklang-rs 0.23 reads it', () => {
+  // An unbraced name is one word, and its note follows it directly.
+  assert.deepEqual(items('Season with @salt(to taste) and @?pepper(fine).'), [['salt', '', '', 'to taste'], ['pepper', '', '', 'fine']])
+  const step = firstStep('Season with @salt(to taste).')
+  assert.deepEqual(step.tokens.map((t) => (t.kind === 'text' ? t.text : t.name)), ['Season with ', 'salt', '.'])
+  const [m] = scanStep('Season with @salt(to taste).', 10).mentions
+  assert.deepEqual([m.start, m.end, m.note], [22, 37, { start: 27, end: 37, text: 'to taste' }])
+  // It runs to the first `)`.
+  assert.deepEqual(firstStep('Add @salt(see (note)) now.').tokens.map((t) => (t.kind === 'ingredient' ? `${t.name}(${t.note})` : t.kind === 'text' ? t.text : t.name)), ['Add ', 'salt(see (note)', ') now.'])
+  // Not a note: after a space, after an unbraced name's second word (survey 1.8), unclosed on its line, or a timer's.
+  for (const [text, shown] of [
+    ['Add @salt (to taste).', ['Add ', 'salt', ' (to taste).']],
+    ['Whisk in @Dijon mustard(1 tsp).', ['Whisk in ', 'Dijon', ' mustard(1 tsp).']],
+    ['Season with @salt. Serve (warm).', ['Season with ', 'salt', '. Serve (warm).']],
+    ['Add @salt(to taste now.', ['Add ', 'salt', '(to taste now.']],
+    ['Add @salt(to\ntaste) now.', ['Add ', 'salt', '(to taste) now.']],
+    ['Simmer ~{5%min}(about).', ['Simmer ', '5 min', '(about).']]
+  ] as const) {
+    const s = firstStep(text)
+    assert.deepEqual(s.tokens.map((t) => (t.kind === 'text' ? t.text : t.kind === 'timer' ? `${t.quantity} ${t.unit}` : t.name)), shown, text)
+    assert.ok(s.tokens.every((t) => t.kind !== 'ingredient' || !t.note), text)
+  }
+  // After braces, as before: `@dates{1%cup} (pitted)` (survey 1.8) has none; braces later on the line take the name.
+  assert.deepEqual(items('Add @dates{1%cup} (pitted) and @onion{1}(diced).'), [['dates', '1', 'cup', ''], ['onion', '1', '', 'diced']])
+  assert.deepEqual(items('Add @tahini(optional){1%Tbsp}.'), [['tahini(optional)', '1', 'Tbsp', '']])
+  assert.deepEqual(recipeIssues('Season with @salt(to taste).'), [])
+})
+
+test('cookware takes a (note) too, which the card shows in the step as written', () => {
+  // Sourdough Discard Pizza Crust.cook
+  const text = 'Cover the #pan{}(s) and let the dough rise until it\'s as thick as you like.'
+  const [m] = scanStep(text, 0).mentions
+  assert.deepEqual([m.kind, m.name, m.note?.text, text.slice(m.start, m.end)], ['cookware', 'pan', 's', '#pan{}(s)'])
+  const r = parseCooklang(text).recipes[0]
+  assert.deepEqual(r.cookware, ['pan'])
+  assert.deepEqual(r.stepSections[0].steps[0].tokens.map((t) => (t.kind === 'text' ? t.text : `#${t.name}`)), ['Cover the ', '#pan', "(s) and let the dough rise until it's as thick as you like."])
+  const bare = scanStep('Heat a #pan(large).', 0).mentions[0]
+  assert.deepEqual([bare.name, bare.note?.text, bare.end], ['pan', 'large', 18])
 })

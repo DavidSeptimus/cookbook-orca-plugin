@@ -188,6 +188,8 @@ test('grammar: typing markup with auto-closed brackets never shows anything as i
     // Names that run past punctuation to their braces (cooklang-rs reads them so), and prose with braces after a mention.
     'Add @butter, melted{1%tbsp} and @almond butter (optional){1.5%tsp} to a #9" x 5" loaf pan{}.',
     'Season with @salt. Serve in a bowl {or a cup}.',
+    // A note right after an unbraced name, as cooklang-rs reads it.
+    'Season with @salt(to taste), heat a #pan(large) and a #pot{}(lidded).',
     // Markup problems are marked only where no typing passes through them.
     'Simmer 55 to ~{65%minutes} with @tomatoes{14.5%oz}(1 can) in a #pot{} {for now}.'
   ]
