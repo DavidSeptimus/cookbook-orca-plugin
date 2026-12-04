@@ -161,6 +161,10 @@ function field(o: FieldOptions): HTMLInputElement | HTMLTextAreaElement {
     drawnValues.set(el, el.value)
     committing = o.key
     busy = true
+    if (document.activeElement !== el) {
+      // Focus is leaving the field (a click elsewhere, Tab): the redraw waits until it has landed.
+      holdRedraws()
+    }
     try {
       // Not when the typing adds a paragraph break: that splits the step, and the fix would land on the wrong one.
       if (typed !== null && typed !== o.value && !/\n[^\S\n]*\n/.test(typed)) {
@@ -512,6 +516,10 @@ function servingsField(people: number, view: View, redraw: () => void): HTMLElem
       const factor = n / people
       if (Math.abs(factor - view.factor) > 1e-9) {
         view.factor = factor
+        if (document.activeElement !== input) {
+          // Left for another control: drawn once focus has landed there (holdRedraws).
+          holdRedraws()
+        }
         redraw()
       }
     } else {
@@ -1129,6 +1137,72 @@ function recipeList(file: RecipeFile, view: View, redraw: () => void): HTMLEleme
 // ---------------------------------------------------------------- drawing and focus
 
 let pendingFocus: string | null = null
+
+/**
+ * Redraws held while focus moves out of a field that commits as it goes. Chromium takes focus off
+ * the field first (the body is the active element during its change event), then focuses the
+ * element the click or Tab was going to, but only if that element is still in the page; and it
+ * clicks only an element still there from mousedown to mouseup. A redraw replaces every element,
+ * so drawn in the middle of the move it left focus nowhere and a button unpressed. Held, the
+ * browser puts focus and the caret where the click landed (its own hit test: wrapped lines,
+ * proportional type), the button gets its click, and the redraw then carries focus and the caret
+ * to the new elements by `data-key`, as any redraw does. The commit itself is not held: the
+ * document has the typing at once.
+ */
+const held = { on: false, pointer: false, redraw: null as (() => void) | null }
+
+function holdRedraws() {
+  if (!held.on) {
+    held.on = true
+    if (!held.pointer) {
+      // Tab, or a field left from code: focus has moved by the next task.
+      setTimeout(releaseRedraws, 0)
+    }
+  }
+}
+
+function releaseRedraws() {
+  const redraw = held.redraw
+  held.on = false
+  held.redraw = null
+  redraw?.()
+}
+
+/** `redraw`, or nothing yet while redraws are held: the latest one asked for runs when they are released. */
+function unlessHeld(redraw: () => void): () => void {
+  return () => {
+    if (held.on) {
+      held.redraw = redraw
+    } else {
+      redraw()
+    }
+  }
+}
+
+/** Listens for the pointer going down and for what ends a press, which releases held redraws. */
+function installRedrawHold() {
+  held.on = false
+  held.pointer = false
+  held.redraw = null
+  window.addEventListener('mousedown', () => {
+    held.pointer = true
+  }, true)
+  // The click comes in the same task as mouseup: released after it. A dropdown's menu, a drag or
+  // the frame losing focus may take the mouseup; then what they end with releases them.
+  for (const type of ['mouseup', 'dragend', 'keydown', 'blur', 'change'] as const) {
+    window.addEventListener(type, (e) => {
+      // Not a field's blur or change: those are the move itself.
+      if ((type === 'blur' && e.target !== window) || (type === 'change' && !(e.target instanceof HTMLSelectElement))) {
+        return
+      }
+      held.pointer = false
+      if (held.on) {
+        setTimeout(releaseRedraws, 0)
+      }
+    }, true)
+  }
+}
+
 /** Cook mode's step navigation, for the arrow keys; null outside cook mode. */
 let cookNav: ((delta: number) => void) | null = null
 /** Redraws whatever the editor shows; set once the document is open. */
@@ -1646,6 +1720,10 @@ function drawnFields(): [string, string][] {
  * changedField). Nothing moves when no field changed (a rating, or a view without fields).
  */
 function documentUndo(model: Model, redo: boolean): void {
+  // The fields compared below are the ones drawn now, not a redraw still held from a field just left.
+  if (held.on) {
+    releaseRedraws()
+  }
   const before = drawnFields()
   const step = redo ? model.redo() : model.undo()
   if (!step) {
@@ -1797,7 +1875,7 @@ async function runText(root: HTMLElement, adapter: TextFormatAdapter, view: View
       return step
     }
   })
-  const redraw = () => draw(root, model(), view, redraw)
+  const redraw = unlessHeld(() => draw(root, model(), view, redraw))
   redrawAll = redraw
   // This tab's undo history, from its memory when that ends at this very text (src/tab-memory.ts).
   if (tabMemory?.history) {
@@ -1862,7 +1940,7 @@ async function runBytes(root: HTMLElement, adapter: BytesFormatAdapter, view: Vi
     undo: () => null,
     redo: () => null
   })
-  const redraw = () => draw(root, model(), view, redraw)
+  const redraw = unlessHeld(() => draw(root, model(), view, redraw))
   redrawAll = redraw
   installKeys(model)
   const load = async (bytes: Uint8Array) => {
@@ -1907,6 +1985,7 @@ async function runBytes(root: HTMLElement, adapter: BytesFormatAdapter, view: Vi
 
 export async function run(adapter: FormatAdapter): Promise<void> {
   installStyles()
+  installRedrawHold()
   installThemeColors()
   const root = h('div', { class: 'rc-app' })
   document.body.append(root)

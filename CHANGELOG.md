@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- In Edit, a click from a field you've typed in lands where you clicked: in another field the
+  cursor goes there, and a button is pressed. Both used to lose the click, leaving no field
+  focused. Tab from such a field moves on to the next one, and Servings in the Recipe view does
+  the same.
 - One undo history in Edit: Cmd+Z in a field takes back its typing step by step, then carries on
   through the card's edits, and the cursor goes back to where the change was, switching fields when
   it has to. A Fix, Fix all, a rating and a favorite are one step each. A change made outside while
