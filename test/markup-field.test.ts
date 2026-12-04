@@ -285,9 +285,9 @@ test('with no history: volume first for a liquid, else the table’s order: volu
 })
 
 test('ingredient units start with what’s typed, fit the number, and leave out exactly what’s typed', () => {
-  assert.deepEqual(unitNames(units('@milk{1%c|')), ['cup', 'cl', 'centilitre', 'centiliter', 'clove', 'can', 'carton', 'cube'])
-  assert.deepEqual(unitNames(units('@milk{2%c|')), ['cups', 'cl', 'centilitres', 'centiliters', 'cloves', 'cans', 'cartons', 'cubes'])
-  assert.deepEqual(unitNames(units('@milk{%p|')), ['pints', 'pint', 'pounds', 'pound', 'pinches', 'pinch', 'packages', 'package', 'packets', 'packet', 'packs', 'pack', 'pieces', 'piece', 'pods', 'pod'])
+  assert.deepEqual(unitNames(units('@milk{1%c|')), ['cup', 'cl', 'centilitre', 'centiliter', 'clove', 'can', 'carton', 'cube', 'container'])
+  assert.deepEqual(unitNames(units('@milk{2%c|')), ['cups', 'cl', 'centilitres', 'centiliters', 'cloves', 'cans', 'cartons', 'cubes', 'containers'])
+  assert.deepEqual(unitNames(units('@milk{%p|')), ['pints', 'pint', 'pounds', 'pound', 'pinches', 'pinch', 'packages', 'package', 'packets', 'packet', 'packs', 'pack', 'pieces', 'piece', 'pods', 'pod', 'pouches', 'pouch', 'pkgs', 'pkg'])
   assert.deepEqual(unitNames(units('@salt{1%tsp|')), [], 'nothing else starting with tsp; the rare tspn is left out')
   assert.ok(!unitNames(units('@salt{%|')).includes('tblspn'), 'rare abbreviations left out')
   assert.ok(unitNames(units('@salt{%|')).includes('teaspoon') && unitNames(units('@salt{%|')).includes('teaspoons'), 'no number yet: both')

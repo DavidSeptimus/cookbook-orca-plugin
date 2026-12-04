@@ -188,7 +188,7 @@ test('the author’s equivalents scale with the amount, and conversion shows one
   assert.equal(line('2 cups (480 ml) milk', 2, 'metric'), '960 ml milk')
   assert.equal(line('200g/7oz dark chocolate', 1, 'us'), '7 oz dark chocolate')
   assert.equal(line('1 cup chopped walnuts (4 oz)', 2, 'orig'), '2 cups (8 oz) chopped walnuts')
-  assert.equal(line('1 packet (7 g) dried yeast', 2, 'orig'), '2 packets (14 g) dried yeast')
+  assert.equal(line('1 packet (7 g) dried yeast', 2, 'orig'), '2 packets (7 g) dried yeast', 'a container’s size is per container and stays')
   assert.equal(line('1 cup water, plus 2 tbsp', 2, 'orig'), '2 cups water, plus ¼ cup')
   assert.equal(line('1 tsp kosher salt (or 1/2 tsp table salt)', 3, 'orig'), '1 tbsp kosher salt, or 1½ tsp table salt')
   assert.equal(line('1 (14 oz) can tomatoes', 2, 'orig'), '2 (14 oz) cans tomatoes', 'a size before the unit is per can and stays')
