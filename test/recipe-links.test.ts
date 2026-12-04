@@ -6,7 +6,8 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, assert, mockHost, mountWorker, test, type TestWorker } from 'orca/testing'
 import * as main from '../library/worker'
-import type { LibraryNames, RecipeLinks } from '../library/protocol'
+import type { LibraryAnswer, LibraryNames, RecipeLinks } from '../library/protocol'
+import { usedText } from '../library/panel'
 import { applyInsertion, completionContext, insertion, rankReferences } from '../src/completion'
 import { stepIngredients, stepParts } from '../src/cook'
 import { parseCooklang } from '../src/formats/cooklang'
@@ -309,4 +310,21 @@ test('library.names lists the Cooklang and JSON recipes for completions, by path
     { path: 'dinners/sides/Slaw.recipe.json', title: 'Slaw' },
     { path: 'Pesto Pasta.cook', title: '' }
   ])
+})
+
+test('the Recipes panel’s rows say how many other recipes link to each one', async () => {
+  const root = await linked()
+  await put(root, 'brunch/Eggs Florentine.cook', 'Spoon @../dinners/sauces/Hollandaise{100%g} over the @spinach{200%g}.\n')
+  worker = await mountWorker(main, { host: hostFor(root) })
+  const answer = (await worker.request('library.query', { query: '', category: null, limit: 500 })) as LibraryAnswer
+  const used = Object.fromEntries(answer.rows.map((r) => [r.path, r.usedIn ?? 0]))
+  assert.equal(used['dinners/sauces/Hollandaise.cook'], 2)
+  assert.equal(used['basics/English Muffins.cook'], 1)
+  assert.equal(used['dinners/sides/Slaw.recipe.json'], 1)
+  // Itself, and a file the index skips, don't count.
+  assert.equal(used['Pesto Pasta.cook'], 0)
+  assert.equal(used['dinners/Eggs Benedict.cook'], 0)
+  assert.equal(usedText({ usedIn: 2 }), 'Used in 2 recipes')
+  assert.equal(usedText({ usedIn: 1 }), 'Used in 1 recipe')
+  assert.equal(usedText({}), '')
 })

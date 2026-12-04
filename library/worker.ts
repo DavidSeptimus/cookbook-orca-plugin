@@ -17,7 +17,7 @@ import type { Recipe } from '../src/model'
 import { newRecipe } from '../src/template'
 import { mattersForIndex, RecipeIndex, type LibraryItem } from './scan'
 import { convertPaths, inUse, placeFor, takenMessage, Uploads, writeConversion } from './convert'
-import { isFile, linksFor, recipesOf, unresolvedLinks } from './links'
+import { isFile, linksFor, recipesOf, unresolvedLinks, usedByOf } from './links'
 import { LINK_REASONS, normalizePath, REFERENCE_EXTENSIONS } from '../src/recipe-links'
 
 /** Wait after the last file change before indexing again. */
@@ -42,7 +42,7 @@ type Workspace = LibraryWorkspace & { local: boolean }
 
 type HostWorkspace = { id: string; name: string; path: string; hostId: string | null }
 
-export function rowOf(item: LibraryItem): LibraryRow {
+export function rowOf(item: LibraryItem, usedIn = 0): LibraryRow {
   return {
     key: item.key,
     title: item.recipe.title || 'Untitled recipe',
@@ -51,7 +51,8 @@ export function rowOf(item: LibraryItem): LibraryRow {
     tags: item.recipe.tags.map((t) => t.trim()).filter(Boolean).slice(0, 2),
     archive: item.archive,
     rating: item.recipe.rating,
-    favorite: item.recipe.favorite
+    favorite: item.recipe.favorite,
+    ...(usedIn ? { usedIn } : {})
   }
 }
 
@@ -316,7 +317,8 @@ export default function activate(orca: OrcaWorkerApi): void {
   function answer(index: RecipeIndex, w: Workspace, input: LibraryQuery): LibraryAnswer {
     const category = input.category && index.categories.some((c) => c.name === input.category) ? input.category : null
     const hits = arrange(filterRecipes(index.recipes, input.query, category), index.recipes, input, index.items)
-    const rows = hits.slice(0, Math.max(1, Math.min(input.limit, 500))).map((i) => rowOf(index.items[i]))
+    const used = usedByOf(index.items)
+    const rows = hits.slice(0, Math.max(1, Math.min(input.limit, 500))).map((i) => rowOf(index.items[i], index.items[i].archive ? 0 : used.get(index.items[i].relPath)))
     return {
       state: 'ready',
       workspace: publicWorkspace(w),

@@ -20,6 +20,8 @@ export type LibraryRow = {
   /** 1 to 5 stars, 0 when unrated. */
   rating: number
   favorite: boolean
+  /** How many other recipes in the workspace link to this one (Cooklang references, `@./sauces/Hollandaise{}`); absent when none. */
+  usedIn?: number
 }
 
 /** The list's order: `match` is by title, or best match first while searching; `rating` puts the highest rated first. */

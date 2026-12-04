@@ -89,7 +89,7 @@ from this recipe's folder.
 
 Orca doesn't tell the card which file it shows, so the Recipes panel's worker finds it by its text
 among the workspace's recipes. A recipe that isn't saved in the workspace can't follow its links
-yet.
+yet. In the Recipes panel, a recipe other recipes link to says "Used in 3 recipes".
 
 ## Paprika exports and Convert
 
