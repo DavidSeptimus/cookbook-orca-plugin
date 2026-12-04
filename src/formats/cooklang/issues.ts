@@ -41,7 +41,6 @@ export type IssueKind =
   | 'timer-paren'
   | 'stray-brace'
   | 'amount-in-name'
-  | 'note-without-braces'
   | 'dash-comment'
   | 'comment-heading'
   | 'heading-step'
@@ -86,7 +85,6 @@ export const ISSUE_TITLES: Record<IssueKind, string> = {
   'timer-paren': 'Timer closed with )',
   'stray-brace': 'Brace without a partner',
   'amount-in-name': 'Amount in the name',
-  'note-without-braces': 'Note without braces',
   'dash-comment': '-- used as a dash',
   'comment-heading': '-- used for a heading',
   'heading-step': 'Heading written as a step',
@@ -193,9 +191,6 @@ export function stepIssues(text: string, offset = 0): MarkupIssue[] {
     if (m.kind === 'timer' && amount && !/%/.test(amount.raw) && new RegExp(`^\\s*${NUMBER}\\s*${TIME_UNIT}\\s*$`, 'i').test(amount.raw)) {
       const [, n, u] = amount.raw.trim().match(new RegExp(`^(${NUMBER})\\s*(.+)$`)) ?? []
       add('amount-typo', amount.start, amount.end, `No % between the number and the unit, so it isn’t timed: did you mean {${n}%${u}}?`)
-    }
-    if (m.kind === 'ingredient' && !amount && text[m.end] === '(') {
-      add('note-without-braces', m.start, m.end + 1, `A note goes after braces: ${m.sigil}${m.modifiers}${m.nameRaw}{}(…)`)
     }
     // `@salt{1%tsp}{}`: the card hides the second pair, other apps show it.
     if (amount) {

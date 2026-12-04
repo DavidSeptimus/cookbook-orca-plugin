@@ -72,11 +72,23 @@ Add @café{1} and @ñame.
 Edge: @ salt, @@ double, ## double, ~~ double, ~timer without duration.
 --    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ - variable - entity - invalid
 
--- A note in parentheses only follows an amount; after a bare name it's plain text.
+-- A note in parentheses right after a name or its braces, with no space, as cooklang-rs reads it.
 With modifiers: @onions(diced) @garlic{}(minced)
 --               ^^^^^^ variable.other.ingredient.cooklang
---                     ^^^^^^^ - comment - invalid
+--                     ^^^^^^^ comment.other.preparation.cooklang
 --                                      ^^^^^^^^ comment.other.preparation.cooklang
+Heat a #pan(large), the #pot{2}(lidded) and @?salt(fine).
+--      ^^^ entity.name.type.cookware.cooklang
+--         ^^^^^^^ comment.other.preparation.cooklang
+--                             ^^^^^^^^ comment.other.preparation.cooklang
+--                                            ^^^^ variable.other.ingredient.cooklang
+--                                                ^^^^^^ comment.other.preparation.cooklang
+
+-- Not a note: after a space, after the second word of an unbraced name, or a timer's.
+Add @salt (to taste), @olive oil(extra virgin) and wait ~{5%min}(about).
+--        ^^^^^^^^^^ - comment - invalid
+--                           ^^^^^^^^^^^^^^^^^ - comment - variable - invalid
+--                                                              ^^^^^^^ - comment - invalid
 
 -- Empty and odd amounts. Alternatives after the unit (CookVSCode's cup|250%ml) aren't in the
 -- spec: the parser reads cup|250%ml as the unit, and so does the grammar.

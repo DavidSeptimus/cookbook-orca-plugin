@@ -28,7 +28,6 @@ matters, examples, the quick fix and how the plugin reads it meanwhile.
 | [Timer closed with )](timer-paren.md) | `timer-paren` | A timer closed with a parenthesis instead of a brace. | Yes |
 | [Brace without a partner](stray-brace.md) | `stray-brace` | A `}` with no `{`, or a `{` inside an amount. | No |
 | [Amount in the name](amount-in-name.md) | `amount-in-name` | Part of an amount sitting between the `@` and the name. | No |
-| [Note without braces](note-without-braces.md) | `note-without-braces` | A note in parentheses right after an ingredient with no braces. | No |
 | [-- used as a dash](dash-comment.md) | `dash-comment` | `--` in the middle of a sentence, meant as a dash. | Yes |
 | [-- used for a heading](comment-heading.md) | `comment-heading` | A comment line that reads like a section heading. | Yes |
 | [Heading written as a step](heading-step.md) | `heading-step` | A one-line step ending in a colon, with no markup. | Yes |
