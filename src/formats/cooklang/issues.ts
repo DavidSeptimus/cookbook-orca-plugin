@@ -109,19 +109,6 @@ const NAMED_ENTITIES: Record<string, string> = {
   ndash: '–', mdash: '—', hellip: '…', deg: '°', frac12: '½', frac14: '¼', frac34: '¾', times: '×', eacute: 'é', egrave: 'è'
 }
 
-/** A mention as the problems see it: the reader's, or the name read on to its `{` as cooklang-rs reads it. */
-type Read = {
-  kind: Mention['kind']
-  start: number
-  end: number
-  sigil: string
-  modifiers: string
-  name: string
-  nameEnd: number
-  amount?: { start: number; end: number; raw: string; quantity: string; unit: string }
-  note?: { start: number; end: number; text: string }
-}
-
 function decodeEntity(entity: string): string | null {
   ENTITY.lastIndex = 0
   const m = ENTITY.exec(entity)
@@ -144,54 +131,8 @@ function lineEndOf(text: string, i: number): number {
   return nl < 0 ? text.length : nl
 }
 
-/**
- * The reader's mentions, with the name read on to the `{` where the reader stopped at punctuation
- * (`@almond butter (optional){1.5%tsp}`, `@butter, melted{1%Tbsp}`): what the author meant to be
- * one name, as the Cooklang spec and cooklang-rs read it.
- */
-function readMentions(text: string, mentions: Mention[]): Read[] {
-  return mentions.map((m): Read => {
-    const sigil = text[m.start]
-    const nameStart = m.start + 1 + m.modifiers.length
-    const read: Read = { kind: m.kind, start: m.start, end: m.end, sigil, modifiers: m.modifiers, name: m.nameRaw, nameEnd: m.amount ? m.amount.start : nameStart + m.nameRaw.length }
-    if (m.amount) {
-      read.amount = { start: m.amount.start, end: m.amount.end, raw: m.amount.raw, quantity: m.amount.quantity, unit: m.amount.unit }
-      if (m.note) {
-        read.note = { ...m.note }
-      }
-      return read
-    }
-    if (m.kind === 'timer') {
-      return read
-    }
-    // On to a `{` on the same line, unless another mention or a comment comes first.
-    const lineEnd = lineEndOf(text, nameStart)
-    const brace = text.indexOf('{', nameStart)
-    const close = brace < 0 ? -1 : text.indexOf('}', brace)
-    if (brace < 0 || close < 0 || close > lineEnd) {
-      return read
-    }
-    const name = text.slice(nameStart, brace)
-    if (/[@#~{}]|--|\[-/.test(name) || /^\s/.test(name)) {
-      return read
-    }
-    const raw = text.slice(brace + 1, close)
-    const body = raw.trim().replace(/^=\s*/, '')
-    const pct = body.indexOf('%')
-    read.name = name
-    read.nameEnd = brace
-    read.amount = { start: brace, end: close + 1, raw, quantity: (pct < 0 ? body : body.slice(0, pct)).trim(), unit: pct < 0 ? '' : body.slice(pct + 1).trim() }
-    read.end = close + 1
-    if (m.kind === 'ingredient' && text[close + 1] === '(') {
-      const paren = text.indexOf(')', close + 1)
-      if (paren > 0 && paren < lineEnd) {
-        read.note = { start: close + 1, end: paren + 1, text: text.slice(close + 2, paren).trim() }
-        read.end = paren + 1
-      }
-    }
-    return read
-  })
-}
+/** A mention as the problems use it: the reader's, with its sigil. */
+type Read = Mention & { sigil: string }
 
 function isPlainNumber(s: string): boolean {
   return new RegExp(`^${NUMBER}$`).test(s.trim())
@@ -209,7 +150,7 @@ export function stepIssues(text: string, offset = 0): MarkupIssue[] {
   const issues: MarkupIssue[] = []
   const scanned = scanStep(text, 0)
   const comments = scanned.comments
-  const reads = readMentions(text, scanned.mentions)
+  const reads: Read[] = scanned.mentions.map((m) => ({ ...m, sigil: text[m.start] }))
   const inComment = (i: number) => comments.some((c) => i >= c.start && i < c.end)
   const inMention = (i: number) => reads.some((m) => i >= m.start && i < m.end)
   const add = (kind: IssueKind, start: number, end: number, message: string, fix?: IssueFix) => {
@@ -231,26 +172,26 @@ export function stepIssues(text: string, offset = 0): MarkupIssue[] {
   for (const m of reads) {
     const { amount } = m
     if (m.kind !== 'timer' && amount) {
-      const optional = m.name.match(OPTIONAL_IN_NAME)
-      const bare = optional ? (m.name.slice(0, optional.index) + ' ' + m.name.slice((optional.index ?? 0) + optional[0].length)).replace(/\s+/g, ' ').trim() : ''
+      const optional = m.nameRaw.match(OPTIONAL_IN_NAME)
+      const bare = optional ? (m.nameRaw.slice(0, optional.index) + ' ' + m.nameRaw.slice((optional.index ?? 0) + optional[0].length)).replace(/\s+/g, ' ').trim() : ''
       if (optional && bare && !/^[(/]/.test(bare)) {
         const modifiers = m.modifiers.includes('?') ? m.modifiers : `${m.modifiers}?`
         const head = `${m.sigil}${modifiers}${bare}`
         add('optional-name', m.start, amount.start, `Did you mean ${head}${amountText(amount.quantity, amount.unit)}? @? marks it optional.`, { start: m.start, end: amount.start, text: head })
-      } else if (/^optional$/i.test(amount.raw.trim()) && !/[(,]/.test(m.name)) {
+      } else if (/^optional$/i.test(amount.raw.trim()) && !/[(,]/.test(m.nameRaw)) {
         const modifiers = m.modifiers.includes('?') ? m.modifiers : `${m.modifiers}?`
-        const fixed = `${m.sigil}${modifiers}${m.name}{}`
+        const fixed = `${m.sigil}${modifiers}${m.nameRaw}{}`
         add('optional-name', m.start, amount.end, `Did you mean ${fixed}? “optional” is read as the amount.`, { start: m.start, end: amount.end, text: fixed })
-      } else if (m.kind === 'ingredient' && /^[(/]|^[–-]\d/.test(m.name)) {
+      } else if (m.kind === 'ingredient' && /^[(/]|^[–-]\d/.test(m.nameRaw)) {
         add('amount-in-name', m.start, m.end, 'The name starts with part of an amount, which the card shows as written.')
-      } else if (m.kind === 'ingredient' && /\([^)]*\)/.test(m.name)) {
-        const paren = m.name.match(/\s*\(([^)]*)\)\s*$/)
-        const hint = paren && !m.note ? `; a note goes after the amount: @${m.name.slice(0, paren.index)}${amountText(amount.quantity, amount.unit)}(${paren[1]})` : ''
+      } else if (m.kind === 'ingredient' && /\([^)]*\)/.test(m.nameRaw)) {
+        const paren = m.nameRaw.match(/\s*\(([^)]*)\)\s*$/)
+        const hint = paren && !m.note ? `; a note goes after the amount: @${m.nameRaw.slice(0, paren.index)}${amountText(amount.quantity, amount.unit)}(${paren[1]})` : ''
         add('note-in-name', m.start, amount.start, `The parentheses are read as part of the name${hint}`)
-      } else if (m.kind === 'ingredient' && m.name.includes(',')) {
-        const comma = m.name.indexOf(',')
-        const hint = m.note ? '' : `; a note goes after the amount: @${m.name.slice(0, comma).trim()}${amountText(amount.quantity, amount.unit)}(${m.name.slice(comma + 1).trim()})`
-        add('comma-name', m.start, amount.start, `Read as one name, “${m.name.trim()}”${hint}`)
+      } else if (m.kind === 'ingredient' && m.nameRaw.includes(',')) {
+        const comma = m.nameRaw.indexOf(',')
+        const hint = m.note ? '' : `; a note goes after the amount: @${m.nameRaw.slice(0, comma).trim()}${amountText(amount.quantity, amount.unit)}(${m.nameRaw.slice(comma + 1).trim()})`
+        add('comma-name', m.start, amount.start, `Read as one name, “${m.nameRaw.trim()}”${hint}`)
       }
     }
     if (amount && amount.raw.includes('{')) {
@@ -271,7 +212,7 @@ export function stepIssues(text: string, offset = 0): MarkupIssue[] {
       add('amount-typo', amount.start, amount.end, `No % between the number and the unit, so it isn’t timed: did you mean {${n}%${u}}?`)
     }
     if (m.kind === 'ingredient' && !amount && text[m.end] === '(') {
-      add('note-without-braces', m.start, m.end + 1, `A note goes after braces: ${m.sigil}${m.modifiers}${m.name}{}(…)`)
+      add('note-without-braces', m.start, m.end + 1, `A note goes after braces: ${m.sigil}${m.modifiers}${m.nameRaw}{}(…)`)
     }
     // `@salt{1%tsp}{}`: the second pair shows as written.
     if (amount) {
@@ -346,10 +287,10 @@ export function stepIssues(text: string, offset = 0): MarkupIssue[] {
     const start = m.start - before.length + (hit.index ?? 0)
     const range = amountText(`${low}-${m.amount.quantity}`, m.amount.unit)
     if (m.kind === 'timer') {
-      const fixed = `~${m.name}${range}`
+      const fixed = `~${m.nameRaw}${range}`
       add('timer-range', start, m.end, `Range outside the timer: did you mean ${fixed}?`, { start, end: m.amount.end, text: fixed })
     } else {
-      add('amount-range', start, m.amount.end, `Range outside the amount: did you mean ${m.sigil}${m.modifiers}${m.name}${range}?`)
+      add('amount-range', start, m.amount.end, `Range outside the amount: did you mean ${m.sigil}${m.modifiers}${m.nameRaw}${range}?`)
     }
   }
 
