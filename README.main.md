@@ -66,7 +66,10 @@ and → keys, move between steps. Timers live in the open tab: closing it stops 
 
 Change the title, description, times, tags, source, ingredients, steps, sections and notes. In a
 Cooklang step the markup is coloured as you type, and `@`, `#` and `%` offer ingredients, cookware
-and units from this recipe and the rest of the workspace. Press Cmd+S (Ctrl+S) to save; Orca's
+and units from this recipe and the rest of the workspace. Markup the card had to guess at, such as
+`@butter (optional){1%tbsp}` (Cooklang marks optional with `@?butter{1%tbsp}`) or a timer without
+its `~`, gets a dotted underline and, where the rewrite is certain, a **Fix** you click; nothing is
+changed until you do. The Recipe view counts such problems in one quiet line under the steps. Press Cmd+S (Ctrl+S) to save; Orca's
 auto save works too. If an agent or another editor changes the file while you have unsaved edits,
 the two are merged.
 
