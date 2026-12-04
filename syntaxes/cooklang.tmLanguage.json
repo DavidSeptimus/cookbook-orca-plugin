@@ -11,7 +11,8 @@
     { "include": "#continuation" },
     { "include": "#ingredient" },
     { "include": "#cookware" },
-    { "include": "#timer" }
+    { "include": "#timer" },
+    { "include": "#mistakes" }
   ],
   "repository": {
     "frontmatter": {
@@ -88,7 +89,13 @@
           ]
         },
         "3": { "name": "keyword.other.markup.cooklang punctuation.separator.unit.cooklang" },
-        "4": { "name": "keyword.other.unit.cooklang" },
+        "4": {
+          "name": "keyword.other.unit.cooklang",
+          "patterns": [
+            { "comment": "CookVSCode's alternatives (cup|250%ml): the rest is the unit, as the parser reads it.", "match": "\\|[^}\\n]*" },
+            { "comment": "A second % ({14.5%oz%can}): never on the way to valid markup.", "match": "%", "name": "invalid.illegal.second-percent.cooklang" }
+          ]
+        },
         "5": { "name": "keyword.other.markup.cooklang punctuation.definition.amount.end.cooklang" }
       }
     },
@@ -173,6 +180,26 @@
           "comment": "No closing brace: not a timer to the parser, so only the brace is marked.",
           "match": "~(?:(?!\\s)(?:(?!--|\\[-)[^@#~{}\\n])+)?(\\{)(?![^}\\n]*\\})",
           "captures": { "1": { "name": "invalid.illegal.unclosed-amount.cooklang" } }
+        }
+      ]
+    },
+    "mistakes": {
+      "comment": "Markup problems (src/formats/cooklang/issues.ts) that no typing passes through on the way to valid markup, so they never flash red while you type.",
+      "patterns": [
+        {
+          "comment": "~~{3%minutes}: the extra ~.",
+          "match": "~(?=~[^\\s~@#{}]*\\{)",
+          "name": "invalid.illegal.doubled-sigil.cooklang"
+        },
+        {
+          "comment": "@salt{1%tsp}{} or #mixing #bowl{}{}: a second pair of braces after an amount.",
+          "match": "(?<=\\})\\{[ \\t]*\\}",
+          "name": "invalid.illegal.doubled-amount.cooklang"
+        },
+        {
+          "comment": "{20%minutes}: a timer's braces without its ~.",
+          "match": "(?<![@#~}])\\{[ \\t]*\\d[\\d.,/ \\t-]*%[ \\t]*(?:seconds?|secs?|minutes?|mins?|hours?|hrs?|hr|days?)[ \\t]*\\}",
+          "name": "invalid.illegal.timer-without-sigil.cooklang"
         }
       ]
     },

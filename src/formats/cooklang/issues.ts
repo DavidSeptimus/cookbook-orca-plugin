@@ -236,7 +236,8 @@ export function stepIssues(text: string, offset = 0): MarkupIssue[] {
       add('amount-typo', amount.start, amount.end, `A % after the unit: did you mean {${reading.quantity}%${reading.unit}}?`)
       return
     }
-    if (/%[^%]*%/.test(raw)) {
+    // `cup|250%ml` is CookVSCode's alternatives, not a size.
+    if (/%[^%|]*%/.test(raw)) {
       const sized = reading?.kind === 'container' ? reading.unit.match(/^\(([^()]+)\)\s+(.+)$/) : null
       const message = sized
         ? `Read here as ${reading?.quantity || 1} × ${sized[1]} ${sized[2]}; other Cooklang apps read the unit “${unit}”. A size goes in a note: {${reading?.quantity || 1}%${sized[2]}}(${sized[1]})`
