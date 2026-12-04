@@ -109,6 +109,23 @@ Add @incomplete{ and #equipment{unclosed and ~timer{unclosed duration
 --                                                 ^ invalid.illegal.unclosed-amount.cooklang
 --                                                  ^^^^^^^^^^^^^^^^^ - invalid
 
+-- Markup problems no typing passes through are marked (src/formats/cooklang/issues.ts): an extra
+-- ~, a second {} after an amount, a second % in the unit, and a timer's braces without its ~.
+Cook ~~{3%minutes} in a #mixing #bowl{}{} with @salt{1%tsp}{} and @tomatoes{14.5%oz%can}.
+--   ^ invalid.illegal.doubled-sigil.cooklang
+--    ^ punctuation.definition.timer.cooklang - invalid
+--                                     ^^ invalid.illegal.doubled-amount.cooklang
+--                                                         ^^ invalid.illegal.doubled-amount.cooklang
+--                                                                               ^^ keyword.other.unit.cooklang - invalid
+--                                                                                 ^ invalid.illegal.second-percent.cooklang
+Rest for {20%minutes} at {350%°F}, then stir every 30%minutes.
+--       ^^^^^^^^^^^^ invalid.illegal.timer-without-sigil.cooklang
+--                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ - invalid
+-- Valid markup and what's still being typed are not: a range written before its timer, a name
+-- with punctuation, an empty timer.
+Bake 55 to ~{65%minutes}, add @almond butter (optional){1.5%tsp} and wait ~{}.
+--^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ - invalid
+
 -- Several mentions on a line, and a comment after the last.
 Mix @flour{2%cups} with @water{300%ml} in #bowl using #whisk for ~{5%minutes}. -- whisk well
 --   ^^^^^ variable.other.ingredient.cooklang

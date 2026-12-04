@@ -187,7 +187,9 @@ test('grammar: typing markup with auto-closed brackets never shows anything as i
     'Add @olive oil{2%tbsp}(chopped), a #pan{} and wait ~{5%minutes}.',
     // Names that run past punctuation to their braces (cooklang-rs reads them so), and prose with braces after a mention.
     'Add @butter, melted{1%tbsp} and @almond butter (optional){1.5%tsp} to a #9" x 5" loaf pan{}.',
-    'Season with @salt. Serve in a bowl {or a cup}.'
+    'Season with @salt. Serve in a bowl {or a cup}.',
+    // Markup problems are marked only where no typing passes through them.
+    'Simmer 55 to ~{65%minutes} with @tomatoes{14.5%oz}(1 can) in a #pot{} {for now}.'
   ]
   for (const target of targets) {
     for (const text of typedPrefixes(target)) {

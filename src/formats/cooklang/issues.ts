@@ -229,7 +229,8 @@ export function stepIssues(text: string, offset = 0): MarkupIssue[] {
       add('compound-amount', amount.start, amount.end, `Read as one amount, “${raw.trim()}”, so it doesn’t scale or convert.`)
       return
     }
-    if (/%[^%]*%/.test(raw)) {
+    // `cup|250%ml` is CookVSCode's alternatives, not a size.
+    if (/%[^%|]*%/.test(raw)) {
       const [first, second] = unit.split('%').map((s) => s.trim())
       add('container-size', amount.start, amount.end, `Read as the unit “${unit}”, so scaling changes the size; a size goes in a note: {1%${second}}(${quantity} ${first})`)
       return
