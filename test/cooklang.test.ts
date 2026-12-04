@@ -2,7 +2,7 @@ import { assert, test } from 'orca/testing'
 import { readFileSync } from 'node:fs'
 import { applyCooklangEdit, parseCooklang } from '../src/formats/cooklang'
 import { displayName, recipeReference } from '../src/formats/cooklang/syntax'
-import { stepIssues } from '../src/formats/cooklang/issues'
+import { recipeIssues, stepIssues } from '../src/formats/cooklang/issues'
 
 const sample = readFileSync(new URL('../samples/shakshuka.cook', import.meta.url), 'utf8')
 const recipe = () => parseCooklang(sample).recipes[0]
@@ -346,4 +346,44 @@ test('amounts the card reads generously are still markup problems, saying how th
   assert.match(plus.message, /^Added up here, as ¾ cup \+ 1 tbsp;/)
   const [stray] = stepIssues('Add @x{15%oz%}.')
   assert.deepEqual([stray.kind, stray.message], ['amount-typo', 'A % after the unit: did you mean {15%oz}?'])
+})
+
+test('total time is read as the total time and written back under its own key', () => {
+  for (const [text, key] of [
+    ['>> total time: 1 hour 30 minutes\n\nMix.', '>> total time: 2 hours'],
+    ['---\ntotal time: 1 hour 30 minutes\n---\n\nMix.', 'total time: 2 hours']
+  ]) {
+    const r = parseCooklang(text).recipes[0]
+    assert.equal(r.totalTime, '1 hour 30 minutes')
+    assert.ok(applyCooklangEdit(text, { kind: 'meta', field: 'totalTime', value: '2 hours' }).includes(key))
+  }
+  // A file with both keeps reading the canonical one.
+  assert.equal(parseCooklang('---\ntime required: 1 hour\ntotal time: 2 hours\n---\nMix.').recipes[0].totalTime, '1 hour')
+})
+
+test('metadata shows HTML entities and timer markup as the words they stand for', () => {
+  const r = parseCooklang('>> source: America&#8217;s Test Kitchen\n>> cook time: 4 to ~{5%hours}\n>> servings: 2 to ~{3}\n>> total time: 5 to ~{6%weeks}\n>> tags: dips &amp; spreads\n\nMix.').recipes[0]
+  assert.equal(r.source, 'America’s Test Kitchen')
+  assert.equal(r.cookTime, '4 to 5 hours')
+  assert.equal(r.servings, '2 to 3')
+  assert.equal(r.totalTime, '5 to 6 weeks')
+  assert.deepEqual(r.tags, ['dips & spreads'])
+})
+
+test('step text shows HTML entities decoded, and no space where a comment line came first', () => {
+  const step = firstStep('Sift the @flour{2%cups} (spooned &amp; leveled) for the &quot;dough&quot;.')
+  assert.deepEqual(step.tokens.map((t) => (t.kind === 'text' ? t.text : t.name)), ['Sift the ', 'flour', ' (spooned & leveled) for the "dough".'])
+  assert.ok(step.source.includes('&amp;'), 'the source keeps what the author wrote')
+  assert.deepEqual(items('Add @flour (spooned &amp; leveled){1%cup}.'), [['flour (spooned & leveled)', '1', 'cup', '']])
+  const after = firstStep('-- Brioche Sponge\nIn a bowl, whisk @milk{1%cup}.')
+  assert.deepEqual(after.tokens[0], { kind: 'text', text: 'In a bowl, whisk ' })
+  // `--` stays a comment, as the spec says, even when it was meant as a dash.
+  const dash = firstStep('Dip each @ladyfinger{24} into the espresso mixture -- they are quite porous -- and place them in the dish.')
+  assert.deepEqual(dash.tokens.map((t) => (t.kind === 'text' ? t.text : t.name)), ['Dip each ', 'ladyfinger', ' into the espresso mixture'])
+})
+
+test('timer markup in metadata is still a markup problem, saying the card shows its words', () => {
+  const [issue] = recipeIssues('>> cook time: 4 to ~{5%hours}\n\nMix.')
+  assert.equal(issue.kind, 'meta-markup')
+  assert.equal(issue.message, 'Timer markup in metadata: the card shows its words, other apps show the markup.')
 })

@@ -827,12 +827,12 @@
   parse  q=[1] u=[packet] n=[dried yeast] note=[7 g]
   US     1 packet (7 g) dried yeast
   Metric 1 packet (7 g) dried yeast
-  ½×     ½ packet (3.5 g) dried yeast
-  ⅓×     ⅓ packet (2.3 g) dried yeast
-  2×     2 packets (14 g) dried yeast
-  3×     3 packets (21 g) dried yeast
-  2× Met 2 packets (14 g) dried yeast
-  ¼× US  ¼ packet (1.75 g) dried yeast
+  ½×     ½ packet (7 g) dried yeast
+  ⅓×     ⅓ packet (7 g) dried yeast
+  2×     2 packets (7 g) dried yeast
+  3×     3 packets (7 g) dried yeast
+  2× Met 2 packets (7 g) dried yeast
+  ¼× US  ¼ packet (7 g) dried yeast
 
 » 2 1/4 tsp active dry yeast
   parse  q=[2 1/4] u=[tsp] n=[active dry yeast] note=[]
@@ -1025,12 +1025,12 @@
   parse  q=[1] u=[bottle] n=[red wine] note=[750 ml]
   US     1 bottle (3¼ cups) red wine
   Metric 1 bottle (750 ml) red wine
-  ½×     ½ bottle (375 ml) red wine
-  ⅓×     ⅓ bottle (250 ml) red wine
-  2×     2 bottles (1.5 L) red wine
-  3×     3 bottles (2.2 L) red wine
-  2× Met 2 bottles (1.5 L) red wine
-  ¼× US  ¼ bottle (⅔ cup + 2 tbsp) red wine
+  ½×     ½ bottle (750 ml) red wine
+  ⅓×     ⅓ bottle (750 ml) red wine
+  2×     2 bottles (750 ml) red wine
+  3×     3 bottles (750 ml) red wine
+  2× Met 2 bottles (750 ml) red wine
+  ¼× US  ¼ bottle (3¼ cups) red wine
 
 » 1 9-inch pie crust
   parse  q=[1] u=[] n=[9-inch pie crust] note=[]

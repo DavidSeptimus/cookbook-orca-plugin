@@ -19,7 +19,7 @@ import { timerSeconds } from '../../cook'
 import { unitFor } from '../../plural'
 import { parseNumber } from '../../quantity'
 import { findMeasure } from '../../unit-table'
-import { parseDocument, scanStep, type CookDocument, type Mention } from './syntax'
+import { decodeEntity, ENTITY, parseDocument, scanStep, type CookDocument, type Mention } from './syntax'
 
 export type IssueKind =
   | 'timer-range'
@@ -104,25 +104,6 @@ const TEMPERATURE_UNIT = /^(?:°\s*[CF]|degrees?(?:\s*[CF])?)$/i
 const OPTIONAL_IN_NAME = /\s*\((?:optional|opt\.?)\)\s*|\s*,\s*optional\s*$/i
 /** Markup characters an entity must not turn into, or decoding it would add markup. */
 const MARKUP_CHARS = /[@#~{}%[\]=>|-]/
-const ENTITY = /&(?:#(\d{1,6})|#x([0-9a-f]{1,6})|([a-z][a-z0-9]{1,7}));/gi
-const NAMED_ENTITIES: Record<string, string> = {
-  amp: '&', quot: '"', apos: '\'', lt: '<', gt: '>', nbsp: '\u00a0', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“',
-  ndash: '–', mdash: '—', hellip: '…', deg: '°', frac12: '½', frac14: '¼', frac34: '¾', times: '×', eacute: 'é', egrave: 'è'
-}
-
-function decodeEntity(entity: string): string | null {
-  ENTITY.lastIndex = 0
-  const m = ENTITY.exec(entity)
-  if (!m) {
-    return null
-  }
-  if (m[3]) {
-    return NAMED_ENTITIES[m[3].toLowerCase()] ?? null
-  }
-  const code = m[1] ? Number(m[1]) : parseInt(m[2], 16)
-  return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : null
-}
-
 function lineStartOf(text: string, i: number): number {
   return text.lastIndexOf('\n', i - 1) + 1
 }
@@ -448,9 +429,9 @@ function entityIssues(text: string, add: (kind: IssueKind, start: number, end: n
     }
     const shown = decoded === '\u00a0' ? 'a non-breaking space' : decoded
     if (MARKUP_CHARS.test(decoded)) {
-      add('html-entity', start, start + hit[0].length, `“${hit[0]}” shows as written; it stands for ${shown}.`)
+      add('html-entity', start, start + hit[0].length, `“${hit[0]}” is HTML for ${shown}.`)
     } else {
-      add('html-entity', start, start + hit[0].length, `“${hit[0]}” shows as written: did you mean ${shown}?`, { start, end: start + hit[0].length, text: decoded })
+      add('html-entity', start, start + hit[0].length, `“${hit[0]}” is HTML for ${shown}: did you mean ${shown}?`, { start, end: start + hit[0].length, text: decoded })
     }
   }
 }
@@ -481,7 +462,10 @@ export function recipeIssues(text: string, doc: CookDocument = parseDocument(tex
     const start = line.start + at
     const end = start + value.length
     if (/[@#~][^\s{}]*\{[^}]*\}|\{[^{}]*%[^{}]*\}/.test(value)) {
-      issues.push({ kind: 'meta-markup', start, end, message: 'Markup in metadata shows as written.' })
+      const message = /~[^\s{}~]*\{[^}]*\}/.test(value) && !/[@#]|(?:^|[^~])\{[^{}]*%/.test(value.replace(/~[^\s{}~]*\{[^}]*\}/g, ''))
+        ? 'Timer markup in metadata: the card shows its words, other apps show the markup.'
+        : 'Markup in metadata shows as written.'
+      issues.push({ kind: 'meta-markup', start, end, message })
     } else if (/^(?:none|null|nan|undefined)\b/i.test(value)) {
       issues.push({ kind: 'meta-placeholder', start, end, message: `“${value.split(/\s/)[0]}” is a converter’s placeholder, shown as written.` })
     }

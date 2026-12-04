@@ -144,7 +144,7 @@ test('free-text ingredient lines take the scaled count', () => {
   assert.equal(line('1 large egg', 2), '2 large eggs')
   assert.equal(line('6 egg', 1), '6 eggs')
   assert.equal(line('2 lemons', 0.5), '1 lemon')
-  assert.equal(line('1 can (14.75 oz) salmon', 2), '2 cans (29 oz) salmon', 'the author’s equivalent scales')
+  assert.equal(line('1 can (14.75 oz) salmon', 2), '2 cans (14.75 oz) salmon', 'a can’s size is per can and stays')
   assert.equal(line('1 can (14.75 oz) salmon', 1, 'metric'), '1 can (425 g) salmon', 'rounded within 2.5%')
   assert.equal(line('1 medium tomato, diced (or 1 red bell pepper)', 2), '2 medium tomatoes, diced (or 2 red bell peppers)', 'the name ends at a comma; a count in the note scales')
   assert.equal(line('4 garlic cloves, roughly chopped', 0.25), '1 garlic clove, roughly chopped')
