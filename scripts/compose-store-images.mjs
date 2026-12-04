@@ -39,12 +39,12 @@ const SCREENSHOTS = [
     theme: 'light',
     views: [
       { shot: 'recipes-panel-light.png', crop: [0, 0, 360, 888] },
-      { shot: 'cooklang-light.png', crop: [0, 0, 884, 888] }
+      { shot: 'cooklang-link-light.png', crop: [0, 0, 884, 944] }
     ]
   },
   { file: 'cookbook.png', theme: 'dark', views: [{ shot: 'cooklang-cookbook-dark.png', crop: [80, 0, 840, 936] }] },
   { file: 'cook.png', theme: 'light', views: [{ shot: 'cooklang-cook-light.png', crop: [80, 0, 840, 570] }] },
-  { file: 'edit.png', theme: 'dark', views: [{ shot: 'cooklang-edit-completion-dark.png', crop: [0, 0, 884, 936] }] },
+  { file: 'edit.png', theme: 'dark', views: [{ shot: 'cooklang-edit-problem-dark.png', crop: [0, 0, 884, 936] }] },
   { file: 'paprika.png', theme: 'light', views: [{ shot: 'paprika-archive-light.png', crop: [0, 0, 1000, 936] }] },
   { file: 'metric.png', theme: 'dark', views: [{ shot: 'cooklang-metric-dark.png', crop: [0, 0, 884, 936] }] }
 ]

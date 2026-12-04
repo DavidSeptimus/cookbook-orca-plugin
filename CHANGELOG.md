@@ -1,35 +1,28 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 (2026-12-04)
 
-- In Edit, a click from a field you've typed in lands where you clicked: in another field the
-  cursor goes there, and a button is pressed. Both used to lose the click, leaving no field
-  focused. Tab from such a field moves on to the next one, and Servings in the Recipe view does
-  the same.
-- One undo history in Edit: Cmd+Z in a field takes back its typing step by step, then carries on
-  through the card's edits, and the cursor goes back to where the change was, switching fields when
-  it has to. A Fix, Fix all, a rating and a favorite are one step each. A change made outside while
-  the card is open (another tab, git, an agent) is a step too, instead of clearing the history, and
-  a tab keeps its history when you switch away and back.
-- Links between recipes: a Cooklang recipe reference (`@./sauces/Hollandaise{150%g}`) shows as
-  a link in the card and Cook mode that opens that recipe; its amount scales like any
-  ingredient's. A reference that leads nowhere is plain text, with a title saying why. In Edit,
-  `@./` and `@../` offer the workspace's recipes, with their titles, as paths from this recipe.
-  The Recipes panel says how many recipes link to each one ("Used in 3 recipes"). In Edit, a
-  reference's name field holds its path and completes it the same way, and renaming it keeps the
-  link (a bare name keeps the folder); a plain ingredient renamed to `./…` becomes a reference.
-- Cooklang's common mistakes read as their authors meant (from a survey of 1,301 real recipes):
-  names with punctuation keep their amounts (`@butter, melted{1%Tbsp}`), a slash is part of a
-  name unless it starts `./` or `../`, `55 to ~{65%minutes}` is one 55–65 minute timer, timer
-  markup without `~` is a timer, `{350%°F}` reads 350°F, a note, range or `+` in an amount's unit
-  reads as such, container sizes (`{15%oz%can}`) scale by the can, `total time` is the total
-  time, and HTML entities show as characters. The file is never changed.
-- A container's size never scales: `1 can (15 oz)` at 2× is `2 cans (15 oz)` (in Metric
-  `2 cans (425 g)`), for cans, jars, tubs, packages, packets, bottles, boxes, bags, cartons,
-  pouches and the like. `container`, `pouch` and `pkg` take plurals.
-- A note right after a one-word name, `@salt(to taste)`, is the ingredient's note, and cookware
-  takes notes (`#pan(large)`, `#pan{}(s)`), as cooklang-rs reads them. A space before the
-  parenthesis, a second unbraced word or a timer still leaves it as text.
+- Cooklang reads as cooklang-rs does, and as authors meant (from a survey of 1,301 real
+  recipes): a braced name runs to its `{` (`@butter, melted{1%Tbsp}`), and a slash is part of a
+  name unless it starts `./` or `../`. `55 to ~{65%minutes}` is one 55–65 minute timer, timer
+  markup without its `~` is a timer, and a range, note or `+` in an amount's unit reads as such. `@salt(to taste)` is the ingredient's
+  note, and cookware takes notes too. `total time` is the total time, `{350%°F}` reads 350°F, and
+  HTML entities show as characters. The file is never changed.
+- A container's size never scales: `1 can (15 oz)` at 2× is `2 cans (15 oz)`.
+- Markup problems: Edit underlines markup the card had to guess at and says what it is; where the
+  rewrite is certain, **Fix** and **Fix all** change it, only when you click them. The Recipe view
+  counts them in one quiet line, the Source view marks them, and the Recipes panel lists the
+  recipes that have them. [docs/inspections](https://github.com/DavidSeptimus/cookbook-orca-plugin/blob/develop/docs/inspections/README.md)
+  has a page for each kind.
+- Links between recipes: `@./sauces/hollandaise{150%g}` shows as a link that opens that recipe,
+  from the card and Cook mode, and its amount scales. In Edit, `@./` offers the workspace's
+  recipes, and renaming a reference keeps the link. The Recipes panel says "Used in 3 recipes".
+- One undo history in Edit: Cmd+Z takes back a field's typing, then the card's edits, a Fix, a
+  rating, and changes made outside while the recipe is open, and puts the cursor back where the
+  change was. A tab keeps its history when you switch away and back.
+- Fixed: in Edit, a click or Tab out of a field you've typed in was lost; it now lands where it
+  was going, and a button is pressed. A Fix now applies at once, and Fix all is no longer undone
+  by the field it was pressed from.
 
 ## 1.0.0 (2026-12-03)
 
