@@ -11,8 +11,9 @@
  *
  * Where a problem has one obvious rewrite of the author's own text, with nothing invented, it
  * carries a `fix`. A fix is applied only when the person asks for it, one at a time or every fix of
- * one kind in the file (`applyFixes`). Where the intent can't be recovered (a container size, an
- * amount with `+`, a comma in a name) there is no fix, only the problem.
+ * one kind in the file (`applyFixes`). Where the intent can't be recovered (an amount with `+`, a
+ * comma in a name) there is no fix, only the problem. docs/inspections has a page per kind, and
+ * test/inspections-docs.test.ts runs its examples.
  */
 
 import { timerSeconds } from '../../cook'
