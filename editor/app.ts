@@ -6,8 +6,7 @@
 
 import type { EditorSession } from 'orca/frame'
 import type { BytesFormatAdapter, FormatAdapter, TextFormatAdapter } from '../src/formats/types'
-import type { EditFeatures, Ingredient, IngredientValue, Recipe, RecipeEdit, RecipeFile, Step } from '../src/model'
-import { allSteps } from '../src/model'
+import { allSteps, editableName, type EditFeatures, type Ingredient, type IngredientValue, type Recipe, type RecipeEdit, type RecipeFile, type Step } from '../src/model'
 import { bookHeading, credit, kicker, loadStyle, metaLine, saveStyle, type BookStyle } from '../src/book'
 import { stepParts } from '../src/cook'
 import { capInitial } from '../src/drop-cap'
@@ -38,6 +37,7 @@ import { convertFormView } from './convert'
 import { printControl } from './print'
 import { stepNodes } from './step-text'
 import { markupField } from './markup-field'
+import { withRecipePaths } from './name-completion'
 import { onLinksChanged, referenceNode, updateLinks } from './recipe-links'
 import { ISSUE_TITLES, type IssueKind, type MarkupIssue } from '../src/formats/cooklang/issues'
 import { Chime, frameChannels, listenForPresses, sendAlert } from './alerts'
@@ -139,9 +139,15 @@ function field(o: FieldOptions): HTMLInputElement | HTMLTextAreaElement {
     el.setAttribute('aria-describedby', o.describedBy)
   }
   el.disabled = o.disabled ?? false
+  // A committed value is sent, no longer a draft: the redraw shows what the file now says, which
+  // may differ (a recipe reference renamed to `Béarnaise` reads `./sauces/Béarnaise`).
+  const commit = () => {
+    drawnValues.set(el, el.value)
+    o.onCommit(el.value)
+  }
   el.addEventListener('change', () => {
     if (el.value !== o.value) {
-      o.onCommit(el.value)
+      commit()
     }
   })
   el.addEventListener('keydown', (event) => {
@@ -152,7 +158,7 @@ function field(o: FieldOptions): HTMLInputElement | HTMLTextAreaElement {
     } else if (o.multiline && e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault()
       if (el.value !== o.value) {
-        o.onCommit(el.value)
+        commit()
       }
     }
   })
@@ -593,7 +599,8 @@ function ingredientsColumn(r: Recipe, view: View, model: Model, redraw: () => vo
       })
       const commit = () => model.apply({ kind: 'ingredient.update', id: item.id, value: value() })
       const part = (name: keyof IngredientValue, placeholder: string, extra: Partial<FieldOptions> = {}) => {
-        const f = field({ key: `${item.id}:${name}`, value: item[name], onCommit: commit, placeholder, label: `${item.name} ${name}`, ...extra })
+        // A recipe reference's name field holds its path, so a rename can't drop the link.
+        const f = field({ key: `${item.id}:${name}`, value: name === 'name' ? editableName(item) : item[name], onCommit: commit, placeholder, label: `${item.name} ${name}`, ...extra })
         f.dataset.part = name
         return f
       }
@@ -608,8 +615,12 @@ function ingredientsColumn(r: Recipe, view: View, model: Model, redraw: () => vo
       }
       tools.append(iconButton('remove', `Remove ${item.name}`, () => model.apply({ kind: 'ingredient.remove', id: item.id }), { danger: true }))
       // The name gets its own line so it never truncates in the narrow column.
+      const nameField = part('name', 'ingredient', { className: 'rc-part-name' })
+      if (features.stepMarkup === 'cooklang') {
+        withRecipePaths(nameField as HTMLInputElement)
+      }
       row.append(
-        part('name', 'ingredient', { className: 'rc-part-name' }),
+        nameField,
         part('quantity', 'qty', { disabled: locked, title: lockedHint, className: 'rc-part-qty' }),
         part('unit', 'unit', { disabled: locked, title: lockedHint, className: 'rc-part-unit' }),
         part('note', 'note', { className: 'rc-part-note' }),
@@ -639,7 +650,11 @@ function addIngredientForm(r: Recipe, sectionId: string, features: EditFeatures,
     })
     return el
   }
-  const row = h('div', { class: 'rc-edit-row' }, input('quantity', 'qty'), input('unit', 'unit'), input('name', 'Add an ingredient…'))
+  const name = input('name', 'Add an ingredient…')
+  if (features.stepMarkup === 'cooklang') {
+    withRecipePaths(name)
+  }
+  const row = h('div', { class: 'rc-edit-row' }, input('quantity', 'qty'), input('unit', 'unit'), name)
   const note = input('note', 'note')
   note.classList.add('rc-note-field')
   row.append(h('span'), h('span'), note)
@@ -1171,7 +1186,7 @@ function drawPage(root: HTMLElement, model: Model, view: View, redraw: () => voi
   carried = restore ? null : carried
   const activeKey = pendingFocus ?? active?.dataset?.key ?? restore?.focus?.key ?? null
   const typed = !pendingFocus && active && 'value' in active && active.dataset?.key
-    ? { value: active.value as string | null, start: active.selectionStart, end: active.selectionEnd }
+    ? { value: active.value === drawnValues.get(active) ? null : (active.value as string | null), start: active.selectionStart, end: active.selectionEnd }
     : restore?.focus ? { value: null, start: restore.focus.start, end: restore.focus.end } : null
   const scroll = restore ? restore.scroll : window.scrollY
   pendingFocus = null
