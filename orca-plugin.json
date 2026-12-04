@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "cookbook",
   "name": "Cookbook for Orca",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Opens Cooklang, schema.org Recipe JSON and Paprika recipes as a recipe card you can scale, convert to metric or US units, cook from step by step with timers, print and edit, with a Recipes panel that lists and searches every recipe in the workspace.",
   "author": {
     "name": "David Septimus"

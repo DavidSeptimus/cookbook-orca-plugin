@@ -70,9 +70,6 @@ node scripts/make-card-logic.mjs --check   # exit 1 if the committed block diffe
 and `render.py` are the skill's own. To try the skill in a chat while working on it, link the
 folder into an agent's skills folder: `ln -s "$PWD/skills/recipe-card" ~/.claude/skills/recipe-card`.
 
-`editor/print-fonts.ts` is generated too: `python3 -I scripts/make-print-fonts.py` writes it from
-`assets/fonts`.
-
 ## Samples and benchmarks
 
 `samples/` has a recipe in each format, and `recipe-box.paprikarecipes`, a fifteen-recipe archive

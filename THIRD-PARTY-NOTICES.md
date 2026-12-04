@@ -11,8 +11,7 @@ The Cookbook for Orca plugin and its recipe card chat skill (`skills/recipe-card
 
 Copies shipped:
 
-- `assets/fonts/`: Regular, Italic and SemiBold as Latin-subset WOFF2, with `OFL.txt`.
-- `editor/print-fonts.ts`: the same three files as base64, for printed and saved pages. Its header points to `assets/fonts/OFL.txt`.
+- `assets/fonts/`: Regular, Italic and SemiBold as Latin-subset WOFF2, with `OFL.txt`. The Cookbook style and printing load them from there; Save printable page reads them when it saves and embeds them in the page.
 - `skills/recipe-card/fonts/`: the same three files and `OFL.txt`, byte for byte. The skill embeds them in the cards it writes.
 
 How the OFL's conditions are met: the fonts are not sold on their own; every copy has the copyright and license beside it or points to them, and each font keeps both in its metadata; the authors' names are not used to promote the plugin; and the fonts stay under the OFL, not the plugin's MIT License. Pages and cards with the fonts embedded are documents made with the fonts, which the OFL does not cover.

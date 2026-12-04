@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.1.1 (2026-12-04)
+
+- Printing loads its fonts from the plugin's files instead of embedding them in code. A page
+  saved with Save printable page still has EB Garamond inside it.
+
 ## 1.1.0 (2026-12-04)
 
 - Cooklang reads as cooklang-rs does, and as authors meant (from a survey of 1,301 real
