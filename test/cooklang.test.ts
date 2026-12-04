@@ -2,6 +2,7 @@ import { assert, test } from 'orca/testing'
 import { readFileSync } from 'node:fs'
 import { applyCooklangEdit, parseCooklang } from '../src/formats/cooklang'
 import { displayName, recipeReference } from '../src/formats/cooklang/syntax'
+import { stepIssues } from '../src/formats/cooklang/issues'
 
 const sample = readFileSync(new URL('../samples/shakshuka.cook', import.meta.url), 'utf8')
 const recipe = () => parseCooklang(sample).recipes[0]
@@ -284,4 +285,64 @@ test('the reader exposes a reference path and the name a person reads in one pla
   assert.equal(recipeReference('swede/rutabaga'), null)
   assert.equal(displayName('./sauces/Hollandaise'), 'Hollandaise')
   assert.equal(displayName('swede/rutabaga'), 'swede/rutabaga')
+})
+
+test('a note, range or second unit written inside the braces is read as the author meant', () => {
+  assert.deepEqual(items('Whisk @flour{4.5%cups (540 g)}, @butter{1%Tbsp (15 g)} and @sugar{1%cup, divided}(sifted).'), [
+    ['flour', '4.5', 'cups', '540 g'],
+    ['butter', '1', 'Tbsp', '15 g'],
+    ['sugar', '1', 'cup', 'divided, sifted']
+  ])
+  assert.deepEqual(items('Crush @garlic{1%to 2 cloves}.'), [['garlic', '1-2', 'cloves', '']])
+  // A size and a container: the count is the quantity (none written is one), `(14.5 oz) can` the
+  // unit, as a Paprika line `1 (14.5 oz) can` reads.
+  const can = (amount: string) => {
+    const item = parseCooklang(`Add @diced tomatoes{${amount}}.`).recipes[0].ingredientSections[0].items[0]
+    return [item.quantity, item.unit]
+  }
+  assert.deepEqual(can('14.5%oz%can'), ['', '(14.5 oz) can'])
+  assert.deepEqual(can('15%oz%can%'), ['', '(15 oz) can'])
+  assert.deepEqual(can('2%15%oz%can'), ['2', '(15 oz) can'])
+  assert.deepEqual(can('2%15 oz%can'), ['2', '(15 oz) can'])
+  assert.deepEqual(can('15%oz%'), ['15', 'oz'])
+  assert.deepEqual(can('3%large%eggs'), ['3', 'large%eggs'], 'not a size: read as written')
+  // As written for a reader that wants the text: the mention's own amount is untouched.
+  const step = parseCooklang('Whisk @flour{4.5%cups (540 g)}.').recipes[0].stepSections[0].steps[0]
+  assert.deepEqual(step.tokens[1], { kind: 'ingredient', name: 'flour', quantity: '4.5', unit: 'cups', note: '540 g', fixed: false })
+})
+
+test('an amount with + is parts that add up, in the list and the step', () => {
+  const [buttermilk] = parseCooklang('Stir in @buttermilk{3/4%cup + 1%Tbsp}.').recipes[0].ingredientSections[0].items
+  assert.deepEqual(buttermilk.parts, [{ quantity: '3/4', unit: 'cup', fixed: false }, { quantity: '1', unit: 'Tbsp', fixed: false }])
+  assert.equal(buttermilk.quantityEditable, false)
+  const [flour] = parseCooklang('Sift @all-purpose flour{1+3/4%cup}.').recipes[0].ingredientSections[0].items
+  assert.deepEqual(flour.parts, [{ quantity: '1', unit: 'cup', fixed: false }, { quantity: '3/4', unit: 'cup', fixed: false }])
+  assert.deepEqual([flour.quantity, flour.unit], ['1¾', 'cups'])
+  const token = parseCooklang('Sift @all-purpose flour{1+3/4%cup}.').recipes[0].stepSections[0].steps[0].tokens[1]
+  assert.ok(token.kind === 'ingredient' && token.parts?.length === 2)
+  // Two mentions, one with +, add up all three parts.
+  const [milk] = parseCooklang('Add @milk{1%cup + 2%Tbsp}, then @milk{1%cup}.').recipes[0].ingredientSections[0].items
+  assert.equal(milk.parts?.length, 3)
+})
+
+test('editing an amount read out of its unit writes it the spec’s way', () => {
+  const text = 'Whisk @flour{4.5%cups (540 g)} in.'
+  const flour = parseCooklang(text).recipes[0].ingredientSections[0].items[0]
+  assert.equal(applyCooklangEdit(text, { kind: 'ingredient.update', id: flour.id, value: { ...flour } }), text, 'no change, no rewrite')
+  assert.equal(applyCooklangEdit(text, { kind: 'ingredient.update', id: flour.id, value: { ...flour, quantity: '5' } }), 'Whisk @flour{5%cups}(540 g) in.')
+  assert.equal(applyCooklangEdit(text, { kind: 'ingredient.update', id: flour.id, value: { ...flour, note: '540 g, sifted' } }), 'Whisk @flour{4.5%cups}(540 g, sifted) in.')
+  assert.equal(applyCooklangEdit(text, { kind: 'ingredient.update', id: flour.id, value: { ...flour, name: 'bread flour' } }), 'Whisk @bread flour{4.5%cups (540 g)} in.', 'a rename leaves the amount as written')
+})
+
+test('amounts the card reads generously are still markup problems, saying how the card reads them', () => {
+  const [can] = stepIssues('Add @black beans{15%oz%can%}.')
+  assert.equal(can.kind, 'container-size')
+  assert.match(can.message, /^Read here as 1 × 15 oz can; other Cooklang apps read the unit “oz%can%”/)
+  const [counted] = stepIssues('Add @black beans{2%15%oz%can}.')
+  assert.match(counted.message, /^Read here as 2 × 15 oz can;.*\{2%can\}\(15 oz\)$/)
+  const [plus] = stepIssues('Stir in @buttermilk{3/4%cup + 1%Tbsp}.')
+  assert.equal(plus.kind, 'compound-amount')
+  assert.match(plus.message, /^Added up here, as ¾ cup \+ 1 tbsp;/)
+  const [stray] = stepIssues('Add @x{15%oz%}.')
+  assert.deepEqual([stray.kind, stray.message], ['amount-typo', 'A % after the unit: did you mean {15%oz}?'])
 })

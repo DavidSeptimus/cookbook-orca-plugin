@@ -3,7 +3,10 @@
  * came from, so edits can splice the author's own text instead of rewriting the file.
  */
 
-import type { StepToken } from '../../model'
+import type { MentionAmount, StepToken } from '../../model'
+import { NUMBER_SOURCE, parseAmount } from '../../quantity'
+import { summedAmount } from '../../sums'
+import { findMeasure } from '../../unit-table'
 
 export type Line = {
   text: string
@@ -43,9 +46,34 @@ export type AmountPart = {
   end: number
   /** The text between the braces, as written. */
   raw: string
+  /** Before and after the first `%`, as written. */
   quantity: string
   unit: string
+  /** A locked amount, `{=1%tsp}`. */
   fixed: boolean
+  /** How the card reads an amount written with extra text in it; absent when it reads as written. */
+  reading?: AmountReading
+}
+
+/**
+ * An amount read as its author meant it, where the text says more than `quantity%unit`. From a
+ * survey of 1,301 real recipes:
+ * - `unit-note`: a note in the unit, `{4.5%cups (540 g)}` or `{1%cup, divided}`, is read as
+ *   `4.5 cups` with the note `540 g` (which then scales with it).
+ * - `unit-range`: `{1%to 2 cloves}` is the range `1-2 cloves`.
+ * - `parts`: `{3/4%cup + 1%Tbsp}` and `{1+3/4%cup}` are amounts to add up (src/sums.ts).
+ * - `container`: `{14.5%oz%can}` is one can of 14.5 oz, `14.5 oz can`: scaling changes how many
+ *   cans (`2 (14.5 oz) cans`), never the size (readContainer).
+ * - `stray-percent`: `{15%oz%}`, a `%` at the end, is `15 oz`.
+ */
+export type AmountReading = {
+  kind: 'unit-note' | 'unit-range' | 'parts' | 'container' | 'stray-percent'
+  quantity: string
+  unit: string
+  /** Text moved out of the unit into the note. */
+  note: string
+  fixed: boolean
+  parts?: MentionAmount[]
 }
 
 export type Mention = {
@@ -354,7 +382,101 @@ function readAmount(text: string, open: number, offset: number): AmountPart | nu
   const pct = body.indexOf('%')
   const quantity = (pct < 0 ? body : body.slice(0, pct)).trim()
   const unit = pct < 0 ? '' : body.slice(pct + 1).trim()
-  return { start: offset + open, end: offset + close + 1, raw, quantity, unit, fixed }
+  const part: AmountPart = { start: offset + open, end: offset + close + 1, raw, quantity, unit, fixed }
+  const reading = readGenerously(body, quantity, unit, fixed)
+  if (reading) {
+    part.reading = reading
+  }
+  return part
+}
+
+const NUMBER_ONLY = new RegExp(`^${NUMBER_SOURCE}$`)
+const isNumber = (text: string) => NUMBER_ONLY.test(text.trim())
+
+/** AmountReading for `body` (between the braces, after a `=`), or null when it reads as written. */
+function readGenerously(body: string, quantity: string, unit: string, fixed: boolean): AmountReading | null {
+  if (!quantity) {
+    return null
+  }
+  if (/\+/.test(body)) {
+    const sides = body.split('+').map((side) => {
+      const at = side.indexOf('%')
+      return { quantity: (at < 0 ? side : side.slice(0, at)).trim(), unit: at < 0 ? '' : side.slice(at + 1).trim(), fixed }
+    })
+    if (sides.length > 1 && sides.every((p) => parseAmount(p.quantity)?.kind === 'number' && !/%/.test(p.unit))) {
+      // `1+3/4%cup`: a number with no unit takes the next one's.
+      sides.forEach((p, i) => {
+        p.unit ||= sides.slice(i + 1).find((q) => q.unit)?.unit ?? ''
+      })
+      const sum = summedAmount(sides)
+      return { kind: 'parts', quantity: sum.quantity, unit: sum.unit, note: '', fixed, parts: sides }
+    }
+    return null
+  }
+  if (unit.includes('%')) {
+    return readContainer(body, fixed)
+  }
+  const range = unit.match(new RegExp(`^(?:to|-|–)\\s*(${NUMBER_SOURCE})\\s+(\\S.*)$`, 'i'))
+  if (range && isNumber(quantity)) {
+    return { kind: 'unit-range', quantity: `${quantity}-${range[1]}`, unit: range[2].trim(), note: '', fixed }
+  }
+  const note = unit.match(/^([^(),]*[^(),\s])\s*\(([^()]+)\)$/) ?? unit.match(/^([^(),]*[^(),\s])\s*,\s*(.+)$/)
+  if (note) {
+    return { kind: 'unit-note', quantity, unit: note[1].trim(), note: note[2].trim(), fixed }
+  }
+  return null
+}
+
+const SIZE = new RegExp(`^(${NUMBER_SOURCE})\\s*-?\\s*(\\S.*)$`)
+
+/**
+ * A size and a container in one amount, `{15%oz%can}`, also with a `%` at the end
+ * (`{15%oz%can%}`) or a count first (`{2%15%oz%can}`, `{2%15 oz%can}`): the count is the quantity
+ * and `(15 oz) can` the unit, the form a Paprika line `2 (15 oz) cans` reads as, so the count
+ * scales and the size converts but never scales. No count is one container, shown `15 oz can`.
+ * `{15%oz%}` is just `15 oz`.
+ */
+function readContainer(body: string, fixed: boolean): AmountReading | null {
+  const parts = body.split('%').map((p) => p.trim())
+  while (parts.length > 1 && parts[parts.length - 1] === '') {
+    parts.pop()
+  }
+  if (parts.length === 2 && isNumber(parts[0]) && parts[1]) {
+    return { kind: 'stray-percent', quantity: parts[0], unit: parts[1], note: '', fixed }
+  }
+  const sized = (text: string) => {
+    const m = text.match(SIZE)
+    return m && findMeasure(m[2]) ? `${m[1]} ${m[2]}` : null
+  }
+  let count = ''
+  let size: string | null = null
+  let container = ''
+  if (parts.length === 3 && isNumber(parts[0]) && sized(parts[1])) {
+    ;[count, size, container] = [parts[0], sized(parts[1]), parts[2]]
+  } else if (parts.length === 3 && isNumber(parts[0]) && findMeasure(parts[1])) {
+    ;[size, container] = [`${parts[0]} ${parts[1]}`, parts[2]]
+  } else if (parts.length === 4 && isNumber(parts[0]) && isNumber(parts[1]) && findMeasure(parts[2])) {
+    ;[count, size, container] = [parts[0], `${parts[1]} ${parts[2]}`, parts[3]]
+  }
+  if (!size || !container || /[()]/.test(container)) {
+    return null
+  }
+  return { kind: 'container', quantity: count, unit: `(${size}) ${container}`, note: '', fixed }
+}
+
+/**
+ * What a mention's amount and note come to, read as the card reads them: the AmountReading where
+ * there is one, its note before the note written after the braces (`{4.5%cups (540 g)}(sifted)` is
+ * `540 g, sifted`, the equivalent first as the ingredient view expects).
+ */
+export function mentionAmount(m: Mention): { quantity: string; unit: string; fixed: boolean; note: string; parts?: MentionAmount[] } {
+  const r = m.amount?.reading
+  const written = m.note?.text ?? ''
+  if (!r) {
+    return { quantity: m.amount?.quantity ?? '', unit: m.amount?.unit ?? '', fixed: m.amount?.fixed ?? false, note: written }
+  }
+  const note = [r.note, written].filter(Boolean).join(', ')
+  return { quantity: r.quantity, unit: r.unit, fixed: r.fixed, note, ...(r.parts ? { parts: r.parts } : {}) }
 }
 
 /** Reads one mention at `at` (the sigil), or null when the sigil is plain text there. */
@@ -497,7 +619,8 @@ function mentionToken(m: Mention): StepToken {
   const quantity = m.amount?.quantity ?? ''
   const unit = m.amount?.unit ?? ''
   if (m.kind === 'ingredient') {
-    return { kind: 'ingredient', name: m.name, quantity, unit, note: m.note?.text ?? '', fixed: m.amount?.fixed ?? false }
+    const a = mentionAmount(m)
+    return { kind: 'ingredient', name: m.name, quantity: a.quantity, unit: a.unit, note: a.note, fixed: a.fixed, ...(a.parts ? { parts: a.parts } : {}) }
   }
   if (m.kind === 'cookware') {
     return { kind: 'cookware', name: m.name, quantity }
