@@ -204,6 +204,15 @@ export function textTokens(text: string): StepToken[] {
   return text ? [{ kind: 'text', text }] : []
 }
 
+/**
+ * What an ingredient's name field in Edit holds: a recipe reference's path as written
+ * (`./sauces/Hollandaise`), so a rename edits where it leads and never quietly drops the link;
+ * otherwise the name.
+ */
+export function editableName(item: Pick<Ingredient, 'name' | 'reference'>): string {
+  return item.reference ?? item.name
+}
+
 export function allSteps(recipe: Recipe): Step[] {
   return recipe.stepSections.flatMap((section) => section.steps)
 }

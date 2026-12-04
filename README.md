@@ -77,6 +77,9 @@ folder into an agent's skills folder: `ln -s "$PWD/skills/recipe-card" ~/.claude
 
 `samples/` has a recipe in each format, and `recipe-box.paprikarecipes`, a fifteen-recipe archive
 that shows the search box and category filter (try `chikpeas`, `garbanzo`, `plain flour`).
+`eggs-benedict.cook` and `sauces/hollandaise.cook` show a recipe reference: the eggs use
+`@./sauces/hollandaise{150%g}`, whose card link opens the sauce, and the panel lists the sauce as
+used in one recipe.
 `scripts/make-paprika-samples.py` and `scripts/make-sample-archive.py` regenerate the Paprika ones.
 
 To time the panel's indexing, make large workspaces outside the repository and run the benchmark

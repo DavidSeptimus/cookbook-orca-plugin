@@ -153,7 +153,7 @@ for (const { name, text } of syntaxTestFiles()) {
 }
 
 test('grammar: well-formed recipes show nothing as invalid', async () => {
-  for (const path of ['../samples/shakshuka.cook', '../templates/new-recipe.cook']) {
+  for (const path of ['../samples/shakshuka.cook', '../samples/eggs-benedict.cook', '../samples/sauces/hollandaise.cook', '../templates/new-recipe.cook']) {
     const { lines, tokens } = await tokenize(readFileSync(new URL(path, import.meta.url), 'utf8'))
     const invalid = tokens.flatMap((line, i) =>
       line.filter((t) => t.scopes.some((s) => s.startsWith('invalid'))).map((t) => `${path}:${i + 1} '${lines[i].slice(t.start, t.end)}'`)

@@ -35,7 +35,7 @@ let workspaceNames: Promise<WorkspaceNames> | null = null
 let listening = false
 
 /** The workspace's names, asked of the worker once and again after the library changes; empty when it can't answer. */
-function workspace(): Promise<WorkspaceNames> {
+export function workspace(): Promise<WorkspaceNames> {
   const plugin = globalThis.orca?.plugin
   if (!plugin) {
     return Promise.resolve(NONE)
