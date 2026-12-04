@@ -29,6 +29,43 @@ version for people who use the plugin; [README.md](../README.md) is about workin
   - The list follows step order, so ingredients can't be reordered on their own.
 - **Keeping your text:** an edit changes only what it names. Changing the title rewrites the `title:` line and nothing else; a new rating or favorite adds its line at the end of the front matter. An ingredient edit rewrites only that `@…{}` mention. Comments, spacing, line endings (including Windows `\r\n`), key order and the metadata style you used all stay as they were. A file with no metadata gets YAML front matter on its first metadata edit.
 
+### Markup problems (Cooklang)
+
+Cooklang that reads, but not the way its author meant, is a **markup problem**
+(`src/formats/cooklang/issues.ts`). The kinds come from a survey of 1,301 recipes converted from the
+web, where 854 files have at least one. They're never errors: the card reads the file exactly as
+before, and problems are kept apart from the red notices for files it can't read. Only what the
+reader had to guess at counts; style doesn't (`>>` metadata, a space before a `(note)`, a size in a
+cookware name, an amount repeated in the prose).
+
+Where the author's own text has one obvious rewrite, with nothing invented, the problem has a fix.
+A fix is applied only when you ask for it.
+
+| Problem | Example | Fix |
+| --- | --- | --- |
+| Range outside the timer | `55 to ~{65%minutes}`, `between 2 and ~{4%hours}` | `~{55-65%minutes}` |
+| Optional written in the name | `@almond butter (optional){1.5%tsp}`, `@ice cream{optional}` | `@?almond butter{1.5%tsp}` |
+| Timer without `~` | `{20%minutes}`, `20%minutes` | `~{20%minutes}` |
+| Temperature in braces | `{350%°F}` | `350°F` |
+| Note in the unit | `{4.5%cups (540 g)}`, `{1%cup, divided}` | `{4.5%cups}(540 g)`, `{1%cup}(divided)` |
+| Doubled markup | `~~{3%minutes}`, `@salt{1%tsp}{}`, `#mixing #bowl{}{}` | `~{3%minutes}`, `@salt{1%tsp}`, `#mixing bowl{}` |
+| Timer closed with `)` | `~{20%minutes)` | `~{20%minutes}` |
+| `--` used as a dash | `mixture -- they are porous` (lowercase prose after it) | `mixture — they are porous` |
+| `--` used for a heading | a line `-- Pastry Cream` | `= Pastry Cream` |
+| Heading written as a step | a one-line step `TO MAKE THE GLAZE:` | `= TO MAKE THE GLAZE` |
+| Tip written as a step | a step starting `Tip:`, `Note:` or `Variation:` | `> Tip: …`, only when the step has no markup (a note shows markup as written) |
+| HTML entity | `&amp;`, `&#8217;` | `&`, `’` (not when it would become markup, such as `&#64;`) |
+
+Flagged without a fix, because the intent can't be recovered: a container size (`{14.5%oz%can}`),
+an amount with `+` (`{3/4%cup + 1%Tbsp}`), a comma or parentheses in an ingredient's name
+(`@butter, melted{1%Tbsp}`, a note or alternatives), part of an amount in the name
+(`@(283g) milk{1.25%cups}`, `@/4 cup sugar{1}`), a range in the unit (`{1%to 2 cloves}`), a range
+before an ingredient (`1 to @milk{2%Tbsp}`), an amount the card can't read (`{l%gal}`, `{1pinch}`,
+`{1/4%}`), cookware braces that hold something other than a count (`#oven{375°F}`), other braces
+with no `@ # ~` before them, a brace without its partner, an ingredient list written as one
+paragraph, a zero-width space, markup or a converter's `None` in a metadata value, and a second
+front matter block below the top of the file.
+
 ### schema.org Recipe JSON (`.recipe.json`)
 
 - **Reads:** a `Recipe` at the top level, in a top-level array, or in `@graph`: `name`, `description`, `author`, `recipeYield`, `prepTime`/`cookTime`/`totalTime` (ISO 8601, shown as `1 h 15 min`), `url` (or `isBasedOn`), `keywords`, `image`, `recipeIngredient` and `recipeInstructions` (a string, strings, `HowToStep`s, or `HowToSection`s). Header-like lines in `recipeIngredient` (`For the top:`) show as ingredient groups. `HowToTip` items show as notes.
