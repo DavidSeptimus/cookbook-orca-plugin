@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Links between recipes: a Cooklang recipe reference (`@./sauces/Hollandaise{150%g}`) shows as
+  a link in the card and Cook mode that opens that recipe; its amount scales like any
+  ingredient's. A reference that leads nowhere is plain text, with a title saying why. In Edit,
+  `@./` and `@../` offer the workspace's recipes, with their titles, as paths from this recipe.
+  The Recipes panel says how many recipes link to each one ("Used in 3 recipes").
 - Cooklang's common mistakes read as their authors meant (from a survey of 1,301 real recipes):
   names with punctuation keep their amounts (`@butter, melted{1%Tbsp}`), a slash is part of a
   name unless it starts `./` or `../`, `55 to ~{65%minutes}` is one 55–65 minute timer, timer

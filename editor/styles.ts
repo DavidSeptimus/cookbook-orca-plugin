@@ -381,6 +381,10 @@ li.done > label > .rc-txt { text-decoration: line-through; color: var(--rc-muted
 .rc-blank { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 32px 20px; text-align: center; }
 .rc-cookware { margin-top: 18px; }
 
+/* A recipe reference (@./sauces/Hollandaise{150%g}): a link to that recipe, underlined like the source link. */
+.rc-ref { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; text-align: inherit; cursor: pointer; text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); text-underline-offset: 2px; border-radius: var(--rc-radius-sm); }
+.rc-ref:hover { text-decoration-color: currentColor; }
+
 /* Cooklang highlights in steps. */
 .rc-m-ingredient { color: var(--rc-ingredient); font-weight: 600; }
 .rc-m-cookware { color: var(--rc-cookware); font-weight: 600; }

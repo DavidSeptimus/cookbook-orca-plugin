@@ -19,6 +19,8 @@ export type StepIngredient = {
   section: string
   /** An amount to add up, `{3/4%cup + 1%Tbsp}` (src/sums.ts). */
   parts?: MentionAmount[]
+  /** A Cooklang recipe reference's path (src/model.ts `Ingredient.reference`). */
+  reference?: string
 }
 
 const SECONDS: [RegExp, number][] = [
@@ -273,13 +275,13 @@ export function stepIngredients(recipe: Recipe, step: Step): StepIngredient[] {
   if (marked.length) {
     const seen = new Set<string>()
     return marked.flatMap((t) => {
-      const key = `${t.name}|${t.quantity}|${t.unit}`
+      const key = `${t.reference ?? t.name}|${t.quantity}|${t.unit}`
       if (seen.has(key)) {
         return []
       }
       seen.add(key)
-      const item = items.find((i) => i.name.toLowerCase() === t.name.toLowerCase())
-      return [{ name: t.name, quantity: t.quantity, unit: t.unit, note: t.note, fixed: t.fixed, optional: item?.optional ?? false, section: item ? sectionOf(recipe, item) : '', ...(t.parts ? { parts: t.parts } : {}) }]
+      const item = items.find((i) => (t.reference ? i.reference === t.reference : !i.reference && i.name.toLowerCase() === t.name.toLowerCase())) ?? items.find((i) => i.name.toLowerCase() === t.name.toLowerCase())
+      return [{ name: t.name, quantity: t.quantity, unit: t.unit, note: t.note, fixed: t.fixed, optional: item?.optional ?? false, section: item ? sectionOf(recipe, item) : '', ...(t.parts ? { parts: t.parts } : {}), ...(t.reference ? { reference: t.reference } : {}) }]
     })
   }
   const text = plain(step.tokens)

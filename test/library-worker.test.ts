@@ -655,7 +655,7 @@ test('lists the workspace’s ingredient and cookware names with how many recipe
 
 test('names: says why there are none when there is no workspace, or it is on another machine', async () => {
   worker = await mountWorker(main, { host: mockHost({ results: { 'workspace.readContext': null } }) })
-  assert.deepEqual(await worker.request('library.names', {}), { state: 'no-workspace', revision: 0, ingredients: [], cookware: [] })
+  assert.deepEqual(await worker.request('library.names', {}), { state: 'no-workspace', revision: 0, ingredients: [], cookware: [], recipes: [] })
   await worker.deactivate()
   worker = await mountWorker(main, { host: hostFor('/home/someone/recipes', 'ssh:box') })
   assert.equal(((await worker.request('library.names', {})) as LibraryNames).state, 'remote')

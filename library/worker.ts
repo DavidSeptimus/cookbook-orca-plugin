@@ -17,6 +17,8 @@ import type { Recipe } from '../src/model'
 import { newRecipe } from '../src/template'
 import { mattersForIndex, RecipeIndex, type LibraryItem } from './scan'
 import { convertPaths, inUse, placeFor, takenMessage, Uploads, writeConversion } from './convert'
+import { isFile, linksFor, recipesOf, unresolvedLinks, usedByOf } from './links'
+import { LINK_REASONS, normalizePath, REFERENCE_EXTENSIONS } from '../src/recipe-links'
 
 /** Wait after the last file change before indexing again. */
 export const CHANGE_DEBOUNCE_MS = 300
@@ -40,7 +42,7 @@ type Workspace = LibraryWorkspace & { local: boolean }
 
 type HostWorkspace = { id: string; name: string; path: string; hostId: string | null }
 
-export function rowOf(item: LibraryItem): LibraryRow {
+export function rowOf(item: LibraryItem, usedIn = 0): LibraryRow {
   return {
     key: item.key,
     title: item.recipe.title || 'Untitled recipe',
@@ -49,7 +51,8 @@ export function rowOf(item: LibraryItem): LibraryRow {
     tags: item.recipe.tags.map((t) => t.trim()).filter(Boolean).slice(0, 2),
     archive: item.archive,
     rating: item.recipe.rating,
-    favorite: item.recipe.favorite
+    favorite: item.recipe.favorite,
+    ...(usedIn ? { usedIn } : {})
   }
 }
 
@@ -183,6 +186,14 @@ export default function activate(orca: OrcaWorkerApi): void {
   let pick: (ArchivePick & { at: number }) | null = null
   /** The Paprika file the panel last opened, which Convert puts the new file beside when copies sit in several folders. */
   let lastOpened: { root: string; relPath: string } | null = null
+  /** The file the plugin last had Orca open, of any format: recipe links take it to settle identical copies. */
+  let recent: { root: string; relPath: string } | null = null
+  /** Opens a file of `w` in Orca's editor and remembers it as the last opened. */
+  async function openFile(w: { id: string; path: string }, relPath: string): Promise<void> {
+    recent = { root: w.path, relPath }
+    // Orca takes the path relative to the workspace.
+    await orca.host.call('editor.open', { workspaceId: w.id, path: relPath })
+  }
   const uploads = new Uploads<Workspace>()
   /** Folders whose kept index is being caught up after a switch back. */
   const catchingUp = new Set<string>()
@@ -306,7 +317,8 @@ export default function activate(orca: OrcaWorkerApi): void {
   function answer(index: RecipeIndex, w: Workspace, input: LibraryQuery): LibraryAnswer {
     const category = input.category && index.categories.some((c) => c.name === input.category) ? input.category : null
     const hits = arrange(filterRecipes(index.recipes, input.query, category), index.recipes, input, index.items)
-    const rows = hits.slice(0, Math.max(1, Math.min(input.limit, 500))).map((i) => rowOf(index.items[i]))
+    const used = usedByOf(index.items)
+    const rows = hits.slice(0, Math.max(1, Math.min(input.limit, 500))).map((i) => rowOf(index.items[i], index.items[i].archive ? 0 : used.get(index.items[i].relPath)))
     return {
       state: 'ready',
       workspace: publicWorkspace(w),
@@ -357,7 +369,7 @@ export default function activate(orca: OrcaWorkerApi): void {
   })
 
   orca.panels.handle('library.names', async (input): Promise<LibraryNames> => {
-    const none = (state: LibraryNames['state']): LibraryNames => ({ state, revision: 0, ingredients: [], cookware: [] })
+    const none = (state: LibraryNames['state']): LibraryNames => ({ state, revision: 0, ingredients: [], cookware: [], recipes: [] })
     const w = await resolve(input?.workspaceId)
     if (!w) {
       return none('no-workspace')
@@ -365,16 +377,53 @@ export default function activate(orca: OrcaWorkerApi): void {
     if (!w.local) {
       return none('remote')
     }
+    const index = await readyIndex(w)
+    if (!index) {
+      return none('unreadable')
+    }
+    return { state: 'ready', revision: index.revision, ...namesOf(index.recipes), recipes: recipesOf(index.items) }
+  })
+
+  /** The index of a local workspace's folder, indexed first if nothing has asked yet; null when that failed. */
+  async function readyIndex(w: Workspace): Promise<RecipeIndex | null> {
     const index = indexes.get(w.path) ?? indexFor(w.path)
     if (index.revision === 0) {
       try {
         await index.refresh()
       } catch (error) {
         orca.log(`Indexing ${w.path} failed: ${(error as Error).message}`)
-        return none('unreadable')
+        return null
       }
     }
-    return { state: 'ready', revision: index.revision, ...namesOf(index.recipes) }
+    return index
+  }
+
+  orca.panels.handle('recipe.links', async (input) => {
+    const w = await resolve(undefined)
+    if (!w?.local) {
+      return unresolvedLinks(input.references, LINK_REASONS.noWorkspace)
+    }
+    const index = await readyIndex(w)
+    if (!index) {
+      return unresolvedLinks(input.references, LINK_REASONS.unknownSelf)
+    }
+    return linksFor(w.path, index.items, input, recent?.root === w.path ? recent.relPath : null)
+  })
+
+  orca.panels.handle('recipe.follow', async ({ path: asked }) => {
+    const w = await resolve(undefined)
+    if (!w?.local) {
+      return { opened: false, message: LINK_REASONS.noWorkspace }
+    }
+    const path = normalizePath(asked.replace(/\\/g, '/'))
+    if (!path || !REFERENCE_EXTENSIONS.some((ext) => path.toLowerCase().endsWith(ext))) {
+      return { opened: false, message: 'That link doesn’t lead to a recipe file.' }
+    }
+    if (!(await isFile(w.path, path))) {
+      return { opened: false, message: `${path} is no longer in this workspace.` }
+    }
+    await openFile(w, path)
+    return { opened: true, message: '' }
   })
 
   orca.panels.handle('library.open', async ({ key, edit }) => {
@@ -393,8 +442,7 @@ export default function activate(orca: OrcaWorkerApi): void {
       // A file already open in a tab follows it now; one opening asks with `library.selection`.
       orca.panels.post('library.select', chosen)
     }
-    // Orca takes the path relative to the workspace.
-    await orca.host.call('editor.open', { workspaceId: workspace.id, path: item.relPath })
+    await openFile(workspace, item.relPath)
     return { opened: true, message: '' }
   })
 
@@ -426,7 +474,7 @@ export default function activate(orca: OrcaWorkerApi): void {
       throw error
     }
     await reindex(workspace)
-    await orca.host.call('editor.open', { workspaceId: workspace.id, path })
+    await openFile(workspace, path)
     return { opened: true, path, message: '' }
   })
 
@@ -497,7 +545,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     if (indexes.has(w.path)) {
       await reindex(w, [done.paths.path])
     }
-    await orca.host.call('editor.open', { workspaceId: w.id, path: done.paths.path })
+    await openFile(w, done.paths.path)
     return { opened: true, ...done.paths, message: '' }
   })
 

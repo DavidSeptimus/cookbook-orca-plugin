@@ -13,6 +13,7 @@ import { formatForFile } from '../src/formats'
 import type { ByteSource } from '../src/formats/types'
 import type { Recipe, RecipeFile } from '../src/model'
 import { categoriesOf } from '../src/search'
+import { fingerprintText } from '../src/tab-memory'
 
 /** Folders never searched: dependencies and build output. Hidden folders (`.git`, `.venv`) are skipped too. */
 export const SKIPPED_FOLDERS = new Set(['node_modules', 'bower_components', 'dist', 'build', 'out', 'target', 'coverage', '__pycache__'])
@@ -81,6 +82,11 @@ export type LibraryItem = {
   archive: string | null
   /** The parsed recipe, without its image, kept for search. */
   recipe: Recipe
+  /**
+   * A Cooklang file's text as recipe links identify the open recipe by (src/recipe-links.ts): its
+   * hash and its distinct lines' hashes, space-separated. Absent for other formats.
+   */
+  text?: { hash: string; lines: string }
   /** Markup problems in the file (Cooklang; src/formats/cooklang/issues.ts): how many, and the first one's message; absent or null when none. */
   markup?: { count: number; first: string } | null
 }
@@ -144,10 +150,15 @@ async function parseFile(path: string, relPath: string, size: number): Promise<L
     return []
   }
   let markup: LibraryItem['markup'] = null
+  let known: LibraryItem['text']
   let file: RecipeFile
   if (adapter.contentKind === 'text') {
     const text = await readFile(path, 'utf8')
     file = adapter.parse(text)
+    if (adapter.id === 'cooklang') {
+      const print = fingerprintText(text)
+      known = { hash: print.hash, lines: print.lines.join(' ') }
+    }
     const issues = adapter.issues?.(text) ?? []
     markup = issues.length ? { count: issues.length, first: issues[0].message } : null
   } else {
@@ -163,7 +174,8 @@ async function parseFile(path: string, relPath: string, size: number): Promise<L
     index,
     archive,
     recipe: indexed(recipe, adapter.contentKind === 'text'),
-    markup
+    markup,
+    ...(known ? { text: known } : {})
   }))
 }
 

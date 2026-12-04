@@ -38,6 +38,7 @@ import { convertFormView } from './convert'
 import { printControl } from './print'
 import { stepNodes } from './step-text'
 import { markupField } from './markup-field'
+import { onLinksChanged, referenceNode, updateLinks } from './recipe-links'
 import { ISSUE_TITLES, type IssueKind, type MarkupIssue } from '../src/formats/cooklang/issues'
 import { Chime, frameChannels, listenForPresses, sendAlert } from './alerts'
 import { TimerBoard } from './timers'
@@ -527,7 +528,7 @@ function ingredientLine(item: Ingredient, view: View): HTMLElement {
   if (amount.text) {
     t.append(h('span', { class: 'rc-qty', title: amount.exact ? `Exactly ${amount.exact}` : undefined }, amount.text), ' ')
   }
-  t.append(shown.name)
+  t.append(referenceNode(shown.name, item.reference))
   if (shown.note) {
     t.append(h('span', { class: 'rc-ing-note' }, `, ${shown.note}`))
   }
@@ -1706,6 +1707,13 @@ async function runText(root: HTMLElement, adapter: TextFormatAdapter, view: View
   // The entry follows the text first, so the save after the redraw carries it.
   controller.onUpdate(() => tabMemory?.setDocument(fingerprintText(controller.source)))
   controller.onUpdate(redraw)
+  if (adapter.id === 'cooklang') {
+    // Recipe references become links once the worker says where they lead.
+    onLinksChanged(redraw)
+    const links = () => updateLinks(controller.source, controller.state.file?.recipes[0])
+    controller.onUpdate(links)
+    links()
+  }
   installKeys(model)
   redraw()
   // Opened from the Recipes panel's markup problems: the card starts in Edit, where they show.
