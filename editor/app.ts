@@ -51,6 +51,8 @@ import { askPick, onPick, pickedIndex } from './library-link'
 import { commitBeforeSave, startBytes, startText } from './sync'
 import { isNewRecipe, NEW_RECIPE } from '../src/template'
 import { caretAfterChange } from '../src/caret'
+import { changedField } from '../src/history'
+import { drawnValues, fieldUndo, forgetField, installFieldUndo, isCardField, textBeforeFix } from './field-undo'
 
 type View = {
   /** `read` is the card; `cook` the step-by-step view; `edit` the card as fields. */
@@ -98,8 +100,9 @@ type Model = {
   /** The file's markup problems (Cooklang; src/formats/cooklang/issues.ts), offsets into its text. */
   issues: readonly MarkupIssue[]
   apply: (edit: RecipeEdit) => void
-  undo: () => void
-  redo: () => void
+  /** Takes back the document's last step; the field it was committed from, or null when nothing was undone. */
+  undo: () => { origin: string | null } | null
+  redo: () => { origin: string | null } | null
 }
 
 type FieldOptions = {
@@ -116,8 +119,8 @@ type FieldOptions = {
   describedBy?: string
 }
 
-/** What each field was drawn with, to tell text typed and not yet sent (a draft) from the document's. */
-const drawnValues = new WeakMap<Element, string>()
+/** The field committing now, for the step's origin (src/history.ts): undo puts the caret back there. */
+let committing: string | null = null
 
 /** An input that commits on change (blur or Enter; Cmd/Ctrl+Enter in a text area) and reverts on Escape. */
 function field(o: FieldOptions): HTMLInputElement | HTMLTextAreaElement {
@@ -141,26 +144,44 @@ function field(o: FieldOptions): HTMLInputElement | HTMLTextAreaElement {
   }
   el.disabled = o.disabled ?? false
   // A committed value is sent, no longer a draft: the redraw shows what the file now says, which
-  // may differ (a recipe reference renamed to `Béarnaise` reads `./sauces/Béarnaise`).
+  // may differ (a recipe reference renamed to `Béarnaise` reads `./sauces/Béarnaise`). The field's
+  // typing becomes one document step (src/history.ts), and a fix after typing a second one.
+  let busy = false
   const commit = () => {
-    drawnValues.set(el, el.value)
-    o.onCommit(el.value)
-  }
-  el.addEventListener('change', () => {
-    if (el.value !== o.value) {
-      commit()
+    // Chromium fires change on a focused field the redraw removes: once inside the first of two
+    // commits, it would commit the second in the middle of the first one's redraw.
+    if (busy) {
+      return
     }
-  })
+    const typed = textBeforeFix(el)
+    forgetField(el)
+    if (el.value === o.value) {
+      return
+    }
+    drawnValues.set(el, el.value)
+    committing = o.key
+    busy = true
+    try {
+      // Not when the typing adds a paragraph break: that splits the step, and the fix would land on the wrong one.
+      if (typed !== null && typed !== o.value && !/\n[^\S\n]*\n/.test(typed)) {
+        o.onCommit(typed)
+      }
+      o.onCommit(el.value)
+    } finally {
+      committing = null
+      busy = false
+    }
+  }
+  el.addEventListener('change', commit)
   el.addEventListener('keydown', (event) => {
     const e = event as KeyboardEvent
     if (e.key === 'Escape') {
+      forgetField(el)
       el.value = o.value
       el.blur()
     } else if (o.multiline && e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault()
-      if (el.value !== o.value) {
-        commit()
-      }
+      commit()
     }
   })
   return el
@@ -1614,9 +1635,66 @@ function isTextTarget(target: EventTarget | null): boolean {
   return !!el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)
 }
 
-/** A card field showing exactly the text it was drawn with. */
-function isUntouchedField(target: EventTarget | null): boolean {
-  return (target instanceof HTMLInputElement || target instanceof HTMLTextAreaElement) && target.classList.contains('rc-field') && drawnValues.get(target) === target.value
+/** Each card field the page shows, by key, with the text it was drawn with, in the order drawn. */
+function drawnFields(): [string, string][] {
+  return Array.from(document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('.rc-field[data-key]')).map((el) => [el.dataset.key ?? '', drawnValues.get(el) ?? el.value])
+}
+
+/**
+ * Undo or redo in the document's history, then the caret where the change was: in the field the
+ * step was committed from, else the focused one, else the first that changed (src/history.ts
+ * changedField). Nothing moves when no field changed (a rating, or a view without fields).
+ */
+function documentUndo(model: Model, redo: boolean): void {
+  const before = drawnFields()
+  const step = redo ? model.redo() : model.undo()
+  if (!step) {
+    return
+  }
+  const active = document.activeElement
+  const target = changedField(before, drawnFields(), [step.origin, isCardField(active) ? active.dataset.key ?? null : null])
+  const el = target ? document.querySelector<HTMLInputElement | HTMLTextAreaElement>(`.rc-field[data-key="${CSS.escape(target.key)}"]`) : null
+  if (!target || !el || el.disabled) {
+    return
+  }
+  if (el !== active) {
+    el.focus({ preventScroll: true })
+    el.scrollIntoView({ block: 'nearest' })
+  }
+  el.setSelectionRange(target.at, target.at)
+  remember()
+}
+
+/**
+ * Cmd+Z, Cmd+Shift+Z and Cmd+Y (Ctrl on other platforms), and Undo and Redo from a menu: one
+ * history for the card. In a card field the field's own typing goes first (editor/field-undo.ts),
+ * then the document's steps; outside the fields (a button, a tick box, a dropdown), the document's
+ * steps. Other text boxes (search, servings) keep the browser's own undo.
+ */
+function undoKey(target: EventTarget | null, redo: boolean, model: Model): boolean {
+  if (isCardField(target)) {
+    if (!fieldUndo(target, redo)) {
+      documentUndo(model, redo)
+    }
+    return true
+  }
+  if (takesTyping(target)) {
+    return false
+  }
+  documentUndo(model, redo)
+  return true
+}
+
+/** A control with text of its own to undo: not a checkbox, a button or a dropdown, where Cmd+Z is the card's. */
+function takesTyping(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null
+  if (!el) {
+    return false
+  }
+  if (el instanceof HTMLInputElement) {
+    return !['checkbox', 'radio', 'button', 'submit', 'reset', 'range', 'color', 'file'].includes(el.type)
+  }
+  return el.tagName === 'TEXTAREA' || el.isContentEditable
 }
 
 function installKeys(model: () => Model) {
@@ -1626,18 +1704,18 @@ function installKeys(model: () => Model) {
       cookNav(e.key === 'ArrowRight' ? 1 : -1)
       return
     }
-    // In a field holding only what the card drew (just fixed, committed or redrawn) the field has
-    // nothing of its own to undo, so Cmd+Z undoes the document's last edit; with a draft it's the field's.
-    if (!(e.metaKey || e.ctrlKey) || (isTextTarget(e.target) && !isUntouchedField(e.target))) {
+    if (!(e.metaKey || e.ctrlKey) || e.altKey) {
       return
     }
     const key = e.key.toLowerCase()
-    if (key === 'z' && !e.shiftKey) {
+    if ((key === 'z' || key === 'y') && undoKey(e.target, key === 'y' || e.shiftKey, model())) {
       e.preventDefault()
-      model().undo()
-    } else if ((key === 'z' && e.shiftKey) || key === 'y') {
+    }
+  })
+  document.addEventListener('beforeinput', (e) => {
+    if ((e.inputType === 'historyUndo' || e.inputType === 'historyRedo') && isCardField(e.target)) {
       e.preventDefault()
-      model().redo()
+      undoKey(e.target, e.inputType === 'historyRedo', model())
     }
   })
 }
@@ -1702,25 +1780,44 @@ async function runText(root: HTMLElement, adapter: TextFormatAdapter, view: View
     issues: controller.state.file ? issuesOf(controller.source) : [],
     apply: (edit) => {
       try {
-        controller.apply(edit)
+        controller.apply(edit, committing)
         send()
       } catch (error) {
         console.error(error)
       }
     },
     undo: () => {
-      controller.undo()
+      const step = controller.undo()
       send()
+      return step
     },
     redo: () => {
-      controller.redo()
+      const step = controller.redo()
       send()
+      return step
     }
   })
   const redraw = () => draw(root, model(), view, redraw)
   redrawAll = redraw
+  // This tab's undo history, from its memory when that ends at this very text (src/tab-memory.ts).
+  if (tabMemory?.history) {
+    controller.restoreHistory(tabMemory.history)
+  }
+  let docHash = fingerprintText(controller.source).hash
+  const keepHistory = () => tabMemory?.setHistory(controller.storedHistory(docHash))
+  keepHistory()
+  // Typing in a field is a new edit: what was undone can't be redone.
+  installFieldUndo(() => {
+    controller.dropRedo()
+    keepHistory()
+  })
   // The entry follows the text first, so the save after the redraw carries it.
-  controller.onUpdate(() => tabMemory?.setDocument(fingerprintText(controller.source)))
+  controller.onUpdate(() => {
+    const doc = fingerprintText(controller.source)
+    docHash = doc.hash
+    keepHistory()
+    tabMemory?.setDocument(doc)
+  })
   controller.onUpdate(redraw)
   if (adapter.id === 'cooklang') {
     // Recipe references become links once the worker says where they lead.
@@ -1762,8 +1859,8 @@ async function runBytes(root: HTMLElement, adapter: BytesFormatAdapter, view: Vi
     features: null,
     issues: [],
     apply: () => undefined,
-    undo: () => undefined,
-    redo: () => undefined
+    undo: () => null,
+    redo: () => null
   })
   const redraw = () => draw(root, model(), view, redraw)
   redrawAll = redraw

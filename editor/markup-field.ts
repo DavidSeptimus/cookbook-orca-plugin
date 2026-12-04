@@ -5,9 +5,10 @@
  * The colours are a mirror: a div behind the same box, holding the same text with the same font,
  * padding and wrapping, cut into coloured spans (src/formats/cooklang/highlight.ts). It sits over
  * the textarea, ignores the pointer and is hidden from screen readers; the textarea's own text is
- * transparent, but its caret, selection, spellcheck marks, IME, undo and focus are all still the
- * browser's own. Nothing about the field changes for the rest of the card: it is the same textarea,
- * so Cmd+S's commit (app.ts commitActiveField), Escape and Cmd+Enter work as before.
+ * transparent, but its caret, selection, spellcheck marks, IME and focus are all still the
+ * browser's own; undo is the card's (editor/field-undo.ts). Nothing about the field changes for the
+ * rest of the card: it is the same textarea, so Cmd+S's commit (app.ts commitActiveField), Escape
+ * and Cmd+Enter work as before.
  *
  * Completions (src/completion.ts) open as you type after `@`, `#` or `%`: this recipe's names
  * first, then the workspace's, which the Recipes panel's worker lists (`library.names`). After
@@ -18,7 +19,7 @@
  * pointer over one shows its message as the field's title. With the caret in one, a line under the
  * field says what it is, with Fix when it has a fix and Fix all when the file has more of its kind.
  * A fix commits the field at once, as leaving it would, so the document and the card follow; Cmd+Z
- * undoes it as one edit.
+ * undoes it as one step, and typing before it as another.
  */
 
 import { completionContext, completionKey, initialActive, insertion, nameKey, rankNames, rankReferences, rankUnits, recipeNames, type CompletionContext, type Suggestion } from '../src/completion'
@@ -26,6 +27,7 @@ import { highlightPieces } from '../src/formats/cooklang/highlight'
 import { stepIssues, type IssueKind, type MarkupIssue } from '../src/formats/cooklang/issues'
 import type { LibraryNames } from '../library/protocol'
 import { h } from './dom'
+import { asOneStep } from './field-undo'
 import { selfPath } from './recipe-links'
 
 type WorkspaceNames = Pick<LibraryNames, 'ingredients' | 'cookware' | 'recipes'>
@@ -209,7 +211,7 @@ export function markupField(el: HTMLTextAreaElement, options: MarkupFieldOptions
 
   /**
    * Applies one fix and commits the field, as leaving it would: the document, the ingredient list,
-   * the marks and the counts all follow at once, and Cmd+Z undoes it as one edit. The caret ends
+   * the marks and the counts all follow at once, and Cmd+Z undoes it as one step. The caret ends
    * after the fixed text.
    */
   function applyFix(problem: MarkupIssue): void {
@@ -219,11 +221,14 @@ export function markupField(el: HTMLTextAreaElement, options: MarkupFieldOptions
     }
     el.focus()
     el.setSelectionRange(fix.start, fix.end)
-    const done = fix.text ? document.execCommand('insertText', false, fix.text) : fix.end > fix.start ? document.execCommand('delete') : true
-    if (!done) {
-      el.setRangeText(fix.text, fix.start, fix.end, 'end')
-      render()
-    }
+    // A step of its own, so the commit below makes typing before it and the fix two document steps.
+    asOneStep(el, 'fix', () => {
+      const done = fix.text ? document.execCommand('insertText', false, fix.text) : fix.end > fix.start ? document.execCommand('delete') : true
+      if (!done) {
+        el.setRangeText(fix.text, fix.start, fix.end, 'end')
+        render()
+      }
+    })
     el.setSelectionRange(fix.start + fix.text.length, fix.start + fix.text.length)
     showProblem()
     el.dispatchEvent(new Event('change'))
@@ -436,11 +441,13 @@ export function markupField(el: HTMLTextAreaElement, options: MarkupFieldOptions
     // The list stays closed for this mention: what was chosen is done.
     dismissed = c.start
     el.setSelectionRange(ins.start, ins.end)
-    // Through the editing commands, so Cmd+Z undoes it like typing.
-    if (!document.execCommand('insertText', false, ins.text)) {
-      el.setRangeText(ins.text, ins.start, ins.end, 'end')
-      render()
-    }
+    // One step of the field's undo (editor/field-undo.ts).
+    asOneStep(el, 'other', () => {
+      if (!document.execCommand('insertText', false, ins.text)) {
+        el.setRangeText(ins.text, ins.start, ins.end, 'end')
+        render()
+      }
+    })
     el.setSelectionRange(ins.caret, ins.caret)
   }
 

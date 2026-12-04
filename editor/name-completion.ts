@@ -9,6 +9,7 @@
 
 import { completionKey, initialActive, rankReferences, type Suggestion } from '../src/completion'
 import { h } from './dom'
+import { asOneStep } from './field-undo'
 import { workspace } from './markup-field'
 import { selfPath } from './recipe-links'
 
@@ -69,10 +70,12 @@ export function withRecipePaths(el: HTMLInputElement): HTMLInputElement {
     close()
     el.focus()
     el.select()
-    // Through the editing commands, so Cmd+Z undoes it like typing.
-    if (!document.execCommand('insertText', false, item.name)) {
-      el.value = item.name
-    }
+    // One step of the field's undo (editor/field-undo.ts), as typing it would be.
+    asOneStep(el, 'other', () => {
+      if (!document.execCommand('insertText', false, item.name)) {
+        el.value = item.name
+      }
+    })
     el.setSelectionRange(el.value.length, el.value.length)
   }
 
