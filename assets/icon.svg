@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <!-- Cookbook for Orca: a recipe card with a spoon, on a tomato tile. -->
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="#D9532B"/>
+  <g transform="rotate(-6 128 132)">
+    <rect x="58" y="52" width="140" height="164" rx="18" fill="#FFF8EE"/>
+    <rect x="78" y="76" width="70" height="14" rx="7" fill="#D9532B"/>
+    <circle cx="84" cy="118" r="7" fill="#F2A541"/>
+    <rect x="100" y="112" width="76" height="12" rx="6" fill="#4A3B33"/>
+    <circle cx="84" cy="148" r="7" fill="#F2A541"/>
+    <rect x="100" y="142" width="64" height="12" rx="6" fill="#4A3B33"/>
+    <circle cx="84" cy="178" r="7" fill="#F2A541"/>
+    <rect x="100" y="172" width="54" height="12" rx="6" fill="#4A3B33"/>
+  </g>
+  <g transform="rotate(32 178 160)">
+    <ellipse cx="178" cy="104" rx="19" ry="26" fill="#4A3B33" stroke="#D9532B" stroke-width="6"/>
+    <rect x="171" y="124" width="14" height="92" rx="7" fill="#4A3B33" stroke="#D9532B" stroke-width="6"/>
+    <ellipse cx="178" cy="104" rx="19" ry="26" fill="#4A3B33"/>
+  </g>
+</svg>

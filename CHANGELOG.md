@@ -1,0 +1,28 @@
+# Changelog
+
+## 1.0.0 (2026-12-03)
+
+- First release. Opens Cooklang (`.cook`), schema.org Recipe JSON (`.recipe.json`) and Paprika
+  exports (`.paprikarecipe`, `.paprikarecipes`) as a recipe card in Orca's editor.
+- Scale from ¼× to 4× or by servings, with cooking sense: pinches stay pinches, eggs go in halves,
+  spoons and cups pick the handiest measure.
+- Units: as written, US or Metric, with baking staples in grams, and Measures for US, UK,
+  Australian and New Zealand cups and pints.
+- Tick-off boxes, timer buttons in the steps, a favorite heart and a five-star rating saved in the
+  file.
+- The card in Orca's style or as a cookbook page, in the theme's colours. Each tab remembers its
+  own view.
+- Cook mode: one step at a time, several timers at once, with an alarm and a desktop
+  notification when one runs out.
+- Edit mode for Cooklang and JSON, written back to the file with everything else kept as it was,
+  with coloured markup and completions in Cooklang steps. Unsaved edits merge with changes an
+  agent writes to the file. New recipe starts an empty Cooklang recipe.
+- Paprika recipes are read-only, and an archive can be searched and filtered by category. Save
+  as… and Convert make a Cooklang or JSON copy; Save all as… writes an archive as a zip.
+- Print, or save a printable page.
+- The Recipes panel lists and searches every recipe in the focused workspace, a plain folder or a
+  Git worktree, with a category filter, a Favorites switch and an order by rating.
+- Cooklang highlighting in the Source view.
+- The recipe card chat skill shows a recipe as the same card in Orca's chat.
+- Settings for Default units, Default style, Measures when a recipe doesn't say, and Cook mode
+  text size, beside the timer settings. A tab you've opened comes back as you left it.

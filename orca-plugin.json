@@ -1,0 +1,244 @@
+{
+  "manifestVersion": 2,
+  "id": "cookbook",
+  "name": "Cookbook for Orca",
+  "version": "1.0.0",
+  "description": "Opens Cooklang, schema.org Recipe JSON and Paprika recipes as a recipe card you can scale, convert to metric or US units, cook from step by step with timers, print and edit, with a Recipes panel that lists and searches every recipe in the workspace.",
+  "author": {
+    "name": "David Septimus"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/DavidSeptimus/cookbook-orca-plugin",
+  "homepage": "https://github.com/DavidSeptimus/cookbook-orca-plugin",
+  "icon": "assets/icon.png",
+  "cover": {
+    "path": "screenshots/cover.webp",
+    "alt": "A shakshuka recipe as a card with timer buttons in Orca's light theme, beside the same recipe as a cookbook page in the dark theme"
+  },
+  "screenshots": [
+    {
+      "path": "screenshots/card.png",
+      "alt": "The Recipes panel listing recipes with ratings, beside a Cooklang recipe card with Scale and Units menus, tick-off boxes and timers, light theme",
+      "caption": "The recipe card and the Recipes panel"
+    },
+    {
+      "path": "screenshots/cookbook.png",
+      "alt": "A recipe set as a cookbook page in the dark theme: serif type, small-caps headings, a drop cap and hanging step numbers",
+      "caption": "The Cookbook page"
+    },
+    {
+      "path": "screenshots/cook.png",
+      "alt": "Cook mode showing step 3 of 5 in large type, the ingredients it uses beside it, and a running 10-minute timer at the top, light theme",
+      "caption": "Cook mode, one step at a time with timers"
+    },
+    {
+      "path": "screenshots/edit.png",
+      "alt": "Edit mode in the dark theme: recipe fields, ingredient rows, and Cooklang step fields with coloured markup and an ingredient completion list",
+      "caption": "Edit mode, with completions in Cooklang steps"
+    },
+    {
+      "path": "screenshots/paprika.png",
+      "alt": "A Paprika archive searched for chickpeas: five matching recipes listed beside the open recipe with its photo, light theme",
+      "caption": "Searching a Paprika export"
+    },
+    {
+      "path": "screenshots/metric.png",
+      "alt": "A muffin recipe at 2x in metric units in the dark theme: flour, sugar and butter shown in grams with the cups beside them, and a note explaining the conversion",
+      "caption": "Scaled 2x and converted to metric"
+    }
+  ],
+  "engines": {
+    "orca": ">=1.4.252"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "library/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "recipes",
+        "title": "Recipes",
+        "icon": "book",
+        "entry": "library/panel.tsx",
+        "ui": "components"
+      }
+    ],
+    "customEditors": [
+      {
+        "id": "cooklang",
+        "title": "Recipe",
+        "extensions": [
+          ".cook"
+        ],
+        "entry": "editor/cooklang.ts",
+        "frame": "isolated",
+        "icon": "assets/icon.png"
+      },
+      {
+        "id": "schema-org",
+        "title": "Recipe",
+        "extensions": [
+          ".recipe.json"
+        ],
+        "entry": "editor/schema-org.ts",
+        "frame": "isolated",
+        "icon": "assets/icon.png"
+      },
+      {
+        "id": "paprika",
+        "title": "Recipe",
+        "extensions": [
+          ".paprikarecipe",
+          ".paprikarecipes"
+        ],
+        "entry": "editor/paprika.ts",
+        "contentKind": "bytes",
+        "frame": "isolated",
+        "icon": "assets/icon.png"
+      }
+    ],
+    "syntaxes": [
+      {
+        "id": "cooklang",
+        "title": "Cooklang",
+        "scopeName": "source.cooklang",
+        "path": "syntaxes/cooklang.tmLanguage.json",
+        "configuration": "syntaxes/cooklang.language-configuration.json",
+        "extensions": [
+          ".cook",
+          ".menu"
+        ]
+      }
+    ],
+    "newFiles": [
+      {
+        "id": "cooklang-recipe",
+        "title": "New recipe",
+        "extension": ".cook",
+        "template": "templates/new-recipe.cook",
+        "icon": "assets/icon.png"
+      }
+    ],
+    "settings": [
+      {
+        "key": "defaultUnits",
+        "title": "Default units",
+        "description": "The Units a recipe you haven't opened starts in. Last used is your last choice in any tab. A tab you've opened comes back as you left it; changing this to As written, US or Metric also moves the tabs where you never picked Units.",
+        "type": "string",
+        "default": "last",
+        "enum": [
+          "last",
+          "orig",
+          "us",
+          "metric"
+        ],
+        "enumLabels": [
+          "Last used",
+          "As written",
+          "US",
+          "Metric"
+        ]
+      },
+      {
+        "key": "defaultStyle",
+        "title": "Default style",
+        "description": "Card or Cookbook for a recipe you haven't opened. Last used is your last choice in any tab. A tab you've opened comes back as you left it; changing this to Card or Cookbook also switches the tabs where you never picked one.",
+        "type": "string",
+        "default": "last",
+        "enum": [
+          "last",
+          "card",
+          "book"
+        ],
+        "enumLabels": [
+          "Last used",
+          "Card",
+          "Cookbook"
+        ]
+      },
+      {
+        "key": "assumedMeasures",
+        "title": "Measures when a recipe doesn't say",
+        "description": "Whose cups, tablespoons and pints to read in a recipe with no locale and no known source site. The Measures menu in a tab still changes it for that recipe.",
+        "type": "string",
+        "default": "us",
+        "enum": [
+          "us",
+          "uk",
+          "au",
+          "nz"
+        ],
+        "enumLabels": [
+          "US",
+          "UK",
+          "Australian",
+          "New Zealand"
+        ]
+      },
+      {
+        "key": "cookTextSize",
+        "title": "Cook mode text size",
+        "description": "How large Cook mode shows the step and its ingredients, for reading from across the kitchen.",
+        "type": "string",
+        "default": "normal",
+        "enum": [
+          "normal",
+          "large",
+          "xlarge"
+        ],
+        "enumLabels": [
+          "Normal",
+          "Large",
+          "Extra large"
+        ]
+      },
+      {
+        "key": "timerSound",
+        "title": "Timer sound",
+        "description": "Ring an alarm in the recipe tab when a kitchen timer runs out. A click or key press in the tab stops it.",
+        "type": "boolean",
+        "default": true
+      },
+      {
+        "key": "timerRingSeconds",
+        "title": "Timer ring length",
+        "description": "How long the alarm rings if nobody stops it.",
+        "type": "integer",
+        "default": 30,
+        "enum": [
+          5,
+          15,
+          30,
+          60
+        ],
+        "enumLabels": [
+          "5 seconds",
+          "15 seconds",
+          "30 seconds",
+          "1 minute"
+        ]
+      },
+      {
+        "key": "timerNotification",
+        "title": "Timer notification",
+        "description": "Show a desktop notification when a kitchen timer runs out, also while Orca is in the background.",
+        "type": "boolean",
+        "default": true
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "workspace:write"
+    },
+    {
+      "kind": "notifications:show"
+    },
+    {
+      "kind": "settings:own"
+    }
+  ]
+}

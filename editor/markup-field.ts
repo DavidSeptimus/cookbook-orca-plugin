@@ -1,0 +1,350 @@
+/**
+ * The Edit view's Cooklang step fields: a plain textarea with the markup coloured as you type, and
+ * completions for ingredients, cookware and units.
+ *
+ * The colours are a mirror: a div behind the same box, holding the same text with the same font,
+ * padding and wrapping, cut into coloured spans (src/formats/cooklang/highlight.ts). It sits over
+ * the textarea, ignores the pointer and is hidden from screen readers; the textarea's own text is
+ * transparent, but its caret, selection, spellcheck marks, IME, undo and focus are all still the
+ * browser's own. Nothing about the field changes for the rest of the card: it is the same textarea,
+ * so Cmd+S's commit (app.ts commitActiveField), Escape and Cmd+Enter work as before.
+ *
+ * Completions (src/completion.ts) open as you type after `@`, `#` or `%`: this recipe's names
+ * first, then the workspace's, which the Recipes panel's worker lists (`library.names`).
+ */
+
+import { completionContext, completionKey, initialActive, insertion, nameKey, rankNames, rankUnits, recipeNames, type CompletionContext, type Suggestion } from '../src/completion'
+import { highlightPieces } from '../src/formats/cooklang/highlight'
+import type { LibraryNames } from '../library/protocol'
+import { h } from './dom'
+
+type WorkspaceNames = Pick<LibraryNames, 'ingredients' | 'cookware'>
+
+const NONE: WorkspaceNames = { ingredients: [], cookware: [] }
+let workspaceNames: Promise<WorkspaceNames> | null = null
+let listening = false
+
+/** The workspace's names, asked of the worker once and again after the library changes; empty when it can't answer. */
+function workspace(): Promise<WorkspaceNames> {
+  const plugin = globalThis.orca?.plugin
+  if (!plugin) {
+    return Promise.resolve(NONE)
+  }
+  if (!listening) {
+    listening = true
+    try {
+      plugin.on('library.changed', () => {
+        workspaceNames = null
+      })
+    } catch {
+      // Older frames without posts: the names stay as first read.
+    }
+  }
+  workspaceNames ??= plugin
+    .request('library.names', {}, { timeoutMs: 5000 })
+    .then((answer) => ({ ingredients: answer.ingredients, cookware: answer.cookware }))
+    .catch(() => NONE)
+  return workspaceNames
+}
+
+let fieldCount = 0
+let status: HTMLElement | null = null
+
+/** One polite live region for the whole card, announcing how many suggestions there are. */
+function announce(text: string): void {
+  if (!status || !status.isConnected) {
+    status = h('div', { class: 'rc-sr', role: 'status', 'aria-live': 'polite' })
+    document.body.append(status)
+  }
+  if (status.textContent !== text) {
+    status.textContent = text
+  }
+}
+
+/** What the mirror copies from the textarea, so both lay out the text alike. */
+const METRICS = [
+  'box-sizing', 'font-family', 'font-size', 'font-weight', 'font-style', 'font-stretch', 'font-kerning', 'font-feature-settings',
+  'font-variant-ligatures', 'line-height', 'letter-spacing', 'word-spacing', 'tab-size', 'text-indent', 'text-transform',
+  'text-align', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left',
+  'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width'
+]
+
+const LABELS = { ingredient: ['ingredient', 'ingredients'], cookware: ['piece of cookware', 'pieces of cookware'], unit: ['unit', 'units'] }
+
+export type MarkupFieldOptions = {
+  /** The recipe's other steps as written, for this recipe's own names; the field's own text is read live. */
+  others: () => readonly string[]
+}
+
+/**
+ * Wraps `el` (already set up by app.ts's `field`) in a box with the coloured mirror and the
+ * completion list, and returns the box to place where the textarea would go.
+ */
+export function markupField(el: HTMLTextAreaElement, options: MarkupFieldOptions): HTMLElement {
+  const id = `rc-complete-${++fieldCount}`
+  const mirror = h('div', { class: 'rc-hl-mirror', 'aria-hidden': 'true' })
+  const list = h('div', { class: 'rc-complete', role: 'listbox', id, hidden: true })
+  const box = h('div', { class: 'rc-hl' }, el, mirror, list)
+  el.classList.add('rc-hl-input')
+  el.setAttribute('aria-autocomplete', 'list')
+
+  // ------------------------------------------------------------ the mirror
+
+  const render = () => {
+    const text = el.value
+    const nodes: Node[] = highlightPieces(text).map((p) => (p.kind ? h('span', { class: `rc-hl-${p.kind}` }, p.text) : document.createTextNode(p.text)))
+    // A last empty line has height in a textarea but none in a div.
+    if (text === '' || text.endsWith('\n')) {
+      nodes.push(document.createTextNode('\u200b'))
+    }
+    mirror.replaceChildren(...nodes)
+    follow()
+  }
+  /** The textarea's text metrics, copied so the mirror wraps where it does; again whenever its size changes. */
+  const fit = () => {
+    const style = getComputedStyle(el)
+    for (const prop of METRICS) {
+      mirror.style.setProperty(prop, style.getPropertyValue(prop))
+    }
+    // A scrollbar (after the field is dragged smaller) narrows the textarea's text; the mirror has none.
+    const bar = el.offsetWidth - el.clientWidth - parseFloat(style.borderLeftWidth || '0') - parseFloat(style.borderRightWidth || '0')
+    if (bar > 0) {
+      mirror.style.paddingRight = `calc(${style.paddingRight} + ${bar}px)`
+    }
+    follow()
+  }
+  /** Keeps the mirror on the textarea's scroll. */
+  const follow = () => {
+    mirror.scrollTop = el.scrollTop
+    mirror.scrollLeft = el.scrollLeft
+  }
+  // Setting the value from code (Escape's revert, a redraw keeping half-typed text) fires no input event.
+  const native = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')
+  if (native?.get && native.set) {
+    const { get, set } = native
+    Object.defineProperty(el, 'value', {
+      configurable: true,
+      get() {
+        return get.call(el)
+      },
+      set(v: string) {
+        set.call(el, v)
+        render()
+        close()
+      }
+    })
+  }
+  el.addEventListener('scroll', follow)
+  new ResizeObserver(fit).observe(el)
+  el.addEventListener('focus', fit)
+  render()
+
+  // ------------------------------------------------------------ completions
+
+  let ctx: CompletionContext | null = null
+  let items: Suggestion[] = []
+  let active = -1
+  /** Where the list was closed with Escape: it stays closed while the caret is in the same mention. */
+  let dismissed: number | null = null
+  let composing = false
+  let generation = 0
+
+  function close(): void {
+    generation++
+    ctx = null
+    items = []
+    active = -1
+    if (!list.hidden) {
+      list.hidden = true
+      list.replaceChildren()
+      el.removeAttribute('aria-controls')
+      el.removeAttribute('aria-activedescendant')
+      window.removeEventListener('scroll', place, true)
+      window.removeEventListener('resize', place)
+    }
+  }
+
+  /** A point in the mirror's text, where the same offset in the textarea is drawn. */
+  function pointAt(offset: number): DOMRect | null {
+    let left = offset
+    const walker = document.createTreeWalker(mirror, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const length = (node.textContent ?? '').length
+      if (left <= length) {
+        const range = document.createRange()
+        range.setStart(node, left)
+        range.setEnd(node, left)
+        const rects = range.getClientRects()
+        return rects[rects.length - 1] ?? range.getBoundingClientRect()
+      }
+      left -= length
+    }
+    return null
+  }
+
+  /** Under the name being typed, or above it when there's no room below. Fixed, so the card's rounded corners don't clip it. */
+  function place(): void {
+    if (!el.isConnected) {
+      // Redrawn away while open (an outside change): drop the window listeners too.
+      close()
+      return
+    }
+    if (!ctx || list.hidden) {
+      return
+    }
+    const at = pointAt(ctx.start) ?? el.getBoundingClientRect()
+    const width = list.offsetWidth
+    const height = list.offsetHeight
+    const left = Math.max(4, Math.min(at.left - 9, window.innerWidth - width - 4))
+    const below = at.bottom + 4
+    const top = below + height > window.innerHeight - 4 && at.top - height - 4 >= 4 ? at.top - height - 4 : below
+    list.style.left = `${left}px`
+    list.style.top = `${top}px`
+  }
+
+  function show(): void {
+    if (!ctx) {
+      return
+    }
+    const kind = ctx.kind
+    list.setAttribute('aria-label', kind === 'ingredient' ? 'Ingredients' : kind === 'cookware' ? 'Cookware' : 'Units')
+    list.replaceChildren(
+      ...items.map((item, i) => {
+        const detail = item.source === 'recipe' ? 'this recipe' : item.source === 'workspace' ? `${item.count} ${item.count === 1 ? 'recipe' : 'recipes'}` : ''
+        const option = h('div', { class: 'rc-complete-item', role: 'option', id: `${id}-${i}`, 'aria-selected': String(i === active) },
+          h('span', { class: 'rc-complete-name' }, item.name),
+          detail ? h('span', { class: 'rc-complete-detail' }, detail) : null)
+        // Keep focus (and the caret) in the field.
+        option.addEventListener('mousedown', (e) => e.preventDefault())
+        option.addEventListener('click', () => accept(i))
+        return option
+      })
+    )
+    const wasHidden = list.hidden
+    list.hidden = false
+    el.setAttribute('aria-controls', id)
+    highlight()
+    if (wasHidden) {
+      window.addEventListener('scroll', place, true)
+      window.addEventListener('resize', place)
+    }
+    place()
+    const [one, many] = LABELS[kind]
+    announce(`${items.length} ${items.length === 1 ? one : many}`)
+  }
+
+  function highlight(): void {
+    list.querySelectorAll('[role="option"]').forEach((option, i) => option.setAttribute('aria-selected', String(i === active)))
+    if (active >= 0) {
+      el.setAttribute('aria-activedescendant', `${id}-${active}`)
+      list.children[active]?.scrollIntoView({ block: 'nearest' })
+    } else {
+      el.removeAttribute('aria-activedescendant')
+    }
+  }
+
+  function suggestions(c: CompletionContext, ws: WorkspaceNames): Suggestion[] {
+    // This field as typed, without the mention being typed, which isn't a name the recipe uses yet.
+    const own = recipeNames([...options.others(), el.value.slice(0, c.start) + el.value.slice(c.end)])
+    if (c.kind === 'unit') {
+      if (c.of === 'timer') {
+        return rankUnits(c, { recipe: own.timerUnits, workspace: [] })
+      }
+      const k = nameKey(c.name ?? '')
+      return rankUnits(c, { recipe: own.ingredientUnits.get(k) ?? [], workspace: ws.ingredients.find((i) => nameKey(i.name) === k)?.units ?? [] })
+    }
+    return c.kind === 'ingredient' ? rankNames(c.query, own.ingredients, ws.ingredients) : rankNames(c.query, own.cookware, ws.cookware)
+  }
+
+  /** Reads where the caret is and opens, updates or closes the list. Typing (`typed`) opens it; moving the caret only updates it. */
+  async function update(typed: boolean): Promise<void> {
+    const caret = el.selectionStart === el.selectionEnd ? el.selectionStart : -1
+    const next = composing || caret < 0 || document.activeElement !== el ? null : completionContext(el.value, caret)
+    if (!next || next.start !== dismissed) {
+      dismissed = null
+    }
+    if (!next || next.start === dismissed || (!typed && list.hidden)) {
+      close()
+      return
+    }
+    const mine = ++generation
+    const ws = next.kind === 'unit' && next.of === 'timer' ? NONE : await workspace()
+    if (mine !== generation) {
+      return
+    }
+    ctx = next
+    items = suggestions(next, ws)
+    if (!items.length) {
+      close()
+      return
+    }
+    // Typing changes the best match, so the highlight goes back to it; moving the caret keeps it.
+    active = typed ? initialActive(next) : Math.min(active, items.length - 1)
+    show()
+  }
+
+  function accept(i: number): void {
+    const item = items[i]
+    const c = ctx
+    if (!item || !c) {
+      return
+    }
+    const ins = insertion(c, item.name)
+    close()
+    // The list stays closed for this mention: what was chosen is done.
+    dismissed = c.start
+    el.setSelectionRange(ins.start, ins.end)
+    // Through the editing commands, so Cmd+Z undoes it like typing.
+    if (!document.execCommand('insertText', false, ins.text)) {
+      el.setRangeText(ins.text, ins.start, ins.end, 'end')
+      render()
+    }
+    el.setSelectionRange(ins.caret, ins.caret)
+  }
+
+  el.addEventListener('input', () => {
+    render()
+    void update(true)
+  })
+  el.addEventListener('compositionstart', () => {
+    composing = true
+  })
+  el.addEventListener('compositionend', () => {
+    composing = false
+    void update(true)
+  })
+  // The caret moving (arrows, a click) updates an open list, or closes it; it never opens one.
+  el.addEventListener('keyup', (e) => {
+    if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) {
+      void update(false)
+    }
+  })
+  el.addEventListener('mouseup', () => void update(false))
+  el.addEventListener('blur', close)
+  // Before the field's own keys (Escape reverts it, Cmd+Enter commits it): capture on the box.
+  box.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.target !== el || list.hidden) {
+        return
+      }
+      const action = completionKey(e.key, { meta: e.metaKey, ctrl: e.ctrlKey, alt: e.altKey, shift: e.shiftKey, composing: e.isComposing || composing }, items.length, active)
+      if (!action) {
+        return
+      }
+      e.preventDefault()
+      e.stopPropagation()
+      if (action.kind === 'move') {
+        active = action.active
+        highlight()
+      } else if (action.kind === 'accept') {
+        accept(active)
+      } else {
+        dismissed = ctx?.start ?? null
+        close()
+      }
+    },
+    true
+  )
+  return box
+}
