@@ -240,7 +240,7 @@ test('grammar: Paprika recipes saved as Cooklang highlight as the card reads the
 // Colors in Orca's Source view. Orca gives each token one of 24 Monaco token types and colors the
 // type through one TextMate scope (test/orca-colors.ts), so the grammar picks scopes whose types
 // themes color, and keeps its own Cooklang scopes under them. The themes in test/themes/ are copies
-// of the token rules of Armada, Catppuccin and Nord for Orca (MIT, see THIRD-PARTY-NOTICES.md).
+// of the token rules of Armada, Catppuccin and Nord for Orca, each under the MIT License.
 
 /** Each part of samples/shakshuka.cook: its line, text to find there, and the type Orca should give it. */
 const SHAKSHUKA_PARTS: [string, number, string, TokenType | null][] = [
