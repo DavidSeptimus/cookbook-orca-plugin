@@ -54,11 +54,15 @@ export function rowOf(item: LibraryItem): LibraryRow {
 }
 
 /**
- * Narrows search hits (indexes into `recipes`, in the search's order) to favorites when asked, and
+ * Narrows search hits (indexes into `recipes`, in the search's order) to favorites, or to recipes
+ * with markup problems (`items[i].markup`), when asked, and
  * sorts them by rating, highest first and unrated last. Equal ratings keep the search's order.
  */
-export function arrange(hits: number[], recipes: readonly Recipe[], options: { favorites?: boolean; sort?: LibrarySort }): number[] {
-  const kept = options.favorites ? hits.filter((i) => recipes[i].favorite) : hits
+export function arrange(hits: number[], recipes: readonly Recipe[], options: { favorites?: boolean; sort?: LibrarySort; problems?: boolean }, items?: readonly LibraryItem[]): number[] {
+  let kept = options.favorites ? hits.filter((i) => recipes[i].favorite) : hits
+  if (options.problems && items) {
+    kept = kept.filter((i) => !!items[i].markup)
+  }
   return options.sort === 'rating' ? [...kept].sort((a, b) => recipes[b].rating - recipes[a].rating) : kept
 }
 
@@ -157,6 +161,8 @@ function emptyAnswer(state: LibraryAnswer['state'], workspace: LibraryWorkspace 
     category: null,
     problems: [],
     problemCount: 0,
+    markupProblems: [],
+    markupProblemCount: 0,
     truncated: false,
     keptThrough: null,
     updating: false
@@ -299,7 +305,7 @@ export default function activate(orca: OrcaWorkerApi): void {
 
   function answer(index: RecipeIndex, w: Workspace, input: LibraryQuery): LibraryAnswer {
     const category = input.category && index.categories.some((c) => c.name === input.category) ? input.category : null
-    const hits = arrange(filterRecipes(index.recipes, input.query, category), index.recipes, input)
+    const hits = arrange(filterRecipes(index.recipes, input.query, category), index.recipes, input, index.items)
     const rows = hits.slice(0, Math.max(1, Math.min(input.limit, 500))).map((i) => rowOf(index.items[i]))
     return {
       state: 'ready',
@@ -314,6 +320,8 @@ export default function activate(orca: OrcaWorkerApi): void {
       category,
       problems: index.problems.slice(0, MAX_PROBLEMS),
       problemCount: index.problems.length,
+      markupProblems: index.markupProblems.slice(0, MAX_PROBLEMS).map(({ key, path, message }) => ({ key, path, message })),
+      markupProblemCount: index.markupProblems.length,
       truncated: index.truncated,
       keptThrough: index.keptThrough,
       updating: catchingUp.has(w.path)
@@ -369,7 +377,7 @@ export default function activate(orca: OrcaWorkerApi): void {
     return { state: 'ready', revision: index.revision, ...namesOf(index.recipes) }
   })
 
-  orca.panels.handle('library.open', async ({ key }) => {
+  orca.panels.handle('library.open', async ({ key, edit }) => {
     const index = workspace ? indexes.get(workspace.path) : undefined
     const item = index?.item(key)
     if (!workspace || !index || !item) {
@@ -378,11 +386,12 @@ export default function activate(orca: OrcaWorkerApi): void {
     if (item.format === 'paprika') {
       lastOpened = { root: workspace.path, relPath: item.relPath }
     }
-    if (item.archive) {
+    if (item.archive || edit) {
       const size = index.sizeOf(item.path) ?? -1
-      pick = { size, index: item.index, title: item.recipe.title, at: Date.now() }
-      // An archive already open in a tab selects it now; one opening asks with `library.selection`.
-      orca.panels.post('library.select', { size, index: item.index, title: item.recipe.title })
+      const chosen: ArchivePick = { size, index: item.index, title: item.recipe.title, ...(edit ? { edit: true } : {}) }
+      pick = { ...chosen, at: Date.now() }
+      // A file already open in a tab follows it now; one opening asks with `library.selection`.
+      orca.panels.post('library.select', chosen)
     }
     // Orca takes the path relative to the workspace.
     await orca.host.call('editor.open', { workspaceId: workspace.id, path: item.relPath })
@@ -395,7 +404,7 @@ export default function activate(orca: OrcaWorkerApi): void {
       return null
     }
     pick = null
-    return { size: found.size, index: found.index, title: found.title }
+    return { size: found.size, index: found.index, title: found.title, ...(found.edit ? { edit: true } : {}) }
   })
 
   orca.panels.handle('library.create', async ({ name }) => {

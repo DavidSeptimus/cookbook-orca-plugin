@@ -43,6 +43,8 @@ const workspaceId = atom<string | null | undefined>(undefined)
 const query = atom('')
 const category = atom<string | null>(null)
 const favoritesOnly = atom(false)
+/** Only recipes with markup problems, from the switch in their list. */
+const problemsOnly = atom(false)
 const sortBy = atom<LibrarySort>('match')
 const limit = atom(PAGE)
 const loading = atom(true)
@@ -70,7 +72,7 @@ async function refresh(rescan = false, refocused = false): Promise<void> {
   const shown = read(answer)?.workspace?.id ?? null
   set(loading, true)
   try {
-    const input: LibraryQuery = { query: read(query), category: read(category), favorites: read(favoritesOnly), sort: read(sortBy), limit: read(limit), rescan }
+    const input: LibraryQuery = { query: read(query), category: read(category), favorites: read(favoritesOnly), problems: read(problemsOnly), sort: read(sortBy), limit: read(limit), rescan }
     const id = read(workspaceId)
     // Unknown until Orca says: the worker then reads the focused workspace itself.
     if (id !== undefined) {
@@ -84,6 +86,12 @@ async function refresh(rescan = false, refocused = false): Promise<void> {
       set(limit, PAGE)
       set(notice, null)
       next = { ...next, rows: next.rows.slice(0, PAGE) }
+    }
+    if (read(problemsOnly) && next.state === 'ready' && !next.markupProblemCount) {
+      // The last problem was fixed: the switch went with the list, so the filter goes too.
+      set(problemsOnly, false)
+      void refresh()
+      return
     }
     set(answer, next)
     set(category, next.category)
@@ -121,6 +129,12 @@ function showFavorites(on: boolean): void {
   void refresh()
 }
 
+function showProblems(on: boolean): void {
+  set(problemsOnly, on)
+  set(limit, PAGE)
+  void refresh()
+}
+
 function sortList(value: string): void {
   set(sortBy, value === 'rating' ? 'rating' : 'match')
   set(limit, PAGE)
@@ -131,14 +145,15 @@ function clear(): void {
   set(query, '')
   set(category, null)
   set(favoritesOnly, false)
+  set(problemsOnly, false)
   set(limit, PAGE)
   void refresh()
 }
 
-async function open(row: LibraryRow): Promise<void> {
+async function open(row: Pick<LibraryRow, 'key' | 'title'>, edit = false): Promise<void> {
   set(notice, null)
   try {
-    const result = await plugin.request('library.open', { key: row.key })
+    const result = await plugin.request('library.open', edit ? { key: row.key, edit } : { key: row.key })
     if (!result.opened) {
       set(notice, result.message)
       void refresh()
@@ -244,6 +259,31 @@ function Problems({ a }: { a: LibraryAnswer }) {
   )
 }
 
+/**
+ * Recipes whose markup reads other than its author probably meant: closed until opened, each
+ * opening in Edit, where the problems are underlined and fixed. Never errors, so never a Callout.
+ */
+function MarkupProblems({ a }: { a: LibraryAnswer }) {
+  if (!a.markupProblemCount) {
+    return null
+  }
+  const more = a.markupProblemCount - a.markupProblems.length
+  const count = a.markupProblemCount
+  return (
+    <Collapsible title={`${count.toLocaleString()} ${count === 1 ? 'recipe has' : 'recipes have'} markup problems`}>
+      <Stack gap="xs">
+        <Switch label="List only these" checked={read(problemsOnly)} onChange={showProblems} />
+        <List label="Recipes with markup problems">
+          {a.markupProblems.map((p) => (
+            <ListItem key={p.key} title={p.path} description={p.message} icon="file-text" onPress={() => open({ key: p.key, title: p.path }, true)} />
+          ))}
+        </List>
+        {more > 0 ? <Text size="xs" muted>and {plural(more, 'more recipe')}</Text> : null}
+      </Stack>
+    </Collapsible>
+  )
+}
+
 function NewRecipeForm() {
   if (!read(naming)) {
     return null
@@ -321,7 +361,7 @@ export default function Panel() {
   }
   const searching = !!read(query).trim()
   const favorites = read(favoritesOnly)
-  const filtered = searching || !!a.category || favorites
+  const filtered = searching || !!a.category || favorites || read(problemsOnly)
   const sortOptions = [
     { value: 'match', label: searching ? 'Best match first' : 'By title' },
     { value: 'rating', label: 'Highest rated first' }
@@ -354,7 +394,7 @@ export default function Panel() {
             <RecipeItem key={row.key} row={row} />
           ))}
         </List>
-      ) : favorites && !searching && !a.category ? (
+      ) : favorites && !searching && !a.category && !read(problemsOnly) ? (
         <EmptyState icon="star" title="No favorites yet" description="Mark a recipe with the heart under its title in the recipe card. Paprika recipes can’t be marked.">
           <Button variant="outline" onPress={() => showFavorites(false)}>
             Show all recipes
@@ -379,6 +419,7 @@ export default function Panel() {
         </Button>
       ) : null}
       <Problems a={a} />
+      <MarkupProblems a={a} />
     </Stack>
   )
 }

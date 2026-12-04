@@ -49,6 +49,12 @@ export type LibraryAnswer = {
   /** Files that could not be read, the first few of them. */
   problems: { path: string; message: string }[]
   problemCount: number
+  /**
+   * Recipes whose markup reads other than its author probably meant (Cooklang; src/formats/cooklang/issues.ts),
+   * the first few by path, each with its first problem; never errors.
+   */
+  markupProblems: { key: string; path: string; message: string }[]
+  markupProblemCount: number
   /** True when the folder held more recipe files than the library indexes (`files` of them, the first in path order). */
   truncated: boolean
   /** When truncated, the last file kept in path order: folder by folder, A to Z ignoring case. */
@@ -68,6 +74,8 @@ export type LibraryQuery = {
   rescan?: boolean
   /** Only recipes marked as favorites. */
   favorites?: boolean
+  /** Only recipes whose files have markup problems. */
+  problems?: boolean
   sort?: LibrarySort
 }
 
@@ -76,8 +84,11 @@ export function newRecipePath(name: string): string {
   return `${safeFileName(name.trim())}.cook`
 }
 
-/** Which recipe of an archive the panel opened, for the archive's editor to select. */
-export type ArchivePick = { size: number; index: number; title: string }
+/**
+ * Which recipe of a file the panel opened, for its editor: an archive selects the recipe, and with
+ * `edit` (a recipe opened from the markup problems) the card starts in Edit.
+ */
+export type ArchivePick = { size: number; index: number; title: string; edit?: boolean }
 
 /**
  * A Paprika recipe open in the editor, as Convert names it to the worker. The editor never learns
@@ -143,8 +154,8 @@ declare module 'orca' {
     'library.names': { input: { workspaceId?: string | null }; output: LibraryNames }
     /** Indexes the workspace's folder if needed, then searches it. */
     'library.query': { input: LibraryQuery; output: LibraryAnswer }
-    /** Opens a recipe's file in the recipe editor; an archive opens at that recipe. */
-    'library.open': { input: { key: string }; output: { opened: boolean; message: string } }
+    /** Opens a recipe's file in the recipe editor; an archive opens at that recipe, and `edit` opens the card in Edit. */
+    'library.open': { input: { key: string; edit?: boolean }; output: { opened: boolean; message: string } }
     /** Writes a new Cooklang recipe titled `name`, from the plugin's template, as `<name>.cook` at the workspace's root, and opens it; never overwrites. */
     'library.create': { input: { name: string }; output: { opened: boolean; path: string; message: string } }
     /** The archive editor asks, once it has read an archive of `size` bytes, which recipe the panel opened it at. */
