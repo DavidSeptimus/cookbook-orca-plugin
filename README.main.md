@@ -30,7 +30,7 @@ in Orca's Source view.
 
 ## The recipe card
 
-![The Recipes panel beside a Cooklang recipe as a card](screenshots/card.png)
+![The Recipes panel beside a Cooklang recipe as a card, its hollandaise a link to another recipe](screenshots/card.png)
 
 Three modes sit in the top right: **Recipe**, **Cook** and, for Cooklang and JSON, **Edit**.
 Orca's **Source** view shows the file itself.
@@ -62,7 +62,7 @@ and → keys, move between steps. Timers live in the open tab: closing it stops 
 
 ## Edit mode
 
-![Edit mode for a Cooklang recipe, with ingredient completions](screenshots/edit.png)
+![Edit mode for a Cooklang recipe, with a markup problem underlined and its Fix](screenshots/edit.png)
 
 Change the title, description, times, tags, source, ingredients, steps, sections and notes. In a
 Cooklang step the markup is coloured as you type, and `@`, `#` and `%` offer ingredients, cookware

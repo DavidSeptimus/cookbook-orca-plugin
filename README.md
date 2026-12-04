@@ -116,7 +116,8 @@ three minutes.
 (`cooklang`, `schema-org`, `paprika`, `paprika-archive` searched for "chickpeas"),
 `cooklang-cookbook`, `cooklang-metric` (2× in Metric, with weights for cups),
 `cooklang-measures` (a UK recipe in Metric), `cooklang-cook` (a timer running), `cooklang-edit`,
-`schema-org-edit`, `cooklang-edit-completion` (the `@` list), `schema-org-favorite`,
+`schema-org-edit`, `cooklang-edit-completion` (the `@` list), `cooklang-edit-problem` (a markup
+problem's Fix), `cooklang-link` (Eggs Benedict's link to the hollandaise), `schema-org-favorite`,
 `cooklang-new` (from Orca's New tab menu), `paprika-save-as` and `recipes-panel`.
 `screenshots/settings-light.png` and `settings-dark.png` are the plugin's settings in Orca's
 Settings, for `README.main.md`. The shots are listed in `SHOTS` in `scripts/capture-screenshots.mjs`:
@@ -124,7 +125,8 @@ the recipe each opens, its height (or the full page), and the clicks and keys th
 about.
 
 The recipes come from `samples/`, `docs/examples/` and `scripts/screenshot-samples/` (a Cooklang
-copy of the archive's muffins, made with the plugin's own Save as, and a UK recipe). They are copied
+copy of the archive's muffins, made with the plugin's own Save as, a UK recipe, and roast potatoes
+with markup problems). They are copied
 into the hidden profile's home: `Recipes`, the workspace the panel lists, and `Shots`, where each
 shot opens a copy of its own. The editor frames share one storage, where each tab's view is found
 again by the recipe's text and the last Units and Card | Cookbook choices are kept, so the script

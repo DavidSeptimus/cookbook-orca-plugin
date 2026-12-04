@@ -144,6 +144,32 @@ const SHOTS = [
     }
   },
   {
+    name: 'cooklang-edit-problem',
+    file: 'scripts/screenshot-samples/crispy-roast-potatoes.cook',
+    height: 1000,
+    focus: true,
+    act: async (ed) => {
+      await press(ed, byText('Edit'), 'Edit')
+      // The caret in step 2's range written before its timer, so the line under the field shows its Fix
+      const field = `[...document.querySelectorAll('textarea')].find((e) => e.value.startsWith('Peel the @floury potatoes'))`
+      await press(ed, field, 'step 2’s field')
+      await ed.evaluate(`(() => {
+        const field = ${field}
+        const at = field.value.indexOf('8 to ~{') + 2
+        field.setSelectionRange(at, at)
+        field.dispatchEvent(new MouseEvent('mouseup', { bubbles: true }))
+      })()`)
+      await ed.waitFor(`[...document.querySelectorAll('button')].some((e) => e.offsetParent !== null && e.innerText.trim() === 'Fix')`, 'the Fix under the field', 5000)
+    }
+  },
+  {
+    name: 'cooklang-link',
+    file: 'samples/eggs-benedict.cook',
+    height: 960,
+    // The worker finds which file the tab shows and where its reference leads (editor/recipe-links.ts)
+    act: (ed) => ed.waitFor(`!!document.querySelector('.rc-ref')`, 'the link to the hollandaise', 20000)
+  },
+  {
     name: 'cooklang-metric',
     file: 'scripts/screenshot-samples/lemon-poppy-seed-muffins.cook',
     height: 1050,
@@ -296,6 +322,13 @@ async function makeFolders() {
   ]) {
     await copyFile(join(repoDir, file), join(recipesDir, basename(file)))
   }
+  // Eggs Benedict links to the hollandaise: in Recipes the panel says the sauce is used in one
+  // recipe, and in Shots the cooklang-link shot's copy finds it beside itself
+  for (const dir of [recipesDir, shotsDir]) {
+    await mkdir(join(dir, 'sauces'), { recursive: true })
+    await copyFile(join(repoDir, 'samples/sauces/hollandaise.cook'), join(dir, 'sauces/hollandaise.cook'))
+  }
+  await copyFile(join(repoDir, 'samples/eggs-benedict.cook'), join(recipesDir, 'eggs-benedict.cook'))
   // The banana bread is a favorite rated four stars there, as the schema-org-favorite shot marks it
   const bread = JSON.parse(await readFile(join(repoDir, bananaBread), 'utf8'))
   await writeFile(join(recipesDir, 'banana-bread.recipe.json'), JSON.stringify({ ...bread, rating: 4, favorite: true }, null, 2) + '\n')
@@ -363,8 +396,19 @@ async function shootPanel(page, theme) {
   await page.sleep(1500)
   // The panel draws in Orca's window, not in a frame of its own: Orca's own panel shot captures it
   const out = join(outDir, `recipes-panel-${theme}.png`)
-  const shot = second.orca('plugin', 'shot', 'local.cookbook', '--panel', 'recipes', '--width', String(PANEL_WIDTH), '--out', out)
-  if (!shot.settled || shot.errors.length > 0) throw new Error(`recipes-panel: ${JSON.stringify(shot)}`)
+  // The shot settles when the panel has drawn, which can be while the worker is still indexing:
+  // the panel then says "Finding recipes". The first shot opens the panel; the one that counts is
+  // taken once the panel, drawn in Orca's window, already lists the recipes.
+  const listed = `/\\d+ recipes? in \\d+ files?/.test(document.body.textContent)`
+  let shot
+  let ready = false
+  for (let attempt = 0; attempt < 8 && !ready; attempt++) {
+    if (attempt > 0) await page.sleep(2000)
+    ready = await page.evaluate(listed)
+    shot = second.orca('plugin', 'shot', 'local.cookbook', '--panel', 'recipes', '--width', String(PANEL_WIDTH), '--out', out)
+    if (!shot.settled || shot.errors.length > 0) throw new Error(`recipes-panel: ${JSON.stringify(shot)}`)
+  }
+  if (!ready) throw new Error('recipes-panel: the panel never listed the recipes')
   console.log(`  recipes-panel-${theme}.png  ${shot.width}x${shot.height}`)
 }
 
@@ -386,7 +430,8 @@ async function shootSettings(page, theme) {
   const listed = hostButton(`t === 'Cookbook for Orca'`)
   for (let attempt = 0; attempt < 10 && !(await page.evaluate(`!!(${listed})`)); attempt++) {
     await page.sleep(1000)
-    await page.clickOn(hostButton(`t.startsWith('Installed')`), 'Installed')
+    // Pressed with a plain click, not clickOn, which fails when the tab hasn't drawn yet either
+    await page.evaluate(`(${hostButton(`t.startsWith('Installed')`)})?.click()`)
     await page.sleep(500)
   }
   await page.clickOn(listed, 'the plugin in the Installed list')
@@ -395,7 +440,8 @@ async function shootSettings(page, theme) {
   await page.evaluate(`(${section}).scrollIntoView({ block: 'center' })`)
   await page.evaluate('document.activeElement?.blur?.()')
   await page.mouse('mouseMoved', 2, WINDOW.height - 2)
-  await page.sleep(800)
+  // The page fades in over the list it replaced: too soon, the list shows through the cards
+  await page.sleep(2500)
   // Less than the 24 px above the section, where the card before it ends
   const pad = 16
   const box = await page.evaluate(`(() => { const b = (${section}).getBoundingClientRect(); return { x: b.x, y: b.y, width: b.width, height: b.height } })()`)

@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "cookbook",
   "name": "Cookbook for Orca",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Opens Cooklang, schema.org Recipe JSON and Paprika recipes as a recipe card you can scale, convert to metric or US units, cook from step by step with timers, print and edit, with a Recipes panel that lists and searches every recipe in the workspace.",
   "author": {
     "name": "David Septimus"
@@ -18,8 +18,8 @@
   "screenshots": [
     {
       "path": "screenshots/card.png",
-      "alt": "The Recipes panel listing recipes with ratings, beside a Cooklang recipe card with Scale and Units menus, tick-off boxes and timers, light theme",
-      "caption": "The recipe card and the Recipes panel"
+      "alt": "The Recipes panel, Hollandaise used in 1 recipe, beside an Eggs Benedict card whose hollandaise links to that recipe, with tick-boxes and timers, light theme",
+      "caption": "The recipe card, links between recipes and the Recipes panel"
     },
     {
       "path": "screenshots/cookbook.png",
@@ -33,8 +33,8 @@
     },
     {
       "path": "screenshots/edit.png",
-      "alt": "Edit mode in the dark theme: recipe fields, ingredient rows, and Cooklang step fields with coloured markup and an ingredient completion list",
-      "caption": "Edit mode, with completions in Cooklang steps"
+      "alt": "Edit mode in the dark theme: Cooklang step fields with coloured markup, a range written before its timer underlined, and Fix and Fix all 2 under the field",
+      "caption": "Edit mode, with markup problems and their fixes"
     },
     {
       "path": "screenshots/paprika.png",
