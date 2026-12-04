@@ -225,18 +225,28 @@ export function stepIssues(text: string, offset = 0): MarkupIssue[] {
 
   function ingredientAmount(m: Read, amount: NonNullable<Read['amount']>): void {
     const { quantity, unit, raw } = amount
+    // The card reads these generously (`amount.reading`, syntax.ts); other Cooklang apps don't.
+    const reading = amount.reading
     if (/\d\s*(?:%[^+]*)?\+\s*\d/.test(raw)) {
-      add('compound-amount', amount.start, amount.end, `Read as one amount, “${raw.trim()}”, so it doesn’t scale or convert.`)
+      const message = reading?.kind === 'parts' ? `Added up here, as ${reading.quantity}${reading.unit ? ` ${reading.unit}` : ''}; other Cooklang apps read one amount, “${raw.trim()}”.` : `Read as one amount, “${raw.trim()}”, so it doesn’t scale or convert.`
+      add('compound-amount', amount.start, amount.end, message)
+      return
+    }
+    if (reading?.kind === 'stray-percent') {
+      add('amount-typo', amount.start, amount.end, `A % after the unit: did you mean {${reading.quantity}%${reading.unit}}?`)
       return
     }
     if (/%[^%]*%/.test(raw)) {
-      const [first, second] = unit.split('%').map((s) => s.trim())
-      add('container-size', amount.start, amount.end, `Read as the unit “${unit}”, so scaling changes the size; a size goes in a note: {1%${second}}(${quantity} ${first})`)
+      const sized = reading?.kind === 'container' ? reading.unit.match(/^\(([^()]+)\)\s+(.+)$/) : null
+      const message = sized
+        ? `Read here as ${reading?.quantity || 1} × ${sized[1]} ${sized[2]}; other Cooklang apps read the unit “${unit}”. A size goes in a note: {${reading?.quantity || 1}%${sized[2]}}(${sized[1]})`
+        : `Read as the unit “${unit}”, so scaling changes the size; a size goes in a note.`
+      add('container-size', amount.start, amount.end, message)
       return
     }
     const range = unit.match(new RegExp(`^(?:to|-|–)\\s*(${NUMBER})\\s+(.+)$`, 'i'))
     if (range && isPlainNumber(quantity)) {
-      add('range-in-unit', amount.start, amount.end, `Read as the unit “${unit}”: did you mean {${quantity}-${range[1]}%${range[2]}}?`)
+      add('range-in-unit', amount.start, amount.end, `Other Cooklang apps read the unit “${unit}”: did you mean {${quantity}-${range[1]}%${range[2]}}?`)
       return
     }
     const note = unit.match(/^([^(),]*[^(),\s])\s*\(([^()]+)\)$/) ?? unit.match(/^([^(),]*[^(),\s])\s*,\s*(.+)$/)
@@ -245,9 +255,9 @@ export function stepIssues(text: string, offset = 0): MarkupIssue[] {
       const head = raw.slice(0, Math.min(...[raw.indexOf('(', pct), raw.indexOf(',', pct)].filter((i) => i >= 0))).trimEnd()
       const fixed = `{${head}}(${note[2].trim()})`
       if (m.note) {
-        add('note-in-unit', amount.start, amount.end, `Read as the unit “${unit}”; “${note[2].trim()}” belongs in the note.`)
+        add('note-in-unit', amount.start, amount.end, `Other Cooklang apps read the unit “${unit}”; “${note[2].trim()}” belongs in the note.`)
       } else {
-        add('note-in-unit', amount.start, amount.end, `Did you mean ${fixed}? “${note[2].trim()}” is read as part of the unit.`, { start: amount.start, end: amount.end, text: fixed })
+        add('note-in-unit', amount.start, amount.end, `Did you mean ${fixed}? Other Cooklang apps read “${note[2].trim()}” as part of the unit.`, { start: amount.start, end: amount.end, text: fixed })
       }
       return
     }

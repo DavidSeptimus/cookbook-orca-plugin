@@ -4,7 +4,7 @@
  * tests.
  */
 
-import type { Ingredient, Recipe, Step, StepToken } from './model'
+import type { Ingredient, MentionAmount, Recipe, Step, StepToken } from './model'
 import { displayQuantity, NUMBER_SOURCE, parseAmount, parseNumber } from './quantity'
 import { prose, type UnitMode } from './units'
 
@@ -17,6 +17,8 @@ export type StepIngredient = {
   optional: boolean
   /** The ingredient section's title, for tick-off keys shared with the card. */
   section: string
+  /** An amount to add up, `{3/4%cup + 1%Tbsp}` (src/sums.ts). */
+  parts?: MentionAmount[]
 }
 
 const SECONDS: [RegExp, number][] = [
@@ -277,7 +279,7 @@ export function stepIngredients(recipe: Recipe, step: Step): StepIngredient[] {
       }
       seen.add(key)
       const item = items.find((i) => i.name.toLowerCase() === t.name.toLowerCase())
-      return [{ name: t.name, quantity: t.quantity, unit: t.unit, note: t.note, fixed: t.fixed, optional: item?.optional ?? false, section: item ? sectionOf(recipe, item) : '' }]
+      return [{ name: t.name, quantity: t.quantity, unit: t.unit, note: t.note, fixed: t.fixed, optional: item?.optional ?? false, section: item ? sectionOf(recipe, item) : '', ...(t.parts ? { parts: t.parts } : {}) }]
     })
   }
   const text = plain(step.tokens)

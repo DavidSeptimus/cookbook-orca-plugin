@@ -16,6 +16,7 @@ import { amountText, ingredientMarkup, needsBraces, noteMarkup, yamlScalar } fro
 import { applyFixes, recipeIssues } from './issues'
 import { serializeCooklang } from './write'
 import {
+  mentionAmount,
   parseDocument,
   scanStep,
   stripComments,
@@ -185,18 +186,23 @@ function analyse(text: string): Parsed {
   return { doc, recipe, steps, notes, rows }
 }
 
+function quantifiedMentions(row: IngredientRow): Mention[] {
+  return row.mentions.filter((m) => m.amount && (m.amount.quantity || m.amount.unit))
+}
+
 function rowToIngredient(id: string, row: IngredientRow): Ingredient {
   const named = row.mentions.find((m) => !m.modifiers.includes('&')) ?? row.mentions[0]
-  const quantified = row.mentions.filter((m) => m.amount && (m.amount.quantity || m.amount.unit))
+  const amounts = quantifiedMentions(row).map(mentionAmount)
   let quantity = ''
   let unit = ''
-  let fixed = quantified.some((m) => m.amount?.fixed)
+  let fixed = amounts.some((a) => a.fixed)
+  // `{3/4%cup + 1%Tbsp}` adds up like two mentions do.
+  const each = amounts.flatMap((a): MentionAmount[] => a.parts ?? [{ quantity: a.quantity, unit: a.unit, fixed: a.fixed }])
   let parts: MentionAmount[] | undefined
-  if (quantified.length === 1) {
-    quantity = quantified[0].amount?.quantity ?? ''
-    unit = quantified[0].amount?.unit ?? ''
-  } else if (quantified.length > 1) {
-    parts = quantified.map((m) => ({ quantity: m.amount?.quantity ?? '', unit: m.amount?.unit ?? '', fixed: m.amount?.fixed ?? false }))
+  if (each.length === 1) {
+    ;({ quantity, unit } = each[0])
+  } else if (each.length > 1) {
+    parts = each
     ;({ quantity, unit, fixed } = summedAmount(parts))
   }
   return {
@@ -204,10 +210,10 @@ function rowToIngredient(id: string, row: IngredientRow): Ingredient {
     quantity,
     unit,
     name: named.name,
-    note: row.mentions.find((m) => m.note?.text)?.note?.text ?? '',
+    note: row.mentions.map(mentionAmount).find((a) => a.note)?.note ?? '',
     optional: named.modifiers.includes('?'),
     fixed,
-    quantityEditable: quantified.length <= 1,
+    quantityEditable: each.length <= 1,
     ...(parts ? { parts } : {})
   }
 }
@@ -274,17 +280,22 @@ function rewriteMention(
 ): string {
   const nameRaw =
     change.name !== undefined && change.name.trim() !== m.name ? change.name.trim() : m.nameRaw
+  // Compared with the amount and note as the card reads them (`{4.5%cups (540 g)}` is 4.5 cups,
+  // note `540 g`); a change writes them the spec's way, `{4.5%cups}(540 g)`.
+  const read = mentionAmount(m)
   let amountRaw = m.amount?.raw
-  if (change.quantity !== undefined || change.unit !== undefined) {
-    const quantity = (change.quantity ?? m.amount?.quantity ?? '').trim()
-    const unit = (change.unit ?? m.amount?.unit ?? '').trim()
-    if (quantity !== (m.amount?.quantity ?? '') || unit !== (m.amount?.unit ?? '')) {
-      amountRaw = amountText(m.amount?.fixed ?? false, quantity, unit)
-    }
+  const amountChanged =
+    (change.quantity !== undefined || change.unit !== undefined) &&
+    ((change.quantity ?? read.quantity).trim() !== read.quantity || (change.unit ?? read.unit).trim() !== read.unit)
+  const noteChanged = change.note !== undefined && change.note.trim() !== read.note
+  if (amountChanged || (noteChanged && m.amount?.reading?.note)) {
+    amountRaw = amountText(m.amount?.fixed ?? false, (change.quantity ?? read.quantity).trim(), (change.unit ?? read.unit).trim())
   }
   let noteText = m.note?.text
-  if (change.note !== undefined && change.note.trim() !== (m.note?.text ?? '')) {
-    noteText = change.note.trim()
+  if (noteChanged) {
+    noteText = (change.note ?? '').trim()
+  } else if (amountChanged && m.amount?.reading?.note) {
+    noteText = read.note
   }
   const hasNote = noteText !== undefined && noteText !== ''
   if (amountRaw === undefined && (needsBraces(nameRaw) || hasNote)) {
@@ -496,9 +507,9 @@ function ingredientSplices(p: Parsed, edit: RecipeEdit): Splice[] {
         throw new Error(`No ingredient ${edit.id} in this recipe`)
       }
       const ingredient = rowToIngredient(edit.id, row)
-      const quantified = row.mentions.filter((m) => m.amount && (m.amount.quantity || m.amount.unit))
+      const quantified = quantifiedMentions(row)
       const amountTarget = quantified.length === 1 ? quantified[0] : quantified.length === 0 ? row.mentions.find((m) => !m.modifiers.includes('&')) ?? row.mentions[0] : undefined
-      const noteTarget = row.mentions.find((m) => m.note?.text) ?? row.mentions.find((m) => !m.modifiers.includes('&')) ?? row.mentions[0]
+      const noteTarget = row.mentions.find((m) => mentionAmount(m).note) ?? row.mentions.find((m) => !m.modifiers.includes('&')) ?? row.mentions[0]
       const amountChanged = edit.value.quantity.trim() !== ingredient.quantity || edit.value.unit.trim() !== ingredient.unit
       const splices: Splice[] = []
       for (const m of row.mentions) {
