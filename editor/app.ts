@@ -1685,6 +1685,16 @@ async function runText(root: HTMLElement, adapter: TextFormatAdapter, view: View
   controller.onUpdate(redraw)
   installKeys(model)
   redraw()
+  // Opened from the Recipes panel's markup problems: the card starts in Edit, where they show.
+  const startEditing = (pick: ArchivePick | null) => {
+    const shown = controller.state.file?.recipes[0]
+    if (pick?.edit && shown && pick.title === shown.title && pick.size === new TextEncoder().encode(controller.source).length && view.mode !== 'edit') {
+      view.mode = 'edit'
+      redraw()
+    }
+  }
+  onPick(startEditing)
+  void askPick(new TextEncoder().encode(session.value).length).then(startEditing)
 }
 
 async function runBytes(root: HTMLElement, adapter: BytesFormatAdapter, view: View, workspace: Promise<string>, settings: Promise<void>) {

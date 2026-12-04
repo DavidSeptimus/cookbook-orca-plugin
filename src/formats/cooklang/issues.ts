@@ -16,6 +16,7 @@
  */
 
 import { timerSeconds } from '../../cook'
+import { unitFor } from '../../plural'
 import { parseNumber } from '../../quantity'
 import { findMeasure } from '../../unit-table'
 import { parseDocument, scanStep, type CookDocument, type Mention } from './syntax'
@@ -239,10 +240,19 @@ export function stepIssues(text: string, offset = 0): MarkupIssue[] {
     // `cup|250%ml` is CookVSCode's alternatives, not a size.
     if (/%[^%|]*%/.test(raw)) {
       const sized = reading?.kind === 'container' ? reading.unit.match(/^\(([^()]+)\)\s+(.+)$/) : null
-      const message = sized
-        ? `Read here as ${reading?.quantity || 1} × ${sized[1]} ${sized[2]}; other Cooklang apps read the unit “${unit}”. A size goes in a note: {${reading?.quantity || 1}%${sized[2]}}(${sized[1]})`
-        : `Read as the unit “${unit}”, so scaling changes the size; a size goes in a note.`
-      add('container-size', amount.start, amount.end, message)
+      if (!sized || !reading) {
+        add('container-size', amount.start, amount.end, `Read as the unit “${unit}”, so scaling changes the size; a size goes in a note.`)
+        return
+      }
+      // `{15%oz%can}` is `{1%can}(15 oz)`, `{2%15%oz%can}(drained)` is `{2%cans}(15 oz, drained)`:
+      // the count in the amount, which scales, and the size in the note, which doesn't.
+      const count = reading.quantity || '1'
+      const n = parseNumber(count.replace(',', '.'))
+      const container = n === null ? sized[2] : unitFor(sized[2], [n])
+      const note = [sized[1], m.note?.text ?? ''].filter(Boolean).join(', ')
+      const fixed = `{${reading.fixed ? '=' : ''}${count}%${container}}(${note})`
+      const end = m.note ? m.note.end : amount.end
+      add('container-size', amount.start, end, `Did you mean ${fixed}? The count goes in the amount and the size in the note.`, { start: amount.start, end, text: fixed })
       return
     }
     const range = unit.match(new RegExp(`^(?:to|-|–)\\s*(${NUMBER})\\s+(.+)$`, 'i'))
@@ -378,8 +388,9 @@ export function stepIssues(text: string, offset = 0): MarkupIssue[] {
     const start = hit.index ?? 0
     const lineStart = lineStartOf(text, start)
     const before = text.slice(lineStart, start)
-    // Inside an earlier `[- -]` on the line, or the line is itself a comment.
-    if (/^\s*--/.test(before) || /\[-(?![\s\S]*-\])/.test(before)) {
+    // Inside an earlier `[- -]` on the line, or the line is itself a comment; or the sentence
+    // before it ended (`Cook ~{1%minute}. -- don't let the spices burn`), so it's a comment meant.
+    if (/^\s*--/.test(before) || /\[-(?![\s\S]*-\])/.test(before) || /[.!?…]["”’)]?\s*$/.test(before)) {
       continue
     }
     add('dash-comment', start, lineEndOf(text, start), '-- starts a comment, so the rest of the line is hidden: did you mean —?', { start, end: start + 2, text: '—' })

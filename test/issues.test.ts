@@ -74,6 +74,16 @@ test('a note written inside the unit moves after the braces', () => {
   assert.deepEqual(both.map((i) => [i.kind, !!i.fix]), [['note-in-unit', false]])
 })
 
+test('a container size in the unit becomes a count of containers with the size in the note', () => {
+  assert.deepEqual(found('Add @diced tomatoes{14.5%oz%can}.'), ['container-size:{14.5%oz%can}'])
+  assert.equal(fixed('Add @diced tomatoes{14.5%oz%can}.'), 'Add @diced tomatoes{1%can}(14.5 oz).')
+  assert.equal(fixed('Add @chickpeas{15%oz%can%}.'), 'Add @chickpeas{1%can}(15 oz).')
+  assert.equal(fixed('Add @chickpeas{2%15%oz%can}.'), 'Add @chickpeas{2%cans}(15 oz).')
+  assert.equal(fixed('Add @chickpeas{15%oz%can}(drained).'), 'Add @chickpeas{1%can}(15 oz, drained).')
+  assert.equal(fixed('Add @yellow cake mix{=18.5%oz%pkg}.'), 'Add @yellow cake mix{=1%pkg}(18.5 oz).')
+  assert.match(stepIssues('Add @diced tomatoes{14.5%oz%can}.')[0].message, /\{1%can\}\(14\.5 oz\)/)
+})
+
 test('doubled markup loses the extra characters', () => {
   assert.equal(fixed('Cook for ~~{3%minutes}.'), 'Cook for ~{3%minutes}.')
   assert.deepEqual(found('In a #mixing #bowl{}{}, whisk.'), ['doubled-markup:#mixing #bowl{}{}'])
@@ -99,6 +109,8 @@ test('-- used as a dash becomes —, one at a time', () => {
   // A comment that is meant as one: on its own line, or not prose.
   assert.deepEqual(found('-- don’t forget the salt\nAdd @salt{}.'), [])
   assert.deepEqual(found('Bake ~{20%minutes}. -- Check at 15'), [])
+  // After a finished sentence it's a comment as meant (samples/shakshuka.cook).
+  assert.deepEqual(found('Cook for ~{1%minute}. -- don’t let the spices burn'), [])
 })
 
 test('headings written as comments or steps become sections', () => {
@@ -134,7 +146,6 @@ test('HTML entities decode, unless they would become markup', () => {
 
 test('what can’t be rewritten exactly is flagged without a fix', () => {
   const flagged = (text: string) => stepIssues(text).map((i) => [i.kind, !!i.fix])
-  assert.deepEqual(flagged('Add @diced tomatoes{14.5%oz%can}.'), [['container-size', false]])
   assert.deepEqual(flagged('Add @buttermilk{3/4%cup + 1%Tbsp}.'), [['compound-amount', false]])
   assert.deepEqual(flagged('Add @all-purpose flour{1+3/4%cup}.'), [['compound-amount', false]])
   assert.deepEqual(flagged('Add @butter, melted{1%Tbsp}.'), [['comma-name', false]])

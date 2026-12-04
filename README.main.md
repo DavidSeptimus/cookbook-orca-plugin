@@ -101,7 +101,8 @@ scale and units on screen; its PDF menu saves a PDF. If the dialog doesn't open,
 The book icon in the right sidebar opens **Recipes**: every recipe file in the focused workspace's
 folder, each Paprika archive's recipes included, with search, a category filter, a Favorites
 switch and an order by rating. Press a recipe to open it. The panel follows file changes as they
-happen; **Re-index** reads the folder again. It skips hidden folders, `node_modules` and build
+happen; **Re-index** reads the folder again. Under the list, "N recipes have markup problems" (closed
+until you open it) names the Cooklang recipes with markup to tidy, and opens each in Edit. It skips hidden folders, `node_modules` and build
 output, and works on folders on this computer only.
 
 ![A cookbook page in the dark theme](screenshots/cookbook.png)

@@ -561,6 +561,32 @@ test('opens an archive at the recipe: the editor asks which, once', async () => 
   assert.equal(await worker.request('library.selection', { size: pick.size }), null, 'used once')
 })
 
+test('lists recipes with markup problems apart from unreadable files, filters to them, and opens one in Edit', async () => {
+  const root = await kitchen()
+  const text = '---\ntitle: Pretzel Buns\n---\n\nBake for 15 to ~{18%minutes}.\n\nAdd @almond butter (optional){1.5%tsp}.\n'
+  const pretzel = await put(root, 'breads/pretzel.cook', { text })
+  await put(root, 'broken.recipe.json', { text: '{ not json' })
+  const host = hostFor(root)
+  worker = await mountWorker(main, { host })
+  const answer = await query(worker)
+  assert.equal(answer.problemCount, 1, 'the unreadable file stays its own list')
+  assert.equal(answer.markupProblemCount, 1, 'shakshuka.cook has none')
+  assert.deepEqual(answer.markupProblems, [{ key: 'breads/pretzel.cook', path: 'breads/pretzel.cook', message: 'Range outside the timer: did you mean ~{15-18%minutes}?' }])
+  const only = await query(worker, '', null, { problems: true })
+  assert.deepEqual(only.rows.map((r) => r.path), ['breads/pretzel.cook'])
+  assert.equal(only.matched, 1)
+  assert.equal((await query(worker, 'shakshuka', null, { problems: true })).matched, 0, 'the filter combines with search')
+  await worker.request('library.open', { key: 'breads/pretzel.cook', edit: true })
+  assert.deepEqual(opened(host), [{ workspaceId: WORKSPACE_ID, path: 'breads/pretzel.cook' }])
+  const pick = { size: (await stat(pretzel)).size, index: 0, title: 'Pretzel Buns', edit: true }
+  assert.deepEqual(worker.posts.find((p) => p.event === 'library.select')?.payload, pick, 'an open tab hears it')
+  assert.deepEqual(await worker.request('library.selection', { size: pick.size }), pick, 'an opening tab asks')
+  // Fixed on disk, the recipe leaves the list.
+  await writeFile(pretzel, '---\ntitle: Pretzel Buns\n---\n\nBake for ~{15-18%minutes}.\n\nAdd @?almond butter{1.5%tsp}.\n')
+  assert.equal((await query(worker, '', null, { rescan: true })).markupProblemCount, 0)
+  assert.deepEqual(worker.refusals, [])
+})
+
 test('New recipe writes <name>.cook titled with the name at the top and opens it, never overwriting', async () => {
   const root = await tempFolder()
   const host = hostFor(root)

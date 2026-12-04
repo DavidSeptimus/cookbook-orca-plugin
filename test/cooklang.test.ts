@@ -337,9 +337,10 @@ test('editing an amount read out of its unit writes it the spec’s way', () => 
 test('amounts the card reads generously are still markup problems, saying how the card reads them', () => {
   const [can] = stepIssues('Add @black beans{15%oz%can%}.')
   assert.equal(can.kind, 'container-size')
-  assert.match(can.message, /^Read here as 1 × 15 oz can; other Cooklang apps read the unit “oz%can%”/)
+  assert.match(can.message, /^Did you mean \{1%can\}\(15 oz\)\?/)
+  assert.equal(can.fix?.text, '{1%can}(15 oz)')
   const [counted] = stepIssues('Add @black beans{2%15%oz%can}.')
-  assert.match(counted.message, /^Read here as 2 × 15 oz can;.*\{2%can\}\(15 oz\)$/)
+  assert.match(counted.message, /^Did you mean \{2%cans\}\(15 oz\)\?/)
   const [plus] = stepIssues('Stir in @buttermilk{3/4%cup + 1%Tbsp}.')
   assert.equal(plus.kind, 'compound-amount')
   assert.match(plus.message, /^Added up here, as ¾ cup \+ 1 tbsp;/)
