@@ -11,6 +11,9 @@
 - A container's size never scales: `1 can (15 oz)` at 2× is `2 cans (15 oz)` (in Metric
   `2 cans (425 g)`), for cans, jars, tubs, packages, packets, bottles, boxes, bags, cartons,
   pouches and the like. `container`, `pouch` and `pkg` take plurals.
+- A note right after a one-word name, `@salt(to taste)`, is the ingredient's note, and cookware
+  takes notes (`#pan(large)`, `#pan{}(s)`), as cooklang-rs reads them. A space before the
+  parenthesis, a second unbraced word or a timer still leaves it as text.
 
 ## 1.0.0 (2026-12-03)
 

@@ -220,6 +220,12 @@ test('Cooklang: a mention never runs into the text after it', () => {
   const back = parseCooklang(convertRecipe(r, 'cooklang').text).recipes[0]
   assert.deepEqual(back.ingredientSections.flatMap((s) => s.items.map((i) => i.name)), ['flour', 'salt'])
   assert.equal(back.stepSections[0].steps[0].tokens.filter((t) => t.kind === 'ingredient').length, 2)
+  // Nor into a parenthesis, which cooklang-rs reads as its note, braces or not.
+  const paren = plainRecipe(['Season with salt(to taste).'], [['', '', 'salt', '']])
+  const written = convertRecipe(paren, 'cooklang').text
+  assert.match(written, /Season with @salt \(to taste\)\./)
+  const step = parseCooklang(written).recipes[0].stepSections[0].steps[0]
+  assert.deepEqual(step.tokens.map((t) => (t.kind === 'text' ? t.text : `${t.name}|${t.kind === 'ingredient' ? t.note : ''}`)), ['Season with ', 'salt|', ' (to taste).'])
 })
 
 test('file names are safe and unique', () => {

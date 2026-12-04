@@ -121,7 +121,8 @@ class Writer {
     if (!/[})]$/.test(s) && /^[\p{L}\p{M}\p{N}_{]/u.test(after)) {
       s += '{}'
     }
-    if (s.endsWith('}') && after === '(') {
+    // `@salt(` or `@salt{}(` would read the parenthesis as its note.
+    if (!s.endsWith(')') && after === '(') {
       s += ' '
     }
     return s
