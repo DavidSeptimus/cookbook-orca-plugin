@@ -1,6 +1,7 @@
 import { assert, test } from 'orca/testing'
 import { readFileSync } from 'node:fs'
 import { applyCooklangEdit, parseCooklang } from '../src/formats/cooklang'
+import { displayName, recipeReference } from '../src/formats/cooklang/syntax'
 
 const sample = readFileSync(new URL('../samples/shakshuka.cook', import.meta.url), 'utf8')
 const recipe = () => parseCooklang(sample).recipes[0]
@@ -234,4 +235,53 @@ test('spec examples parse', () => {
     ['garlic', '2-3', 'cloves']
   ])
   assert.deepEqual(r.cookware, ['potato masher'])
+})
+
+// Fragments below are from the survey of 1,301 recipes in nicholaswilde/recipes (Cookbook's
+// cooklang-mistakes survey), so tolerant reading is tested against what people actually write.
+
+const firstStep = (text: string) => parseCooklang(text).recipes[0].stepSections[0].steps[0]
+const items = (text: string) => parseCooklang(text).recipes[0].ingredientSections.flatMap((s) => s.items.map((i) => [i.name, i.quantity, i.unit, i.note]))
+
+test('a braced name runs to its { with punctuation in it, as cooklang-rs reads it', () => {
+  assert.deepEqual(items('Stir in @almond butter (optional){1.5%tsp}, @butter, melted{1%Tbsp} and @brandy, Cognac, dark rum, or bourbon{1/2%cup}.'), [
+    ['almond butter (optional)', '1.5', 'tsp', ''],
+    ['butter, melted', '1', 'Tbsp', ''],
+    ['brandy, Cognac, dark rum, or bourbon', '1/2', 'cup', '']
+  ])
+  assert.deepEqual(items('Add @Mrs. Cubbison\'s stuffing{1} and @tahini(optional){1%Tbsp}.'), [
+    ["Mrs. Cubbison's stuffing", '1', '', ''],
+    ['tahini(optional)', '1', 'Tbsp', '']
+  ])
+  // A scraper line that starts with a parenthesis still keeps its amount.
+  assert.deepEqual(items('@(283g) milk, lukewarm, divided{1.25%cups}'), [['(283g) milk, lukewarm, divided', '1.25', 'cups', '']])
+  const r = parseCooklang('Grease #8.5 x 4.5 inch loaf pans{} and a #large, heavy saucepan{}.').recipes[0]
+  assert.deepEqual(r.cookware, ['8.5 x 4.5 inch loaf pans', 'large, heavy saucepan'])
+  assert.deepEqual(firstStep('Grease #8.5 x 4.5 inch loaf pans{}.').tokens.map((t) => t.kind), ['text', 'cookware', 'text'])
+})
+
+test('a name without braces on its line is one word, and a comment or other markup ends a braced one', () => {
+  assert.deepEqual(items('Add @salt, then the eggs.'), [['salt', '', '', '']])
+  assert.deepEqual(items('Add @salt -- and pepper{1}'), [['salt', '', '', '']])
+  assert.deepEqual(items('Add @salt and #pan{} then @sugar{2%tbsp}'), [['salt', '', '', ''], ['sugar', '2', 'tbsp', '']])
+  // The spec's reading, and cooklang-rs's: braces later on the line close the name, sentence and all.
+  assert.deepEqual(items('Season with @salt. Serve in a bowl{}.'), [['salt. Serve in a bowl', '', '', '']])
+})
+
+test('only ./ and ../ names are recipe references; a slash elsewhere is part of the name', () => {
+  assert.deepEqual(items('Use @swede/rutabaga{1.5%cups}, @raisins and/or nuts{1%cup}, @./sauces/Hollandaise{150%g} and @../Base/Pizza dough{1}.'), [
+    ['swede/rutabaga', '1.5', 'cups', ''],
+    ['raisins and/or nuts', '1', 'cup', ''],
+    ['Hollandaise', '150', 'g', ''],
+    ['Pizza dough', '1', '', '']
+  ])
+  assert.deepEqual(parseCooklang('Bake in an #8 1/2" x 4 1/2" loaf pan{} with a #paring knife / cake tester{}.').recipes[0].cookware, ['8 1/2" x 4 1/2" loaf pan', 'paring knife / cake tester'])
+})
+
+test('the reader exposes a reference path and the name a person reads in one place', () => {
+  assert.equal(recipeReference('./sauces/Hollandaise'), './sauces/Hollandaise')
+  assert.equal(recipeReference('../Base/Pizza dough '), '../Base/Pizza dough')
+  assert.equal(recipeReference('swede/rutabaga'), null)
+  assert.equal(displayName('./sauces/Hollandaise'), 'Hollandaise')
+  assert.equal(displayName('swede/rutabaga'), 'swede/rutabaga')
 })
