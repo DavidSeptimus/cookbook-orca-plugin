@@ -1,7 +1,8 @@
 {
+  "name": "cookbook-orca-plugin",
   "private": true,
   "type": "module",
-  "description": "Dev dependencies for the grammar tests, the release script, and \"type\": \"module\" so Node reads the repo's TypeScript as ES modules when a test or script imports it. Orca loads the plugin without a build step and never reads this file; it isn't shipped.",
+  "description": "Dev dependencies for the grammar tests, the Edit view's DOM tests (happy-dom), the release script, and \"type\": \"module\" so Node reads the repo's TypeScript as ES modules when a test or script imports it. Orca loads the plugin without a build step and never reads this file; it isn't shipped.",
   "devDependencies": {
     "happy-dom": "21.0.4",
     "vscode-oniguruma": "2.0.1",
