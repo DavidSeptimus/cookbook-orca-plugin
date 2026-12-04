@@ -9,6 +9,7 @@
     { "include": "#section" },
     { "include": "#note" },
     { "include": "#continuation" },
+    { "include": "#entity" },
     { "include": "#ingredient" },
     { "include": "#cookware" },
     { "include": "#timer" },
@@ -135,6 +136,11 @@
           }
         }
       ]
+    },
+    "entity": {
+      "comment": "it&#8217;s: an HTML entity a converter left, not the cookware #8217.",
+      "match": "&#(?:[0-9]{1,6}|[xX][0-9a-fA-F]{1,6});",
+      "name": "constant.character.entity.cooklang"
     },
     "cookware": {
       "patterns": [

@@ -618,7 +618,9 @@ export function scanStep(text: string, offset: number): ScannedStep {
       }
       continue
     }
-    if (ch === '@' || ch === '#' || ch === '~') {
+    // `it&#8217;s` is an HTML entity a converter left, not the cookware `#8217`.
+    const entity = ch === '#' && text[i - 1] === '&' && /^#(?:\d{1,6}|x[0-9a-f]{1,6});/i.test(text.slice(i, i + 9))
+    if ((ch === '@' || ch === '#' || ch === '~') && !entity) {
       const mention = readMention(text, i, offset)
       if (mention) {
         flush()

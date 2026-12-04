@@ -375,6 +375,9 @@ test('step text shows HTML entities decoded, and no space where a comment line c
   assert.deepEqual(step.tokens.map((t) => (t.kind === 'text' ? t.text : t.name)), ['Sift the ', 'flour', ' (spooned & leveled) for the "dough".'])
   assert.ok(step.source.includes('&amp;'), 'the source keeps what the author wrote')
   assert.deepEqual(items('Add @flour (spooned &amp; leveled){1%cup}.'), [['flour (spooned & leveled)', '1', 'cup', '']])
+  // A numeric entity isn't the cookware `#8217` (Handmade Puff Pastry Rough Puff Method.cook).
+  const numeric = firstStep('Roll it until it&#8217;s 1/2 inch thick, about 6&#215;12 inches, on a #board{}.')
+  assert.deepEqual(numeric.tokens.map((t) => (t.kind === 'text' ? t.text : `#${t.name}`)), ['Roll it until it’s 1/2 inch thick, about 6×12 inches, on a ', '#board', '.'])
   const after = firstStep('-- Brioche Sponge\nIn a bowl, whisk @milk{1%cup}.')
   assert.deepEqual(after.tokens[0], { kind: 'text', text: 'In a bowl, whisk ' })
   // `--` stays a comment, as the spec says, even when it was meant as a dash.
