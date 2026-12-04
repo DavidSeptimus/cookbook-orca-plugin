@@ -232,8 +232,13 @@ export function marksText(row: Pick<LibraryRow, 'rating' | 'favorite'>): string 
   return [row.favorite ? '♥' : '', stars].filter(Boolean).join(' ')
 }
 
+/** Where other recipes link to this one: `Used in 3 recipes`; '' when none do. */
+export function usedText(row: Pick<LibraryRow, 'usedIn'>): string {
+  return row.usedIn ? `Used in ${plural(row.usedIn, 'recipe')}` : ''
+}
+
 function description(row: LibraryRow): string {
-  return [marksText(row), row.format, row.archive ? `in ${row.archive}` : '', row.tags.join(', ')].filter(Boolean).join(' · ')
+  return [marksText(row), row.format, row.archive ? `in ${row.archive}` : '', usedText(row), row.tags.join(', ')].filter(Boolean).join(' · ')
 }
 
 function RecipeItem({ row }: { row: LibraryRow }) {

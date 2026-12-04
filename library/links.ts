@@ -93,6 +93,40 @@ export async function linksFor(root: string, items: readonly LibraryItem[], inpu
   }
 }
 
+const usedMemo = new WeakMap<readonly LibraryItem[], Map<string, number>>()
+
+/**
+ * How many recipe files link to each indexed file, by its relative path: every Cooklang recipe's
+ * references resolved from its own folder against the index (exact or case-only spelling; files the
+ * index doesn't have aren't counted). A recipe linking to itself doesn't count.
+ */
+export function usedByOf(items: readonly LibraryItem[]): Map<string, number> {
+  let found = usedMemo.get(items)
+  if (!found) {
+    const paths = pathsOf(items)
+    const has = (p: string) => paths.exact.has(p)
+    const caseless = (p: string) => paths.lower.get(p.toLowerCase()) ?? []
+    const users = new Map<string, Set<string>>()
+    for (const item of items) {
+      if (item.format !== 'cooklang') {
+        continue
+      }
+      for (const ingredient of item.recipe.ingredientSections.flatMap((s) => s.items)) {
+        if (!ingredient.reference) {
+          continue
+        }
+        const r = resolveReference(item.relPath, ingredient.reference, has, caseless)
+        if (r.path !== null && r.path !== item.relPath) {
+          users.set(r.path, (users.get(r.path) ?? new Set()).add(item.relPath))
+        }
+      }
+    }
+    found = new Map([...users].map(([path, from]) => [path, from.size]))
+    usedMemo.set(items, found)
+  }
+  return found
+}
+
 /** The recipes completions can link to: Cooklang and schema.org JSON files, by path. */
 export function recipesOf(items: readonly LibraryItem[]): { path: string; title: string }[] {
   return items
