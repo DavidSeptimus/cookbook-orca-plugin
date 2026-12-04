@@ -172,20 +172,31 @@ function plainRecipe(steps: string[], ingredients: string[][], extra: Partial<Re
   return { ...r, ...extra }
 }
 
-test('Cooklang: text that would read as markup is made safe, and names lose what Cooklang cannot hold', () => {
+test('Cooklang: text that would read as markup is made safe, and names lose only what Cooklang cannot hold', () => {
   const r = plainRecipe(
-    ['Use a #2 tin -- or any tin. Email me@example.com, about ~{this}.', '= Not a section', 'Add the St. Agur and stir.'],
-    [['100', 'g', 'St. Agur', 'crumbled (not too small)']],
+    ['Use a #2 tin -- or any tin. Email me@example.com, about ~{this}. Fold (gently) @(283g) milk {1%cup} in.', '= Not a section', 'Add the St. Agur and stir.', 'Mash the swede/rutabaga.'],
+    [['100', 'g', 'St. Agur', 'crumbled (not too small)'], ['1', '', 'swede/rutabaga', '']],
     { notes: [{ id: 'note:0', text: 'Keeps -- covered -- for a week.' }] }
   )
   const { text, notices } = convertRecipe(r, 'cooklang')
   const back = parseCooklang(text).recipes[0]
-  assert.deepEqual(back.ingredientSections.flatMap((s) => s.items.map(key)), [key({ name: 'St Agur', quantity: '100', unit: 'g', note: 'crumbled [not too small]' })])
+  assert.deepEqual(back.ingredientSections.flatMap((s) => s.items.map(key)), [
+    key({ name: 'St. Agur', quantity: '100', unit: 'g', note: 'crumbled [not too small]' }),
+    key({ name: 'swede/rutabaga', quantity: '1', unit: '', note: '' })
+  ])
   assert.deepEqual(back.cookware, [])
   const steps = back.stepSections.flatMap((s) => s.steps.map(stepText))
-  assert.deepEqual(steps, ['Use a # 2 tin — or any tin. Email me@ example.com, about ~ {this}.', 'Not a section', 'Add the St Agur and stir.'])
+  assert.deepEqual(steps, [
+    'Use a # 2 tin — or any tin. Email me@ example.com, about ~ {this}. Fold (gently) @ (283g) milk {1%cup} in.',
+    'Not a section',
+    'Add the St. Agur and stir.',
+    'Mash the swede/rutabaga.'
+  ])
   assert.deepEqual(back.notes.map((n) => n.text), ['Keeps — covered — for a week.'])
-  assert.equal(notices.length, 3, notices.join('\n'))
+  assert.equal(notices.length, 2, notices.join('\n'))
+  const renamed = convertRecipe(plainRecipe(['Add the ./sauces/salt{x}.'], [['', '', './sauces/salt{x}', '']]), 'cooklang')
+  assert.match(renamed.text, /Add the @sauces\/salt x\{\}\./)
+  assert.ok(renamed.notices[0].startsWith('Cooklang names can’t hold @, #, ~, braces or --'), renamed.notices[0])
 })
 
 test('Cooklang: plain durations become timers; compound and worded ones stay as text', () => {

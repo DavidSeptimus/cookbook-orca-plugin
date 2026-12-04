@@ -30,7 +30,11 @@ export type CompletionContext = {
   braced: boolean
 }
 
-/** Characters a mention's name can't hold (syntax.ts reads them as the end of the name, or as markup). */
+/**
+ * Characters that end what's typed after a sigil. The reader takes a braced name up to its `{`,
+ * punctuation and all, but completion offers plain names only: punctuation in one is nearly always
+ * a note or a typo (`@butter, melted{}`), so typing `,` or `.` ends the list.
+ */
 const NOT_NAME = '@#~{}.,;:!?()\\n\\r'
 const MAX_QUERY = 60
 const MAX_WORDS = 4
@@ -98,7 +102,7 @@ export type Suggestion = {
 
 const MATCH_ORDER: NameMatch[] = ['prefix', 'word', 'exact', 'close', 'typo']
 
-/** A name Cooklang can hold as one mention (no characters that end the name or start markup). */
+/** A name completion offers: no punctuation, markup or comment, at most 60 characters, single spaces. */
 export function isMarkupName(name: string): boolean {
   const n = name.trim()
   return !!n && n === name && n.length <= MAX_QUERY && !/[@#~{}.,;:!?()\n\r]|--|\[-/.test(n) && !/\s\s/.test(n)

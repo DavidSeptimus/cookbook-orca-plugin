@@ -96,7 +96,7 @@
       "patterns": [
         {
           "comment": "@name{amount}(note), or @./path/to/recipe{amount}",
-          "match": "(@)([@&?\\-+]{0,3})(?:(\\.{1,2}/(?:(?!--|\\[-)[^@#~{}\\n])*)|((?!\\s)(?:(?!--|\\[-)[^@#~{}.,;:!?()\\n])+))(\\{[^}\\n]*\\})(?:((\\()[^)\\n]*(\\)))|(\\()(?![^)\\n]*\\)))?",
+          "match": "(@)([@&?\\-+]{0,3})(?:(\\.{1,2}/(?:(?!--|\\[-)[^@#~{}\\n])*)|((?!\\s)(?:(?!--|\\[-)[^@#~{}\\n])+))(\\{[^}\\n]*\\})(?:((\\()[^)\\n]*(\\)))|(\\()(?![^)\\n]*\\)))?",
           "captures": {
             "1": { "name": "keyword.other.markup.cooklang punctuation.definition.ingredient.cooklang" },
             "2": { "name": "storage.modifier.ingredient.cooklang" },
@@ -111,7 +111,7 @@
         },
         {
           "comment": "An amount with no closing brace: the parser reads the first word only.",
-          "match": "(@)([@&?\\-+]{0,3})([\\p{L}\\p{M}\\p{N}_]+)(?:(?!--|\\[-)[^@#~{}.,;:!?()\\n])*(\\{)(?![^}\\n]*\\})",
+          "match": "(@)([@&?\\-+]{0,3})([\\p{L}\\p{M}\\p{N}_]+)(?:(?!--|\\[-)[^@#~{}\\n])*(\\{)(?![^}\\n]*\\})",
           "captures": {
             "1": { "name": "keyword.other.markup.cooklang punctuation.definition.ingredient.cooklang" },
             "2": { "name": "storage.modifier.ingredient.cooklang" },
@@ -132,7 +132,7 @@
     "cookware": {
       "patterns": [
         {
-          "match": "(#)([&?]{0,3})((?!\\s)(?:(?!--|\\[-)[^@#~{}.,;:!?()\\n])+)(\\{[^}\\n]*\\})",
+          "match": "(#)([&?]{0,3})((?!\\s)(?:(?!--|\\[-)[^@#~{}\\n])+)(\\{[^}\\n]*\\})",
           "captures": {
             "1": { "name": "keyword.other.markup.cooklang punctuation.definition.cookware.cooklang" },
             "2": { "name": "storage.modifier.cookware.cooklang" },
@@ -141,7 +141,7 @@
           }
         },
         {
-          "match": "(#)([&?]{0,3})([\\p{L}\\p{M}\\p{N}_]+)(?:(?!--|\\[-)[^@#~{}.,;:!?()\\n])*(\\{)(?![^}\\n]*\\})",
+          "match": "(#)([&?]{0,3})([\\p{L}\\p{M}\\p{N}_]+)(?:(?!--|\\[-)[^@#~{}\\n])*(\\{)(?![^}\\n]*\\})",
           "captures": {
             "1": { "name": "keyword.other.markup.cooklang punctuation.definition.cookware.cooklang" },
             "2": { "name": "storage.modifier.cookware.cooklang" },
@@ -162,7 +162,7 @@
     "timer": {
       "patterns": [
         {
-          "match": "(~)((?!\\s)(?:(?!--|\\[-)[^@#~{}.,;:!?()\\n])+)?(\\{[^}\\n]*\\})",
+          "match": "(~)((?!\\s)(?:(?!--|\\[-)[^@#~{}\\n])+)?(\\{[^}\\n]*\\})",
           "captures": {
             "1": { "name": "keyword.other.markup.cooklang punctuation.definition.timer.cooklang" },
             "2": { "name": "entity.name.function.timer.cooklang" },
@@ -171,7 +171,7 @@
         },
         {
           "comment": "No closing brace: not a timer to the parser, so only the brace is marked.",
-          "match": "~(?:(?!\\s)(?:(?!--|\\[-)[^@#~{}.,;:!?()\\n])+)?(\\{)(?![^}\\n]*\\})",
+          "match": "~(?:(?!\\s)(?:(?!--|\\[-)[^@#~{}\\n])+)?(\\{)(?![^}\\n]*\\})",
           "captures": { "1": { "name": "invalid.illegal.unclosed-amount.cooklang" } }
         }
       ]

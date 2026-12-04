@@ -183,10 +183,18 @@ function typedPrefixes(target: string): string[] {
 
 test('grammar: typing markup with auto-closed brackets never shows anything as invalid', async () => {
   const red: string[] = []
-  for (const text of typedPrefixes('Add @olive oil{2%tbsp}(chopped), a #pan{} and wait ~{5%minutes}.')) {
-    const { tokens } = await tokenize(text)
-    if (tokens[0].some((t) => t.scopes.some((s) => s.startsWith('invalid')))) {
-      red.push(text)
+  const targets = [
+    'Add @olive oil{2%tbsp}(chopped), a #pan{} and wait ~{5%minutes}.',
+    // Names that run past punctuation to their braces (cooklang-rs reads them so), and prose with braces after a mention.
+    'Add @butter, melted{1%tbsp} and @almond butter (optional){1.5%tsp} to a #9" x 5" loaf pan{}.',
+    'Season with @salt. Serve in a bowl {or a cup}.'
+  ]
+  for (const target of targets) {
+    for (const text of typedPrefixes(target)) {
+      const { tokens } = await tokenize(text)
+      if (tokens[0].some((t) => t.scopes.some((s) => s.startsWith('invalid')))) {
+        red.push(text)
+      }
     }
   }
   assert.deepEqual(red, [])
