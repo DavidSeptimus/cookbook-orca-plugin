@@ -2,7 +2,7 @@ import { assert, test } from 'orca/testing'
 import { readFileSync } from 'node:fs'
 import { applyCooklangEdit, parseCooklang } from '../src/formats/cooklang'
 import { displayName, recipeReference } from '../src/formats/cooklang/syntax'
-import { stepIssues } from '../src/formats/cooklang/issues'
+import { recipeIssues, stepIssues } from '../src/formats/cooklang/issues'
 
 const sample = readFileSync(new URL('../samples/shakshuka.cook', import.meta.url), 'utf8')
 const recipe = () => parseCooklang(sample).recipes[0]
@@ -379,4 +379,10 @@ test('step text shows HTML entities decoded, and no space where a comment line c
   // `--` stays a comment, as the spec says, even when it was meant as a dash.
   const dash = firstStep('Dip each @ladyfinger{24} into the espresso mixture -- they are quite porous -- and place them in the dish.')
   assert.deepEqual(dash.tokens.map((t) => (t.kind === 'text' ? t.text : t.name)), ['Dip each ', 'ladyfinger', ' into the espresso mixture'])
+})
+
+test('timer markup in metadata is still a markup problem, saying the card shows its words', () => {
+  const [issue] = recipeIssues('>> cook time: 4 to ~{5%hours}\n\nMix.')
+  assert.equal(issue.kind, 'meta-markup')
+  assert.equal(issue.message, 'Timer markup in metadata: the card shows its words, other apps show the markup.')
 })

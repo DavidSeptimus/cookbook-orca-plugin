@@ -451,7 +451,10 @@ export function recipeIssues(text: string, doc: CookDocument = parseDocument(tex
     const start = line.start + at
     const end = start + value.length
     if (/[@#~][^\s{}]*\{[^}]*\}|\{[^{}]*%[^{}]*\}/.test(value)) {
-      issues.push({ kind: 'meta-markup', start, end, message: 'Markup in metadata shows as written.' })
+      const message = /~[^\s{}~]*\{[^}]*\}/.test(value) && !/[@#]|(?:^|[^~])\{[^{}]*%/.test(value.replace(/~[^\s{}~]*\{[^}]*\}/g, ''))
+        ? 'Timer markup in metadata: the card shows its words, other apps show the markup.'
+        : 'Markup in metadata shows as written.'
+      issues.push({ kind: 'meta-markup', start, end, message })
     } else if (/^(?:none|null|nan|undefined)\b/i.test(value)) {
       issues.push({ kind: 'meta-placeholder', start, end, message: `“${value.split(/\s/)[0]}” is a converter’s placeholder, shown as written.` })
     }
