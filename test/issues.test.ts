@@ -173,6 +173,7 @@ test('valid markup, style and half-typed markup are not problems', () => {
     'Add @swede/rutabaga{1.5%cups}.',
     'Add @Mrs. Cubbison’s stuffing{1}.',
     'Make @./sauces/Hollandaise{150%g}.',
+    'Add @dough{1/2%cup|250%ml}.',
     'Add @olive oil{3',
     'Add @flour{2%',
     'Bake for about ~{20%',
