@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Cooklang's common mistakes read as their authors meant (from a survey of 1,301 real recipes):
+  names with punctuation keep their amounts (`@butter, melted{1%Tbsp}`), a slash is part of a
+  name unless it starts `./` or `../`, `55 to ~{65%minutes}` is one 55–65 minute timer, timer
+  markup without `~` is a timer, `{350%°F}` reads 350°F, a note, range or `+` in an amount's unit
+  reads as such, container sizes (`{15%oz%can}`) scale by the can, `total time` is the total
+  time, and HTML entities show as characters. The file is never changed.
+
 ## 1.0.0 (2026-12-03)
 
 - First release. Opens Cooklang (`.cook`), schema.org Recipe JSON (`.recipe.json`) and Paprika

@@ -16,6 +16,7 @@ import { amountText, ingredientMarkup, needsBraces, noteMarkup, yamlScalar } fro
 import { applyFixes, recipeIssues } from './issues'
 import { serializeCooklang } from './write'
 import {
+  decodeEntities,
   mentionAmount,
   parseDocument,
   scanStep,
@@ -34,7 +35,8 @@ const META_KEYS: Record<Exclude<MetaField, 'source' | 'sourceUrl'>, string[]> = 
   servings: ['servings', 'serves', 'yield'],
   prepTime: ['prep time', 'time.prep'],
   cookTime: ['cook time', 'time.cook'],
-  totalTime: ['time required', 'time', 'duration'],
+  // `total time` isn’t in the conventions, but 46% of one large collection uses it: read, and written back under its own key.
+  totalTime: ['time required', 'time', 'duration', 'total time'],
   tags: ['tags']
 }
 const IMAGE_KEYS = ['image', 'images', 'picture', 'pictures']
@@ -72,11 +74,19 @@ function findEntry(doc: CookDocument, paths: string[]): YamlEntry | undefined {
   return undefined
 }
 
+/**
+ * A metadata value as the card shows it: HTML entities decoded (`America&#8217;s`), and timer or
+ * amount markup reduced to its words (`4 to ~{5%hours}` reads `4 to 5 hours`).
+ */
+function shown(value: string): string {
+  return decodeEntities(value).replace(/~[^\s{}~]*\{([^{}]*)\}/g, (_, inner: string) => inner.replace(/%/g, ' ').replace(/\s+/g, ' ').trim())
+}
+
 function scalar(entry: YamlEntry | undefined): string {
   if (!entry) {
     return ''
   }
-  return Array.isArray(entry.value) ? entry.value.join(', ') : entry.value
+  return shown(Array.isArray(entry.value) ? entry.value.join(', ') : entry.value)
 }
 
 function list(entry: YamlEntry | undefined): string[] {
@@ -84,9 +94,9 @@ function list(entry: YamlEntry | undefined): string[] {
     return []
   }
   if (Array.isArray(entry.value)) {
-    return entry.value
+    return entry.value.map(shown)
   }
-  return entry.value
+  return shown(entry.value)
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean)

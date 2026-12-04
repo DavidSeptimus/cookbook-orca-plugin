@@ -340,6 +340,33 @@ export function parseYaml(lines: Line[], first: number, last: number, base = 0, 
   return entries
 }
 
+// ---------------------------------------------------------------- HTML entities
+
+/** An HTML entity, `&amp;`, `&#8217;` or `&#x2019;`, left in by a converter from the web. */
+export const ENTITY = /&(?:#(\d{1,6})|#x([0-9a-f]{1,6})|([a-z][a-z0-9]{1,7}));/gi
+const NAMED_ENTITIES: Record<string, string> = {
+  amp: '&', quot: '"', apos: '\'', lt: '<', gt: '>', nbsp: '\u00a0', rsquo: '’', lsquo: '‘', rdquo: '”', ldquo: '“',
+  ndash: '–', mdash: '—', hellip: '…', deg: '°', frac12: '½', frac14: '¼', frac34: '¾', times: '×', eacute: 'é', egrave: 'è'
+}
+
+/** The character one entity stands for, or null for one this table doesn't know. */
+export function decodeEntity(entity: string): string | null {
+  const m = new RegExp(ENTITY.source, 'i').exec(entity)
+  if (!m) {
+    return null
+  }
+  if (m[3]) {
+    return NAMED_ENTITIES[m[3].toLowerCase()] ?? null
+  }
+  const code = m[1] ? Number(m[1]) : parseInt(m[2], 16)
+  return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : null
+}
+
+/** Text with its HTML entities decoded, for display (`America&#8217;s` as `America’s`). */
+export function decodeEntities(text: string): string {
+  return text.includes('&') ? text.replace(ENTITY, (e) => decodeEntity(e) ?? e) : text
+}
+
 // ---------------------------------------------------------------- inline markup in steps
 
 const WORD = /^[\p{L}\p{M}\p{N}_]+/u
@@ -356,10 +383,10 @@ export function recipeReference(nameRaw: string): string | null {
   return /^\.{1,2}\//.test(trimmed) ? trimmed : null
 }
 
-/** What a person reads for a name as written: a reference's last path segment, otherwise the name itself. */
+/** What a person reads for a name as written: a reference's last path segment, otherwise the name itself, entities decoded. */
 export function displayName(nameRaw: string): string {
   const path = recipeReference(nameRaw)
-  return path ? path.split('/').filter(Boolean).pop() ?? path : nameRaw.trim()
+  return decodeEntities(path ? path.split('/').filter(Boolean).pop() ?? path : nameRaw.trim())
 }
 
 function lineEndFrom(text: string, from: number): number {
@@ -552,7 +579,7 @@ export function scanStep(text: string, offset: number): ScannedStep {
   let buffer = ''
   const flush = () => {
     if (buffer) {
-      tokens.push({ kind: 'text', text: buffer })
+      tokens.push({ kind: 'text', text: decodeEntities(buffer) })
       buffer = ''
     }
   }
@@ -605,6 +632,14 @@ export function scanStep(text: string, offset: number): ScannedStep {
     i++
   }
   flush()
+  // No space at either end: a comment line before the step's words would leave one at the start.
+  const first = tokens[0]
+  if (first?.kind === 'text') {
+    first.text = first.text.replace(/^\s+/, '')
+    if (!first.text) {
+      tokens.shift()
+    }
+  }
   const last = tokens[tokens.length - 1]
   if (last?.kind === 'text') {
     last.text = last.text.replace(/\s+$/, '')
