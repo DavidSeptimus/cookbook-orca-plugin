@@ -452,6 +452,25 @@ li.done .rc-m-ingredient, li.done .rc-m-cookware, li.done .rc-m-timer { color: i
 .rc-hl-cookware { color: var(--rc-cookware); }
 .rc-hl-timer { color: var(--rc-timer); }
 .rc-hl-punct, .rc-hl-comment { color: var(--rc-muted-fg); }
+/* Markup problems (src/formats/cooklang/issues.ts): a quiet dotted underline, and with the caret in
+   one, a muted line under the field with what it is and Fix. */
+.rc-hl-field { flex: 1; min-width: 0; }
+.rc-hl-problem { text-decoration: underline dotted var(--rc-muted-fg); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.rc-problem { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-top: 4px; font-size: var(--rc-text-xs); color: var(--rc-muted-fg); }
+.rc-problem[hidden] { display: none; }
+.rc-problem-text { overflow-wrap: anywhere; }
+.rc-problem-actions { display: inline-flex; gap: 2px; white-space: nowrap; }
+.rc-problem .rc-btn { color: var(--rc-fg); }
+/* Edit: the file's problems by kind, under the steps, closed until opened. */
+.rc-problems { margin-top: 12px; font-size: var(--rc-text-xs); color: var(--rc-muted-fg); }
+.rc-problems summary { cursor: pointer; width: max-content; }
+.rc-problems ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, max-content) max-content max-content; gap: 2px 12px; align-items: center; }
+.rc-problems-row { display: contents; }
+.rc-problems-n { font-variant-numeric: tabular-nums; }
+.rc-problems .rc-btn { color: var(--rc-fg); justify-self: start; }
+/* Recipe view: one muted line under the steps when the file has problems. */
+.rc-text-btn { border: 0; padding: 0; background: none; font: inherit; color: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.rc-text-btn:hover { color: var(--rc-fg); }
 /* Its completions: Orca's popover list, below the name being typed. */
 .rc-complete {
   position: fixed; z-index: 40; min-width: 12rem; max-width: min(22rem, calc(100vw - 8px)); max-height: 15rem; overflow-y: auto; padding: 4px;

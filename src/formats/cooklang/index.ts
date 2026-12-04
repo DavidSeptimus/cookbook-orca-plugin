@@ -643,5 +643,6 @@ export const cooklang: TextFormatAdapter = {
     },
     apply: applyCooklangEdit
   },
+  issues: (text) => recipeIssues(text),
   serialize: serializeCooklang
 }

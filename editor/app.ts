@@ -38,6 +38,7 @@ import { convertFormView } from './convert'
 import { printControl } from './print'
 import { stepNodes } from './step-text'
 import { markupField } from './markup-field'
+import { ISSUE_TITLES, type IssueKind, type MarkupIssue } from '../src/formats/cooklang/issues'
 import { Chime, frameChannels, listenForPresses, sendAlert } from './alerts'
 import { TimerBoard } from './timers'
 import { bookCss, fontFaces } from './book-styles'
@@ -92,6 +93,8 @@ type Model = {
   /** The file's size in bytes, for Convert to find it (bytes formats); 0 otherwise. */
   size: number
   features: EditFeatures | null
+  /** The file's markup problems (Cooklang; src/formats/cooklang/issues.ts), offsets into its text. */
+  issues: readonly MarkupIssue[]
   apply: (edit: RecipeEdit) => void
   undo: () => void
   redo: () => void
@@ -701,6 +704,17 @@ function stepsColumn(r: Recipe, view: View, model: Model, redraw: () => void, re
         }))
       )
     }
+    // One muted line, only when the file has markup problems; Edit is where they show.
+    if (view.mode === 'read' && model.issues.length) {
+      const editable = !!model.features && !model.readOnly
+      col.append(h('p', { class: 'rc-foot rc-problems-line' },
+        problemCount(model.issues.length),
+        editable ? ' · ' : null,
+        editable ? h('button', { type: 'button', class: 'rc-text-btn', onclick: () => {
+          view.mode = 'edit'
+          redraw()
+        } }, 'Edit') : null))
+    }
     return col
   }
   const features = model.features as EditFeatures
@@ -718,8 +732,11 @@ function stepsColumn(r: Recipe, view: View, model: Model, redraw: () => void, re
   }
   const all = allSteps(r)
   // Cooklang steps colour their markup and complete names as you type (editor/markup-field.ts).
+  const fixable = (kind: IssueKind) => model.issues.filter((i) => i.kind === kind && i.fix).length
   const markup = (el: HTMLInputElement | HTMLTextAreaElement, step?: Step): HTMLElement =>
-    mono && el instanceof HTMLTextAreaElement ? markupField(el, { others: () => all.filter((s) => s !== step).map((s) => s.source) }) : el
+    mono && el instanceof HTMLTextAreaElement
+      ? markupField(el, { others: () => all.filter((s) => s !== step).map((s) => s.source), fixableInFile: fixable, fixAll: (kind) => fixAll(model, kind) })
+      : el
   r.stepSections.forEach((section) => {
     if (isSpareSection(section, section.steps.length, r.stepSections.length)) {
       return
@@ -766,8 +783,58 @@ function stepsColumn(r: Recipe, view: View, model: Model, redraw: () => void, re
   if (features.sections) {
     col.append(addSectionForm(r, model))
   }
+  const problems = problemList(model)
+  if (problems) {
+    col.append(problems)
+  }
   return col
 }
+
+/** Fixes every markup problem of one kind in the file, after committing the field being typed in. */
+function fixAll(model: Model, kind: IssueKind): void {
+  commitActiveField()
+  model.apply({ kind: 'markup.fix', issue: kind })
+}
+
+function problemCount(n: number): string {
+  return `${n} markup ${n === 1 ? 'problem' : 'problems'}`
+}
+
+/**
+ * Edit: the file's markup problems by kind, closed until opened, with Fix all for the kinds that
+ * have fixes. It also lists problems outside the step fields (metadata, comments, notes).
+ */
+function problemList(model: Model): HTMLElement | null {
+  if (!model.issues.length) {
+    return null
+  }
+  const kinds = new Map<IssueKind, MarkupIssue[]>()
+  for (const issue of model.issues) {
+    kinds.set(issue.kind, [...(kinds.get(issue.kind) ?? []), issue])
+  }
+  const rows = [...kinds].map(([kind, issues]) => {
+    const fixes = issues.filter((i) => i.fix).length
+    let button: HTMLElement = h('span')
+    if (fixes) {
+      button = h('button', { type: 'button', class: 'rc-btn ghost tiny', onclick: () => fixAll(model, kind) }, fixes === 1 ? 'Fix' : `Fix all ${fixes}`)
+      // The field being typed in commits in fixAll, not on blur: a blur redraws the card under the pointer.
+      button.addEventListener('mousedown', (e) => e.preventDefault())
+    }
+    return h('li', { class: 'rc-problems-row' },
+      h('span', { class: 'rc-problems-kind', title: issues[0].message }, ISSUE_TITLES[kind]),
+      h('span', { class: 'rc-problems-n' }, String(issues.length)),
+      button)
+  })
+  const list = h('details', { class: 'rc-problems' }, h('summary', {}, problemCount(model.issues.length)), h('ul', {}, ...rows))
+  list.open = problemsOpen
+  list.addEventListener('toggle', () => {
+    problemsOpen = list.open
+  })
+  return list
+}
+
+/** Edit's problem list stays open across redraws (every edit redraws) once opened. */
+let problemsOpen = false
 
 /** A name field and a button, so a new section starts with the name typed rather than a stand-in. */
 function addSectionForm(r: Recipe, model: Model): HTMLElement {
@@ -1573,6 +1640,17 @@ async function runText(root: HTMLElement, adapter: TextFormatAdapter, view: View
       nameNotice = { error: false, title: 'Not named yet.', lines: [`Press ${saveKey()} and Orca asks for the file’s name and folder.`] }
     }
   }
+  // The problems of the text last drawn, found again only when the text changes.
+  let checked: { text: string; issues: MarkupIssue[] } | null = null
+  const issuesOf = (text: string): MarkupIssue[] => {
+    if (!adapter.issues) {
+      return []
+    }
+    if (checked?.text !== text) {
+      checked = { text, issues: adapter.issues(text) }
+    }
+    return checked.issues
+  }
   const model = (): Model => ({
     adapter,
     file: controller.state.file,
@@ -1582,6 +1660,7 @@ async function runText(root: HTMLElement, adapter: TextFormatAdapter, view: View
     saveable: false,
     size: 0,
     features: adapter.edit && !session.readOnly && controller.state.file ? adapter.edit.features : null,
+    issues: controller.state.file ? issuesOf(controller.source) : [],
     apply: (edit) => {
       try {
         controller.apply(edit)
@@ -1625,6 +1704,7 @@ async function runBytes(root: HTMLElement, adapter: BytesFormatAdapter, view: Vi
     saveable: true,
     size: session.value.length,
     features: null,
+    issues: [],
     apply: () => undefined,
     undo: () => undefined,
     redo: () => undefined
