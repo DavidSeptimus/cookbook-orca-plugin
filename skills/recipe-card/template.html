@@ -350,8 +350,8 @@ li.done .ck-timer-chip:not(.running):not(.done) { color: inherit; border-color: 
 // src/card.ts and the modules it imports, bundled by esbuild@0.25.12. Change the plugin's src/ and run
 //   node scripts/make-card-logic.mjs
 // from the plugin repository to regenerate it. Pure functions (no DOM), exposed as `RC`.
-// sources-sha256: 64d6256c1faeab76c5e6193b7d98faac028a7f46784719e13db3e597634ef550
-// bundle-sha256: 8f4965f9bf2a3ccf560fe7038053992f9cf117bb4020a4cf86cb8067e6829159
+// sources-sha256: 27c954865b01f7a34afa7d3a8976aa047904b51a34ffb500c89c80ffe520eaea
+// bundle-sha256: 0eb300433dba773860d1db8f4839b7e0f7f6a38b9c8104162d9b108d31d0b2bb
 var RC = (() => {
   "use strict";
   var __defProp = Object.defineProperty;
@@ -2348,7 +2348,12 @@ var RC = (() => {
   function formatVals(vals) {
     return vals.length > 1 && vals[0] === vals[1] ? formatNumber(vals[0]) : vals.map(formatNumber).join("–");
   }
+  var SIZED_CONTAINER = /^\(([^()]+)\)\s+(\S[^()]*)$/;
   function shownAmount(quantity, unit, factor, mode, fixed = false, note = "") {
+    if (!quantity.trim() && SIZED_CONTAINER.test(unit.trim())) {
+      const one = shownAmount("1", unit, factor, mode, fixed, note);
+      return (fixed ? 1 : factor) === 1 ? { ...one, text: one.text.replace(/^1\s+\(([^()]+)\)\s+/, "$1 ") } : one;
+    }
     const written = scaledCount(quantity, 1);
     const f = fixed ? 1 : factor;
     if (!written.length || f === 1) {

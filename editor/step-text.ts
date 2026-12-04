@@ -48,7 +48,7 @@ export function stepNodes(tokens: StepToken[], o: StepTextOptions): Node[] {
         return document.createTextNode(part.text)
       case 'ingredient': {
         // The same amount the ingredient list shows: scaled, converted, weighed in Metric.
-        const shown = ingredientView({ quantity: part.quantity, unit: part.unit, name: part.name, note: part.note, fixed: part.fixed }, o.factor, o.units)
+        const shown = ingredientView({ quantity: part.quantity, unit: part.unit, name: part.name, note: part.note, fixed: part.fixed, parts: part.parts }, o.factor, o.units)
         return h('span', { class: 'rc-m-ingredient', title: [shown.amount.text, shown.note].filter(Boolean).join(', ') || undefined }, part.name)
       }
       case 'cookware':

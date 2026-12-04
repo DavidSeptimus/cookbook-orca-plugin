@@ -4,6 +4,7 @@ import { findDurations, formatClock, formatDuration, stepIngredients, stepParts,
 import { parseCooklang } from '../src/formats/cooklang'
 import { parsePaprika } from '../src/formats/paprika'
 import { parseSchemaOrg } from '../src/formats/schema-org'
+import { ingredientView } from '../src/ingredient-view'
 import { allSteps, type Step } from '../src/model'
 import type { UnitMode } from '../src/units'
 
@@ -198,4 +199,25 @@ test('timer markup typed without its sigil is a timer on the card, with no brace
   assert.equal(drawn('Use a #mixing #bowl{}{} and stir for ~~{3%minutes}.'), 'Use a mixing bowl and stir for [3 minutes|180].')
   // A percentage and other units in braces stay as written.
   assert.equal(drawn('Until increased by 50%, about ~{1%hour}. Divide into {10%pieces}.'), 'Until increased by 50%, about [1 hour|3600]. Divide into {10%pieces}.')
+})
+
+test('amounts written with extra text in the unit scale as the author meant', () => {
+  const shown = (source: string, factor: number, mode: UnitMode = 'orig') => {
+    const item = parseCooklang(source).recipes[0].ingredientSections[0].items[0]
+    const v = ingredientView(item, factor, mode)
+    return [v.amount.text, v.note].filter(Boolean).join(' · ')
+  }
+  // Survey fragments: the weight in the unit scales with it (it showed `2 Tbsp (15 g)`), the range
+  // in the unit is a range (it showed `2 to 2 cloves`), the can keeps its size.
+  assert.equal(shown('Add @butter{1%Tbsp (15 g)}.', 2), '2 tbsp (30 g)')
+  assert.equal(shown('Crush @garlic{1%to 2 cloves}.', 2), '2–4 cloves')
+  // A container's count scales and its size converts, but the size never scales.
+  assert.equal(shown('Add @diced tomatoes{14.5%oz%can}.', 1), '14.5 oz can')
+  assert.equal(shown('Add @black beans{15%oz%can%}.', 2), '2 (15 oz) cans')
+  assert.equal(shown('Add @black beans{15%oz%can}.', 1, 'metric'), '425 g can')
+  assert.equal(shown('Add @black beans{1%15%oz%can}.', 1), '1 (15 oz) can')
+  assert.equal(shown('Add @black beans{2%15%oz%can}.', 2, 'metric'), '4 (425 g) cans')
+  assert.equal(shown('Stir in @buttermilk{3/4%cup + 1%Tbsp}.', 1), '¾ cup + 1 tbsp')
+  assert.equal(shown('Sift @all-purpose flour{1+3/4%cup}.', 2), '3½ cups')
+  assert.equal(shown('Whisk @sugar{1%cup, divided}.', 1), '1 cup · divided')
 })

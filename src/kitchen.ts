@@ -23,7 +23,15 @@ function formatVals(vals: number[]): string {
  * {@link amountText} with the kitchen's rules. `note` is the ingredient's note, which may say
  * `to taste`.
  */
+/** A container with its size and no count, `(15 oz) can` (Cooklang `{15%oz%can}`). */
+const SIZED_CONTAINER = /^\(([^()]+)\)\s+(\S[^()]*)$/
+
 export function shownAmount(quantity: string, unit: string, factor: number, mode: UnitMode, fixed = false, note = ''): Shown {
+  if (!quantity.trim() && SIZED_CONTAINER.test(unit.trim())) {
+    // One container: `15 oz can`, or `425 g can` in Metric, until scaling makes it `2 (15 oz) cans`.
+    const one = shownAmount('1', unit, factor, mode, fixed, note)
+    return (fixed ? 1 : factor) === 1 ? { ...one, text: one.text.replace(/^1\s+\(([^()]+)\)\s+/, '$1 ') } : one
+  }
   const written = scaledCount(quantity, 1)
   const f = fixed ? 1 : factor
   if (!written.length || f === 1) {

@@ -82,7 +82,7 @@ export type Step = {
 
 export type StepToken =
   | { kind: 'text'; text: string }
-  | { kind: 'ingredient'; name: string; quantity: string; unit: string; note: string; fixed: boolean }
+  | { kind: 'ingredient'; name: string; quantity: string; unit: string; note: string; fixed: boolean; parts?: MentionAmount[] }
   | { kind: 'cookware'; name: string; quantity: string }
   | { kind: 'timer'; name: string; quantity: string; unit: string }
 
