@@ -36,8 +36,9 @@ version for people who use the plugin; [README.md](../README.md) is about workin
 
 Cooklang that reads, but not the way its author meant, is a **markup problem**
 (`src/formats/cooklang/issues.ts`). The kinds come from a survey of 1,301 recipes converted from the
-web, where 854 files have at least one. They're never errors: the card reads the file exactly as
-before, and problems are kept apart from the red notices for files it can't read. Only what the
+web, where 854 files have at least one. They're never errors: finding them changes nothing the card
+shows (the card already reads the commonest as meant; see "Common mistakes, read as meant"), and
+problems are kept apart from the red notices for files it can't read. Only what the
 reader had to guess at counts; style doesn't (`>>` metadata, a space before a `(note)`, a size in a
 cookware name, an amount repeated in the prose).
 
