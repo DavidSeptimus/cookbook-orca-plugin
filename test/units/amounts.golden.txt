@@ -1,0 +1,45 @@
+{1%T}  orig=1 T | US=1 T | Met=1 T | 2×=2 tbsp | ⅓×=1 tsp | 2× Met=2 tbsp | 4× US=¼ cup
+{1%t}  orig=1 t | US=1 t | Met=1 t | 2×=2 tsp | ⅓×=⅓ tsp | 2× Met=2 tsp | 4× US=4 tsp
+{1%Tbsp}  orig=1 Tbsp | US=1 Tbsp | Met=1 Tbsp | 2×=2 tbsp | ⅓×=1 tsp | 2× Met=2 tbsp | 4× US=¼ cup
+{1%TBSP}  orig=1 TBSP | US=1 TBSP | Met=1 TBSP | 2×=2 tbsp | ⅓×=1 tsp | 2× Met=2 tbsp | 4× US=¼ cup
+{1%tbl}  orig=1 tbl | US=1 tbl | Met=1 tbl | 2×=2 tbsp | ⅓×=1 tsp | 2× Met=2 tbsp | 4× US=¼ cup
+{1%c}  orig=1 c | US=1 c | Met=240 ml | 2×=2 cups | ⅓×=⅓ cup | 2× Met=475 ml | 4× US=4 cups
+{1%C}  orig=1 C | US=1 C | Met=240 ml | 2×=2 cups | ⅓×=⅓ cup | 2× Met=475 ml | 4× US=4 cups
+{1%c.}  orig=1 c. | US=1 c. | Met=240 ml | 2×=2 cups | ⅓×=⅓ cup | 2× Met=475 ml | 4× US=4 cups
+{1%l}  orig=1 l | US=4¼ cups | Met=1 l | 2×=2 L | ⅓×=325 ml | 2× Met=2 L | 4× US=17 cups
+{1%L}  orig=1 L | US=4¼ cups | Met=1 L | 2×=2 L | ⅓×=325 ml | 2× Met=2 L | 4× US=17 cups
+{250%mL}  orig=250 mL | US=1 cup + 1 tbsp | Met=250 mL | 2×=500 ml | ⅓×=85 ml | 2× Met=500 ml | 4× US=4¼ cups
+{5%cl}  orig=5 cl | US=3½ tbsp | Met=5 cl | 2×=100 ml | ⅓×=17 ml | 2× Met=100 ml | 4× US=⅞ cup
+{2%dl}  orig=2 dl | US=⅞ cup | Met=2 dl | 2×=400 ml | ⅓×=65 ml | 2× Met=400 ml | 4× US=3½ cups
+{1%dessertspoon}  orig=1 dessertspoon | US=1 dessertspoon | Met=1 dessertspoon | 2×=4 tsp | ⅓×=⅔ tsp | 2× Met=4 tsp | 4× US=2⅔ tbsp
+{1%dsp}  orig=1 dsp | US=1 dsp | Met=1 dsp | 2×=4 tsp | ⅓×=⅔ tsp | 2× Met=4 tsp | 4× US=2⅔ tbsp
+{1%UK pint}  orig=1 UK pint | US=2½ cups | Met=575 ml | 2×=2 UK pints | ⅓×=⅓ UK pint | 2× Met=1.15 L | 4× US=10 cups
+{1%imperial pint}  orig=1 imperial pint | US=2½ cups | Met=575 ml | 2×=2 imperial pints | ⅓×=⅓ imperial pint | 2× Met=1.15 L | 4× US=10 cups
+{1%pint}  orig=1 pint | US=1 pint | Met=475 ml | 2×=2 pints | ⅓×=⅓ pint | 2× Met=950 ml | 4× US=4 pints
+{1%fl oz}  orig=1 fl oz | US=1 fl oz | Met=30 ml | 2×=2 fl oz | ⅓×=⅓ fl oz | 2× Met=60 ml | 4× US=4 fl oz
+{1%fl. oz.}  orig=1 fl. oz. | US=1 fl. oz. | Met=30 ml | 2×=2 fl. oz. | ⅓×=⅓ fl. oz. | 2× Met=60 ml | 4× US=4 fl. oz.
+{2%lbs}  orig=2 lbs | US=2 lbs | Met=900 g | 2×=4 lbs | ⅓×=11 oz | 2× Met=1.8 kg | 4× US=8 lbs
+{1%lb.}  orig=1 lb. | US=1 lb. | Met=450 g | 2×=2 lb. | ⅓×=5½ oz | 2× Met=900 g | 4× US=4 lb.
+{1%oz.}  orig=1 oz. | US=1 oz. | Met=28 g | 2×=2 oz. | ⅓×=⅓ oz. | 2× Met=56 g | 4× US=4 oz.
+{1%gal}  orig=1 gal | US=1 gal | Met=3.8 L | 2×=2 gal | ⅓×=⅓ gal | 2× Met=7.5 L | 4× US=4 gal
+{1%qt}  orig=1 qt | US=1 qt | Met=950 ml | 2×=2 qt | ⅓×=⅓ qt | 2× Met=1.9 L | 4× US=4 qt
+{1%pt}  orig=1 pt | US=1 pt | Met=475 ml | 2×=2 pt | ⅓×=⅓ pt | 2× Met=950 ml | 4× US=4 pt
+{1%stick}  orig=1 stick | US=1 stick | Met=1 stick | 2×=2 sticks | ⅓×=⅓ stick | 2× Met=2 sticks | 4× US=4 sticks
+{1%kilo}  orig=1 kilo | US=2¼ lb | Met=1 kilo | 2×=2 kg | ⅓×=325 g | 2× Met=2 kg | 4× US=9 lb
+{1%gr}  orig=1 gr | US=1 g | Met=1 gr | 2×=2 g | ⅓×=0.34 g | 2× Met=2 g | 4× US=4 g
+{1%mg}  orig=1 mg | US=1 mg | Met=1 mg | 2×=2 mg | ⅓×=0.34 mg | 2× Met=2 mg | 4× US=4 mg
+{1%gm}  orig=1 gm | US=1 g | Met=1 gm | 2×=2 g | ⅓×=0.34 g | 2× Met=2 g | 4× US=4 g
+{1,5%kg}  orig=1,5 kg | US=3⅓ lb | Met=1,5 kg | 2×=3 kg | ⅓×=500 g | 2× Met=3 kg | 4× US=13 lb
+{0,5%l}  orig=0,5 l | US=2 cups + 2 tbsp | Met=0,5 l | 2×=1 L | ⅓×=170 ml | 2× Met=1 L | 4× US=8½ cups
+{½%tsp}  orig=½ tsp | US=½ tsp | Met=½ tsp | 2×=1 tsp | ⅓×=⅙ tsp | 2× Met=1 tsp | 4× US=2 tsp
+{1/2%tsp}  orig=½ tsp | US=½ tsp | Met=½ tsp | 2×=1 tsp | ⅓×=⅙ tsp | 2× Met=1 tsp | 4× US=2 tsp
+{2-3%cups}  orig=2–3 cups | US=2–3 cups | Met=475–700 ml | 2×=4–6 cups | ⅓×=⅔–1 cup | 2× Met=0.95–1.4 L | 4× US=8–12 cups
+{1½-2%cups}  orig=1½–2 cups | US=1½–2 cups | Met=350–475 ml | 2×=3–4 cups | ⅓×=½–⅔ cup | 2× Met=700–950 ml | 4× US=6–8 cups
+{3%tsp}  orig=3 tsp | US=3 tsp | Met=3 tsp | 2×=2 tbsp | ⅓×=1 tsp | 2× Met=2 tbsp | 4× US=¼ cup
+{1%#}  orig=1 lb | US=1 lb | Met=450 g | 2×=2 lb | ⅓×=5½ oz | 2× Met=900 g | 4× US=4 lb
+{1%in}  orig=1 in | US=1 in | Met=2.5 cm | 2×=2 in | ⅓×=⅓ in | 2× Met=5 cm | 4× US=4 in
+{20%cm}  orig=20 cm | US=8 in | Met=20 cm | 2×=40 cm | ⅓×=6.5 cm | 2× Met=40 cm | 4× US=31 in
+{1%smidgen}  orig=1 smidgen | US=1 smidgen | Met=1 smidgen | 2×=2 smidgens | ⅓×=⅓ smidgen | 2× Met=2 smidgens | 4× US=4 smidgens
+{1%dash}  orig=1 dash | US=1 dash | Met=1 dash | 2×=2 dashes | ⅓×=⅓ dash | 2× Met=2 dashes | 4× US=4 dashes
+{1%pinch}  orig=1 pinch | US=1 pinch | Met=1 pinch | 2×=2 pinches | ⅓×=⅓ pinch | 2× Met=2 pinches | 4× US=4 pinches
+{1%can}  orig=1 can | US=1 can | Met=1 can | 2×=2 cans | ⅓×=⅓ can | 2× Met=2 cans | 4× US=4 cans

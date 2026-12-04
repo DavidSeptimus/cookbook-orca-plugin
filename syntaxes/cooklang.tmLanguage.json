@@ -1,0 +1,306 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Cooklang",
+  "scopeName": "source.cooklang",
+  "patterns": [
+    { "include": "#frontmatter" },
+    { "include": "#comments" },
+    { "include": "#metadata" },
+    { "include": "#section" },
+    { "include": "#note" },
+    { "include": "#continuation" },
+    { "include": "#ingredient" },
+    { "include": "#cookware" },
+    { "include": "#timer" }
+  ],
+  "repository": {
+    "frontmatter": {
+      "begin": "\\A[ \\t]*(---)[ \\t]*$",
+      "end": "^[ \\t]*(---)[ \\t]*$",
+      "beginCaptures": { "1": { "name": "punctuation.definition.tag.begin.cooklang" } },
+      "endCaptures": { "1": { "name": "punctuation.definition.tag.end.cooklang" } },
+      "contentName": "meta.embedded.block.frontmatter.cooklang",
+      "patterns": [{ "include": "#yaml" }]
+    },
+    "comments": {
+      "patterns": [
+        {
+          "match": "(--).*$",
+          "name": "comment.line.double-dash.cooklang",
+          "captures": { "1": { "name": "punctuation.definition.comment.cooklang" } }
+        },
+        {
+          "begin": "\\[-",
+          "end": "-\\]",
+          "name": "comment.block.cooklang",
+          "beginCaptures": { "0": { "name": "punctuation.definition.comment.begin.cooklang" } },
+          "endCaptures": { "0": { "name": "punctuation.definition.comment.end.cooklang" } }
+        }
+      ]
+    },
+    "metadata": {
+      "match": "^[ \\t]*(>>)[ \\t]*([^:\\n]+?)[ \\t]*(:)[ \\t]*(.*?)[ \\t]*$",
+      "name": "meta.metadata.cooklang",
+      "captures": {
+        "1": { "name": "punctuation.definition.tag.cooklang" },
+        "2": { "name": "entity.name.tag.cooklang support.type.property-name.cooklang" },
+        "3": { "name": "punctuation.separator.key-value.cooklang" },
+        "4": { "name": "string.unquoted.cooklang", "patterns": [{ "include": "#url" }] }
+      }
+    },
+    "section": {
+      "match": "^[ \\t]*(=+)[ \\t]*(.*?)[ \\t]*(=*)[ \\t]*$",
+      "name": "markup.heading.cooklang",
+      "captures": {
+        "1": { "name": "punctuation.definition.heading.cooklang" },
+        "2": { "name": "entity.name.section.cooklang" },
+        "3": { "name": "punctuation.definition.heading.cooklang" }
+      }
+    },
+    "note": {
+      "begin": "^[ \\t]*(>)(?!>)",
+      "end": "$",
+      "name": "markup.quote.cooklang",
+      "contentName": "string.quoted.other.note.cooklang",
+      "beginCaptures": { "1": { "name": "punctuation.definition.quote.cooklang" } },
+      "patterns": [{ "include": "#comments" }, { "include": "#url" }]
+    },
+    "url": {
+      "match": "\\b(?:https?|ftp|file)://[^\\s\"'<>]*[^\\s\"'<>.,;:!?)\\]}]",
+      "name": "markup.underline.link.cooklang"
+    },
+    "continuation": {
+      "match": "(\\\\)[ \\t]*$",
+      "captures": { "1": { "name": "constant.character.escape.line-continuation.cooklang" } }
+    },
+    "amount": {
+      "match": "(\\{)([^%}\\n]*)(?:(%)([^}\\n]*))?(\\})",
+      "captures": {
+        "1": { "name": "keyword.other.markup.cooklang punctuation.definition.amount.begin.cooklang" },
+        "2": {
+          "name": "constant.numeric.quantity.cooklang",
+          "patterns": [
+            {
+              "match": "(?<=\\{)[ \\t]*(=)",
+              "captures": { "1": { "name": "storage.modifier.fixed.cooklang" } }
+            },
+            { "match": "\\|", "name": "punctuation.separator.sequence.cooklang" }
+          ]
+        },
+        "3": { "name": "keyword.other.markup.cooklang punctuation.separator.unit.cooklang" },
+        "4": { "name": "keyword.other.unit.cooklang" },
+        "5": { "name": "keyword.other.markup.cooklang punctuation.definition.amount.end.cooklang" }
+      }
+    },
+    "ingredient": {
+      "patterns": [
+        {
+          "comment": "@name{amount}(note), or @./path/to/recipe{amount}",
+          "match": "(@)([@&?\\-+]{0,3})(?:(\\.{1,2}/(?:(?!--|\\[-)[^@#~{}\\n])*)|((?!\\s)(?:(?!--|\\[-)[^@#~{}.,;:!?()\\n])+))(\\{[^}\\n]*\\})(?:((\\()[^)\\n]*(\\)))|(\\()(?![^)\\n]*\\)))?",
+          "captures": {
+            "1": { "name": "keyword.other.markup.cooklang punctuation.definition.ingredient.cooklang" },
+            "2": { "name": "storage.modifier.ingredient.cooklang" },
+            "3": { "name": "variable.other.ingredient.reference.cooklang string.unquoted.ingredient.reference.cooklang" },
+            "4": { "name": "variable.other.ingredient.cooklang string.unquoted.ingredient.cooklang" },
+            "5": { "patterns": [{ "include": "#amount" }] },
+            "6": { "name": "comment.other.preparation.cooklang" },
+            "7": { "name": "punctuation.definition.preparation.begin.cooklang" },
+            "8": { "name": "punctuation.definition.preparation.end.cooklang" },
+            "9": { "name": "invalid.illegal.unclosed-preparation.cooklang" }
+          }
+        },
+        {
+          "comment": "An amount with no closing brace: the parser reads the first word only.",
+          "match": "(@)([@&?\\-+]{0,3})([\\p{L}\\p{M}\\p{N}_]+)(?:(?!--|\\[-)[^@#~{}.,;:!?()\\n])*(\\{)(?![^}\\n]*\\})",
+          "captures": {
+            "1": { "name": "keyword.other.markup.cooklang punctuation.definition.ingredient.cooklang" },
+            "2": { "name": "storage.modifier.ingredient.cooklang" },
+            "3": { "name": "variable.other.ingredient.cooklang string.unquoted.ingredient.cooklang" },
+            "4": { "name": "invalid.illegal.unclosed-amount.cooklang" }
+          }
+        },
+        {
+          "match": "(@)([@&?\\-+]{0,3})([\\p{L}\\p{M}\\p{N}_]+)",
+          "captures": {
+            "1": { "name": "keyword.other.markup.cooklang punctuation.definition.ingredient.cooklang" },
+            "2": { "name": "storage.modifier.ingredient.cooklang" },
+            "3": { "name": "variable.other.ingredient.cooklang string.unquoted.ingredient.cooklang" }
+          }
+        }
+      ]
+    },
+    "cookware": {
+      "patterns": [
+        {
+          "match": "(#)([&?]{0,3})((?!\\s)(?:(?!--|\\[-)[^@#~{}.,;:!?()\\n])+)(\\{[^}\\n]*\\})",
+          "captures": {
+            "1": { "name": "keyword.other.markup.cooklang punctuation.definition.cookware.cooklang" },
+            "2": { "name": "storage.modifier.cookware.cooklang" },
+            "3": { "name": "entity.name.type.cookware.cooklang" },
+            "4": { "patterns": [{ "include": "#amount" }] }
+          }
+        },
+        {
+          "match": "(#)([&?]{0,3})([\\p{L}\\p{M}\\p{N}_]+)(?:(?!--|\\[-)[^@#~{}.,;:!?()\\n])*(\\{)(?![^}\\n]*\\})",
+          "captures": {
+            "1": { "name": "keyword.other.markup.cooklang punctuation.definition.cookware.cooklang" },
+            "2": { "name": "storage.modifier.cookware.cooklang" },
+            "3": { "name": "entity.name.type.cookware.cooklang" },
+            "4": { "name": "invalid.illegal.unclosed-amount.cooklang" }
+          }
+        },
+        {
+          "match": "(#)([&?]{0,3})([\\p{L}\\p{M}\\p{N}_]+)",
+          "captures": {
+            "1": { "name": "keyword.other.markup.cooklang punctuation.definition.cookware.cooklang" },
+            "2": { "name": "storage.modifier.cookware.cooklang" },
+            "3": { "name": "entity.name.type.cookware.cooklang" }
+          }
+        }
+      ]
+    },
+    "timer": {
+      "patterns": [
+        {
+          "match": "(~)((?!\\s)(?:(?!--|\\[-)[^@#~{}.,;:!?()\\n])+)?(\\{[^}\\n]*\\})",
+          "captures": {
+            "1": { "name": "keyword.other.markup.cooklang punctuation.definition.timer.cooklang" },
+            "2": { "name": "entity.name.function.timer.cooklang" },
+            "3": { "patterns": [{ "include": "#amount" }] }
+          }
+        },
+        {
+          "comment": "No closing brace: not a timer to the parser, so only the brace is marked.",
+          "match": "~(?:(?!\\s)(?:(?!--|\\[-)[^@#~{}.,;:!?()\\n])+)?(\\{)(?![^}\\n]*\\})",
+          "captures": { "1": { "name": "invalid.illegal.unclosed-amount.cooklang" } }
+        }
+      ]
+    },
+    "yaml": {
+      "patterns": [
+        { "include": "#yaml-comment" },
+        { "include": "#yaml-block-scalar" },
+        { "include": "#yaml-key" },
+        { "include": "#yaml-item" }
+      ]
+    },
+    "yaml-comment": {
+      "match": "(?:^|(?<=[ \\t]))(#).*$",
+      "name": "comment.line.number-sign.yaml",
+      "captures": { "1": { "name": "punctuation.definition.comment.yaml" } }
+    },
+    "yaml-block-scalar": {
+      "begin": "^([ \\t]*)(?:(-)[ \\t]+)?((?:\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^']|'')*'|[^\\s#'\"\\-][^\\n]*?))[ \\t]*(:)[ \\t]+(?:(\\|[-+0-9]*)|(>[-+0-9]*))[ \\t]*(?:((#).*))?$",
+      "while": "^(?:\\1[ \\t]+(?=\\S)|[ \\t]*$)",
+      "beginCaptures": {
+        "2": { "name": "punctuation.definition.block.sequence.item.yaml" },
+        "3": { "name": "entity.name.tag.yaml support.type.property-name.yaml" },
+        "4": { "name": "punctuation.separator.key-value.mapping.yaml" },
+        "5": { "name": "keyword.control.flow.block-scalar.literal.yaml" },
+        "6": { "name": "keyword.control.flow.block-scalar.folded.yaml" },
+        "7": { "name": "comment.line.number-sign.yaml" },
+        "8": { "name": "punctuation.definition.comment.yaml" }
+      },
+      "contentName": "string.unquoted.block.yaml"
+    },
+    "yaml-key": {
+      "begin": "^([ \\t]*)(?:(-)[ \\t]+)?((?:\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^']|'')*'|[^\\s#'\"\\-][^\\n]*?))[ \\t]*(:)(?=[ \\t]|$)",
+      "end": "$",
+      "beginCaptures": {
+        "2": { "name": "punctuation.definition.block.sequence.item.yaml" },
+        "3": { "name": "entity.name.tag.yaml support.type.property-name.yaml" },
+        "4": { "name": "punctuation.separator.key-value.mapping.yaml" }
+      },
+      "patterns": [{ "include": "#yaml-value" }]
+    },
+    "yaml-item": {
+      "begin": "^([ \\t]*)(-)(?=[ \\t]|$)",
+      "end": "$",
+      "beginCaptures": { "2": { "name": "punctuation.definition.block.sequence.item.yaml" } },
+      "patterns": [{ "include": "#yaml-value" }]
+    },
+    "yaml-value": {
+      "patterns": [
+        { "include": "#yaml-comment" },
+        { "include": "#yaml-quoted" },
+        { "include": "#yaml-flow" },
+        {
+          "match": "(?:null|Null|NULL|~)(?=[ \\t]*$|[ \\t]+#|[ \\t]*[,\\]}])",
+          "name": "constant.language.null.yaml"
+        },
+        {
+          "match": "(?:true|True|TRUE|false|False|FALSE)(?=[ \\t]*$|[ \\t]+#|[ \\t]*[,\\]}])",
+          "name": "constant.language.boolean.yaml"
+        },
+        {
+          "match": "[-+]?(?:[0-9]*\\.[0-9]+|[0-9]+\\.[0-9]*)(?:[eE][-+]?[0-9]+)?(?=[ \\t]*$|[ \\t]+#|[ \\t]*[,\\]}])",
+          "name": "constant.numeric.float.yaml"
+        },
+        {
+          "match": "[-+]?[0-9]+(?=[ \\t]*$|[ \\t]+#|[ \\t]*[,\\]}])",
+          "name": "constant.numeric.integer.yaml"
+        },
+        {
+          "match": "[^\\s#'\"\\[\\]{}|>,][^\\n]*?(?=[ \\t]+#|[ \\t]*$)",
+          "name": "string.unquoted.plain.out.yaml",
+          "captures": { "0": { "patterns": [{ "include": "#url" }] } }
+        }
+      ]
+    },
+    "yaml-quoted": {
+      "patterns": [
+        { "match": "\"(?:[^\"\\\\]|\\\\.)*(?:\"|$)", "name": "string.quoted.double.yaml" },
+        { "match": "'(?:[^']|'')*(?:'|$)", "name": "string.quoted.single.yaml" }
+      ]
+    },
+    "yaml-flow": {
+      "comment": "One line only, as the parser reads inline lists; an unclosed [ stops at the line's end.",
+      "patterns": [
+        {
+          "begin": "\\[",
+          "end": "(\\])|$",
+          "beginCaptures": { "0": { "name": "punctuation.definition.sequence.begin.yaml" } },
+          "endCaptures": { "1": { "name": "punctuation.definition.sequence.end.yaml" } },
+          "patterns": [{ "include": "#yaml-flow-item" }]
+        },
+        {
+          "begin": "\\{",
+          "end": "(\\})|$",
+          "beginCaptures": { "0": { "name": "punctuation.definition.mapping.begin.yaml" } },
+          "endCaptures": { "1": { "name": "punctuation.definition.mapping.end.yaml" } },
+          "patterns": [{ "include": "#yaml-flow-item" }]
+        }
+      ]
+    },
+    "yaml-flow-item": {
+      "patterns": [
+        { "include": "#yaml-comment" },
+        { "include": "#yaml-quoted" },
+        { "include": "#yaml-flow" },
+        { "match": ",", "name": "punctuation.separator.sequence.yaml" },
+        { "match": ":(?=[ \\t]|$)", "name": "punctuation.separator.key-value.mapping.yaml" },
+        {
+          "match": "(?:null|Null|NULL|~)(?=[ \\t]*$|[ \\t]+#|[ \\t]*[,\\]}])",
+          "name": "constant.language.null.yaml"
+        },
+        {
+          "match": "(?:true|True|TRUE|false|False|FALSE)(?=[ \\t]*$|[ \\t]+#|[ \\t]*[,\\]}])",
+          "name": "constant.language.boolean.yaml"
+        },
+        {
+          "match": "[-+]?(?:[0-9]*\\.[0-9]+|[0-9]+\\.[0-9]*)(?:[eE][-+]?[0-9]+)?(?=[ \\t]*$|[ \\t]+#|[ \\t]*[,\\]}])",
+          "name": "constant.numeric.float.yaml"
+        },
+        {
+          "match": "[-+]?[0-9]+(?=[ \\t]*$|[ \\t]+#|[ \\t]*[,\\]}])",
+          "name": "constant.numeric.integer.yaml"
+        },
+        {
+          "match": "[^\\s#'\",\\[\\]{}][^,\\[\\]{}\\n]*?(?=[ \\t]*[,\\]}]|[ \\t]*:(?:[ \\t]|$)|[ \\t]+#|[ \\t]*$)",
+          "name": "string.unquoted.plain.in.yaml",
+          "captures": { "0": { "patterns": [{ "include": "#url" }] } }
+        }
+      ]
+    }
+  }
+}

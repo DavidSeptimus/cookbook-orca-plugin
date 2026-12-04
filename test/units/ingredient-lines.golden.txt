@@ -1,0 +1,1407 @@
+» 2 cups all-purpose flour
+  parse  q=[2] u=[cups] n=[all-purpose flour] note=[]
+  US     2 cups all-purpose flour
+  Metric 240 g (2 cups) all-purpose flour
+  ½×     1 cup all-purpose flour
+  ⅓×     ⅔ cup all-purpose flour
+  2×     4 cups all-purpose flour
+  3×     6 cups all-purpose flour
+  2× Met 480 g (4 cups) all-purpose flour
+  ¼× US  ½ cup all-purpose flour
+
+» 2 1/4 cups all-purpose flour, spooned and leveled
+  parse  q=[2 1/4] u=[cups] n=[all-purpose flour] note=[spooned and leveled]
+  US     2¼ cups all-purpose flour, spooned and leveled
+  Metric 270 g (2¼ cups) all-purpose flour, spooned and leveled
+  ½×     1 cup + 2 tbsp all-purpose flour, spooned and leveled
+  ⅓×     ¾ cup all-purpose flour, spooned and leveled
+  2×     4½ cups all-purpose flour, spooned and leveled
+  3×     7 cups all-purpose flour, spooned and leveled
+  2× Met 540 g (4½ cups) all-purpose flour, spooned and leveled
+  ¼× US  ½ cup + 1 tbsp all-purpose flour, spooned and leveled
+
+» 1 cup granulated sugar
+  parse  q=[1] u=[cup] n=[granulated sugar] note=[]
+  US     1 cup granulated sugar
+  Metric 200 g (1 cup) granulated sugar
+  ½×     ½ cup granulated sugar
+  ⅓×     ⅓ cup granulated sugar
+  2×     2 cups granulated sugar
+  3×     3 cups granulated sugar
+  2× Met 400 g (2 cups) granulated sugar
+  ¼× US  ¼ cup granulated sugar
+
+» 3/4 cup packed light brown sugar
+  parse  q=[3/4] u=[cup] n=[packed light brown sugar] note=[]
+  US     ¾ cup packed light brown sugar
+  Metric 160 g (¾ cup) packed light brown sugar
+  ½×     6 tbsp packed light brown sugar
+  ⅓×     ¼ cup packed light brown sugar
+  2×     1½ cups packed light brown sugar
+  3×     2¼ cups packed light brown sugar
+  2× Met 325 g (1½ cups) packed light brown sugar
+  ¼× US  3 tbsp packed light brown sugar
+
+» 1 cup (2 sticks) unsalted butter, softened
+  parse  q=[1] u=[cup] n=[unsalted butter] note=[2 sticks, softened]
+  US     1 cup (2 sticks) unsalted butter, softened
+  Metric 225 g (1 cup, 2 sticks) unsalted butter, softened
+  ½×     ½ cup (1 stick) unsalted butter, softened
+  ⅓×     ⅓ cup (⅔ stick) unsalted butter, softened
+  2×     2 cups (4 sticks) unsalted butter, softened
+  3×     3 cups (6 sticks) unsalted butter, softened
+  2× Met 450 g (2 cups, 4 sticks) unsalted butter, softened
+  ¼× US  ¼ cup (½ stick) unsalted butter, softened
+
+» 1/2 cup butter
+  parse  q=[1/2] u=[cup] n=[butter] note=[]
+  US     ½ cup butter
+  Metric 115 g (½ cup) butter
+  ½×     ¼ cup butter
+  ⅓×     2⅔ tbsp butter
+  2×     1 cup butter
+  3×     1½ cups butter
+  2× Met 225 g (1 cup) butter
+  ¼× US  2 tbsp butter
+
+» 1 stick butter
+  parse  q=[1] u=[stick] n=[butter] note=[]
+  US     1 stick butter
+  Metric 115 g (1 stick) butter
+  ½×     ½ stick butter
+  ⅓×     ⅓ stick butter
+  2×     2 sticks butter
+  3×     3 sticks butter
+  2× Met 225 g (2 sticks) butter
+  ¼× US  ¼ stick butter
+
+» 8 tbsp butter
+  parse  q=[8] u=[tbsp] n=[butter] note=[]
+  US     8 tbsp butter
+  Metric 8 tbsp butter
+  ½×     ¼ cup butter
+  ⅓×     2⅔ tbsp butter
+  2×     1 cup butter
+  3×     1½ cups butter
+  2× Met 240 ml butter
+  ¼× US  2 tbsp butter
+
+» 2 Tbsp olive oil
+  parse  q=[2] u=[Tbsp] n=[olive oil] note=[]
+  US     2 Tbsp olive oil
+  Metric 2 Tbsp olive oil
+  ½×     1 tbsp olive oil
+  ⅓×     2 tsp olive oil
+  2×     ¼ cup olive oil
+  3×     6 tbsp olive oil
+  2× Met 60 ml olive oil
+  ¼× US  1½ tsp olive oil
+
+» 1 T sugar
+  parse  q=[1] u=[T] n=[sugar] note=[]
+  US     1 T sugar
+  Metric 1 T sugar
+  ½×     1½ tsp sugar
+  ⅓×     1 tsp sugar
+  2×     2 tbsp sugar
+  3×     3 tbsp sugar
+  2× Met 2 tbsp sugar
+  ¼× US  ¾ tsp sugar
+
+» 1 t salt
+  parse  q=[1] u=[t] n=[salt] note=[]
+  US     1 t salt
+  Metric 1 t salt
+  ½×     ½ tsp salt
+  ⅓×     ⅓ tsp salt
+  2×     2 tsp salt
+  3×     1 tbsp salt
+  2× Met 2 tsp salt
+  ¼× US  ¼ tsp salt
+
+» 1 tbs honey
+  parse  q=[1] u=[tbs] n=[honey] note=[]
+  US     1 tbs honey
+  Metric 1 tbs honey
+  ½×     1½ tsp honey
+  ⅓×     1 tsp honey
+  2×     2 tbsp honey
+  3×     3 tbsp honey
+  2× Met 2 tbsp honey
+  ¼× US  ¾ tsp honey
+
+» 1 tbl vinegar
+  parse  q=[1] u=[tbl] n=[vinegar] note=[]
+  US     1 tbl vinegar
+  Metric 1 tbl vinegar
+  ½×     1½ tsp vinegar
+  ⅓×     1 tsp vinegar
+  2×     2 tbsp vinegar
+  3×     3 tbsp vinegar
+  2× Met 2 tbsp vinegar
+  ¼× US  ¾ tsp vinegar
+
+» 1 c. milk
+  parse  q=[1] u=[c.] n=[milk] note=[]
+  US     1 c. milk
+  Metric 240 ml milk
+  ½×     ½ cup milk
+  ⅓×     ⅓ cup milk
+  2×     2 cups milk
+  3×     3 cups milk
+  2× Met 475 ml milk
+  ¼× US  ¼ cup milk
+
+» 1 c milk
+  parse  q=[1] u=[c] n=[milk] note=[]
+  US     1 c milk
+  Metric 240 ml milk
+  ½×     ½ cup milk
+  ⅓×     ⅓ cup milk
+  2×     2 cups milk
+  3×     3 cups milk
+  2× Met 475 ml milk
+  ¼× US  ¼ cup milk
+
+» 1 C milk
+  parse  q=[1] u=[C] n=[milk] note=[]
+  US     1 C milk
+  Metric 240 ml milk
+  ½×     ½ cup milk
+  ⅓×     ⅓ cup milk
+  2×     2 cups milk
+  3×     3 cups milk
+  2× Met 475 ml milk
+  ¼× US  ¼ cup milk
+
+» 1 fl oz cream
+  parse  q=[1] u=[fl oz] n=[cream] note=[]
+  US     1 fl oz cream
+  Metric 30 ml cream
+  ½×     ½ fl oz cream
+  ⅓×     ⅓ fl oz cream
+  2×     2 fl oz cream
+  3×     3 fl oz cream
+  2× Met 60 ml cream
+  ¼× US  ¼ fl oz cream
+
+» 4 fl. oz. heavy cream
+  parse  q=[4] u=[fl. oz.] n=[heavy cream] note=[]
+  US     4 fl. oz. heavy cream
+  Metric 120 ml heavy cream
+  ½×     2 fl. oz. heavy cream
+  ⅓×     1⅓ fl. oz. heavy cream
+  2×     8 fl. oz. heavy cream
+  3×     12 fl. oz. heavy cream
+  2× Met 240 ml heavy cream
+  ¼× US  1 fl. oz. heavy cream
+
+» 8 oz cream cheese
+  parse  q=[8] u=[oz] n=[cream cheese] note=[]
+  US     8 oz cream cheese
+  Metric 225 g cream cheese
+  ½×     4 oz cream cheese
+  ⅓×     2⅔ oz cream cheese
+  2×     16 oz cream cheese
+  3×     24 oz cream cheese
+  2× Met 450 g cream cheese
+  ¼× US  2 oz cream cheese
+
+» 8 ounces cream cheese
+  parse  q=[8] u=[ounces] n=[cream cheese] note=[]
+  US     8 ounces cream cheese
+  Metric 225 g cream cheese
+  ½×     4 ounces cream cheese
+  ⅓×     2⅔ ounces cream cheese
+  2×     16 ounces cream cheese
+  3×     24 ounces cream cheese
+  2× Met 450 g cream cheese
+  ¼× US  2 ounces cream cheese
+
+» 1 lb ground beef
+  parse  q=[1] u=[lb] n=[ground beef] note=[]
+  US     1 lb ground beef
+  Metric 450 g ground beef
+  ½×     8 oz ground beef
+  ⅓×     5½ oz ground beef
+  2×     2 lb ground beef
+  3×     3 lb ground beef
+  2× Met 900 g ground beef
+  ¼× US  4 oz ground beef
+
+» 2 lbs chicken thighs
+  parse  q=[2] u=[lbs] n=[chicken thighs] note=[]
+  US     2 lbs chicken thighs
+  Metric 900 g chicken thighs
+  ½×     1 lb chicken thighs
+  ⅓×     11 oz chicken thighs
+  2×     4 lbs chicken thighs
+  3×     6 lbs chicken thighs
+  2× Met 1.8 kg chicken thighs
+  ¼× US  8 oz chicken thighs
+
+» 2# potatoes
+  parse  q=[2] u=[#] n=[potatoes] note=[]
+  US     2 lb potatoes
+  Metric 900 g potatoes
+  ½×     1 lb potatoes
+  ⅓×     11 oz potatoes
+  2×     4 lb potatoes
+  3×     6 lb potatoes
+  2× Met 1.8 kg potatoes
+  ¼× US  8 oz potatoes
+
+» 1 kg potatoes
+  parse  q=[1] u=[kg] n=[potatoes] note=[]
+  US     2¼ lb potatoes
+  Metric 1 kg potatoes
+  ½×     500 g potatoes
+  ⅓×     325 g potatoes
+  2×     2 kg potatoes
+  3×     3 kg potatoes
+  2× Met 2 kg potatoes
+  ¼× US  9 oz potatoes
+
+» 500 g plain flour
+  parse  q=[500] u=[g] n=[plain flour] note=[]
+  US     1 lb 2 oz plain flour
+  Metric 500 g plain flour
+  ½×     250 g plain flour
+  ⅓×     170 g plain flour
+  2×     1 kg plain flour
+  3×     1.5 kg plain flour
+  2× Met 1 kg plain flour
+  ¼× US  4½ oz plain flour
+
+» 500g plain flour
+  parse  q=[500] u=[g] n=[plain flour] note=[]
+  US     1 lb 2 oz plain flour
+  Metric 500 g plain flour
+  ½×     250 g plain flour
+  ⅓×     170 g plain flour
+  2×     1 kg plain flour
+  3×     1.5 kg plain flour
+  2× Met 1 kg plain flour
+  ¼× US  4½ oz plain flour
+
+» 250 ml milk
+  parse  q=[250] u=[ml] n=[milk] note=[]
+  US     1 cup + 1 tbsp milk
+  Metric 250 ml milk
+  ½×     125 ml milk
+  ⅓×     85 ml milk
+  2×     500 ml milk
+  3×     750 ml milk
+  2× Met 500 ml milk
+  ¼× US  4⅓ tbsp milk
+
+» 250ml milk
+  parse  q=[250] u=[ml] n=[milk] note=[]
+  US     1 cup + 1 tbsp milk
+  Metric 250 ml milk
+  ½×     125 ml milk
+  ⅓×     85 ml milk
+  2×     500 ml milk
+  3×     750 ml milk
+  2× Met 500 ml milk
+  ¼× US  4⅓ tbsp milk
+
+» 250 mL milk
+  parse  q=[250] u=[mL] n=[milk] note=[]
+  US     1 cup + 1 tbsp milk
+  Metric 250 mL milk
+  ½×     125 ml milk
+  ⅓×     85 ml milk
+  2×     500 ml milk
+  3×     750 ml milk
+  2× Met 500 ml milk
+  ¼× US  4⅓ tbsp milk
+
+» 1 L stock
+  parse  q=[1] u=[L] n=[stock] note=[]
+  US     4¼ cups stock
+  Metric 1 L stock
+  ½×     500 ml stock
+  ⅓×     325 ml stock
+  2×     2 L stock
+  3×     3 L stock
+  2× Met 2 L stock
+  ¼× US  1 cup + 1 tbsp stock
+
+» 1 l stock
+  parse  q=[1] u=[l] n=[stock] note=[]
+  US     4¼ cups stock
+  Metric 1 l stock
+  ½×     500 ml stock
+  ⅓×     325 ml stock
+  2×     2 L stock
+  3×     3 L stock
+  2× Met 2 L stock
+  ¼× US  1 cup + 1 tbsp stock
+
+» 2 litres water
+  parse  q=[2] u=[litres] n=[water] note=[]
+  US     8½ cups water
+  Metric 2 litres water
+  ½×     1 L water
+  ⅓×     650 ml water
+  2×     4 L water
+  3×     6 L water
+  2× Met 4 L water
+  ¼× US  2 cups + 2 tbsp water
+
+» 5 cl vodka
+  parse  q=[5] u=[cl] n=[vodka] note=[]
+  US     3½ tbsp vodka
+  Metric 5 cl vodka
+  ½×     25 ml vodka
+  ⅓×     17 ml vodka
+  2×     100 ml vodka
+  3×     150 ml vodka
+  2× Met 100 ml vodka
+  ¼× US  2½ tsp vodka
+
+» 2 dl cream
+  parse  q=[2] u=[dl] n=[cream] note=[]
+  US     ⅞ cup cream
+  Metric 2 dl cream
+  ½×     100 ml cream
+  ⅓×     65 ml cream
+  2×     400 ml cream
+  3×     600 ml cream
+  2× Met 400 ml cream
+  ¼× US  3½ tbsp cream
+
+» 1 pint milk
+  parse  q=[1] u=[pint] n=[milk] note=[]
+  US     1 pint milk
+  Metric 475 ml milk
+  ½×     ½ pint milk
+  ⅓×     ⅓ pint milk
+  2×     2 pints milk
+  3×     3 pints milk
+  2× Met 950 ml milk
+  ¼× US  ¼ pint milk
+
+» 1 UK pint milk
+  parse  q=[1] u=[UK pint] n=[milk] note=[]
+  US     2½ cups milk
+  Metric 575 ml milk
+  ½×     ½ UK pint milk
+  ⅓×     ⅓ UK pint milk
+  2×     2 UK pints milk
+  3×     3 UK pints milk
+  2× Met 1.15 L milk
+  ¼× US  ⅝ cup milk
+
+» 1 imperial pint milk
+  parse  q=[1] u=[imperial pint] n=[milk] note=[]
+  US     2½ cups milk
+  Metric 575 ml milk
+  ½×     ½ imperial pint milk
+  ⅓×     ⅓ imperial pint milk
+  2×     2 imperial pints milk
+  3×     3 imperial pints milk
+  2× Met 1.15 L milk
+  ¼× US  ⅝ cup milk
+
+» ½ pint double cream
+  parse  q=[½] u=[pint] n=[double cream] note=[]
+  US     ½ pint double cream
+  Metric 240 ml double cream
+  ½×     ¼ pint double cream
+  ⅓×     ⅓ cup double cream
+  2×     1 pint double cream
+  3×     1½ pints double cream
+  2× Met 475 ml double cream
+  ¼× US  ¼ cup double cream
+
+» 1 quart buttermilk
+  parse  q=[1] u=[quart] n=[buttermilk] note=[]
+  US     1 quart buttermilk
+  Metric 950 ml buttermilk
+  ½×     ½ quart buttermilk
+  ⅓×     ⅓ quart buttermilk
+  2×     2 quarts buttermilk
+  3×     3 quarts buttermilk
+  2× Met 1.9 L buttermilk
+  ¼× US  ¼ quart buttermilk
+
+» 1 gallon water
+  parse  q=[1] u=[gallon] n=[water] note=[]
+  US     1 gallon water
+  Metric 3.8 L water
+  ½×     ½ gallon water
+  ⅓×     ⅓ gallon water
+  2×     2 gallons water
+  3×     3 gallons water
+  2× Met 7.5 L water
+  ¼× US  ¼ gallon water
+
+» 1 pinch salt
+  parse  q=[1] u=[pinch] n=[salt] note=[]
+  US     1 pinch salt
+  Metric 1 pinch salt
+  ½×     1 pinch salt
+  ⅓×     1 pinch salt
+  2×     2 pinches salt
+  3×     3 pinches salt
+  2× Met 2 pinches salt
+  ¼× US  1 pinch salt
+
+» a pinch of salt
+  parse  q=[] u=[] n=[a pinch of salt] note=[]
+  US     a pinch of salt
+  Metric a pinch of salt
+  ½×     a pinch of salt
+  ⅓×     a pinch of salt
+  2×     a pinch of salt
+  3×     a pinch of salt
+  2× Met a pinch of salt
+  ¼× US  a pinch of salt
+
+» pinch of salt
+  parse  q=[] u=[] n=[pinch of salt] note=[]
+  US     pinch of salt
+  Metric pinch of salt
+  ½×     pinch of salt
+  ⅓×     pinch of salt
+  2×     pinch of salt
+  3×     pinch of salt
+  2× Met pinch of salt
+  ¼× US  pinch of salt
+
+» 1 dash Worcestershire sauce
+  parse  q=[1] u=[dash] n=[Worcestershire sauce] note=[]
+  US     1 dash Worcestershire sauce
+  Metric 1 dash Worcestershire sauce
+  ½×     1 dash Worcestershire sauce
+  ⅓×     1 dash Worcestershire sauce
+  2×     2 dashes Worcestershire sauce
+  3×     3 dashes Worcestershire sauce
+  2× Met 2 dashes Worcestershire sauce
+  ¼× US  1 dash Worcestershire sauce
+
+» 1 smidgen cayenne
+  parse  q=[1] u=[smidgen] n=[cayenne] note=[]
+  US     1 smidgen cayenne
+  Metric 1 smidgen cayenne
+  ½×     1 smidgen cayenne
+  ⅓×     1 smidgen cayenne
+  2×     2 smidgens cayenne
+  3×     3 smidgens cayenne
+  2× Met 2 smidgens cayenne
+  ¼× US  1 smidgen cayenne
+
+» 1 (14 oz) can diced tomatoes
+  parse  q=[1] u=[(14 oz) can] n=[diced tomatoes] note=[]
+  US     1 (14 oz) can diced tomatoes
+  Metric 1 (400 g) can diced tomatoes
+  ½×     ½ (14 oz) can diced tomatoes
+  ⅓×     ⅓ (14 oz) can diced tomatoes
+  2×     2 (14 oz) cans diced tomatoes
+  3×     3 (14 oz) cans diced tomatoes
+  2× Met 2 (400 g) cans diced tomatoes
+  ¼× US  ¼ (14 oz) can diced tomatoes
+
+» 2 (14.5 oz) cans diced tomatoes
+  parse  q=[2] u=[(14.5 oz) cans] n=[diced tomatoes] note=[]
+  US     2 (14.5 oz) cans diced tomatoes
+  Metric 2 (420 g) cans diced tomatoes
+  ½×     1 (14.5 oz) can diced tomatoes
+  ⅓×     ⅔ (14.5 oz) can diced tomatoes
+  2×     4 (14.5 oz) cans diced tomatoes
+  3×     6 (14.5 oz) cans diced tomatoes
+  2× Met 4 (420 g) cans diced tomatoes
+  ¼× US  ½ (14.5 oz) can diced tomatoes
+
+» 1 x 400 g tin chopped tomatoes
+  parse  q=[1] u=[x 400 g tin] n=[chopped tomatoes] note=[]
+  US     1 x 14 oz tin chopped tomatoes
+  Metric 1 x 400 g tin chopped tomatoes
+  ½×     ½ x 400 g tin chopped tomatoes
+  ⅓×     ⅓ x 400 g tin chopped tomatoes
+  2×     2 x 400 g tins chopped tomatoes
+  3×     3 x 400 g tins chopped tomatoes
+  2× Met 2 x 400 g tins chopped tomatoes
+  ¼× US  ¼ x 14 oz tin chopped tomatoes
+
+» 2 x 400g tins chickpeas
+  parse  q=[2] u=[x 400g tins] n=[chickpeas] note=[]
+  US     2 x 14 oz tins chickpeas
+  Metric 2 x 400g tins chickpeas
+  ½×     1 x 400g tin chickpeas
+  ⅓×     ⅔ x 400g tin chickpeas
+  2×     4 x 400g tins chickpeas
+  3×     6 x 400g tins chickpeas
+  2× Met 4 x 400g tins chickpeas
+  ¼× US  ½ x 14 oz tin chickpeas
+
+» 1 400g tin chopped tomatoes
+  parse  q=[1] u=[400g tin] n=[chopped tomatoes] note=[]
+  US     1 14 oz tin chopped tomatoes
+  Metric 1 400g tin chopped tomatoes
+  ½×     ½ 400g tin chopped tomatoes
+  ⅓×     ⅓ 400g tin chopped tomatoes
+  2×     2 400g tins chopped tomatoes
+  3×     3 400g tins chopped tomatoes
+  2× Met 2 400g tins chopped tomatoes
+  ¼× US  ¼ 14 oz tin chopped tomatoes
+
+» 1 14-ounce can coconut milk
+  parse  q=[1] u=[14-ounce can] n=[coconut milk] note=[]
+  US     1 14-ounce can coconut milk
+  Metric 1 420-ml can coconut milk
+  ½×     ½ 14-ounce can coconut milk
+  ⅓×     ⅓ 14-ounce can coconut milk
+  2×     2 14-ounce cans coconut milk
+  3×     3 14-ounce cans coconut milk
+  2× Met 2 420-ml cans coconut milk
+  ¼× US  ¼ 14-ounce can coconut milk
+
+» a 4-lb chicken
+  parse  q=[] u=[] n=[a 4-lb chicken] note=[]
+  US     a 4-lb chicken
+  Metric a 1.8-kg chicken
+  ½×     a 4-lb chicken
+  ⅓×     a 4-lb chicken
+  2×     a 4-lb chicken
+  3×     a 4-lb chicken
+  2× Met a 1.8-kg chicken
+  ¼× US  a 4-lb chicken
+
+» 1 (4 lb) whole chicken
+  parse  q=[1] u=[] n=[(4 lb) whole chicken] note=[]
+  US     1 (4 lb) whole chicken
+  Metric 1 (1.8 kg) whole chicken
+  ½×     ½ (4 lb) whole chicken
+  ⅓×     ½ (4 lb) whole chicken
+  2×     2 (4 lb) whole chicken
+  3×     3 (4 lb) whole chicken
+  2× Met 2 (1.8 kg) whole chicken
+  ¼× US  ½ (4 lb) whole chicken
+
+» 3-4 lb pork shoulder
+  parse  q=[3-4] u=[lb] n=[pork shoulder] note=[]
+  US     3–4 lb pork shoulder
+  Metric 1.35–1.8 kg pork shoulder
+  ½×     1½–2 lb pork shoulder
+  ⅓×     1–1⅓ lb pork shoulder
+  2×     6–8 lb pork shoulder
+  3×     9–12 lb pork shoulder
+  2× Met 2.7–3.6 kg pork shoulder
+  ¼× US  ¾–1 lb pork shoulder
+
+» 1½ cups milk
+  parse  q=[1½] u=[cups] n=[milk] note=[]
+  US     1½ cups milk
+  Metric 350 ml milk
+  ½×     ¾ cup milk
+  ⅓×     ½ cup milk
+  2×     3 cups milk
+  3×     4½ cups milk
+  2× Met 700 ml milk
+  ¼× US  6 tbsp milk
+
+» 1 ½ cups milk
+  parse  q=[1 ½] u=[cups] n=[milk] note=[]
+  US     1 ½ cups milk
+  Metric 350 ml milk
+  ½×     ¾ cup milk
+  ⅓×     ½ cup milk
+  2×     3 cups milk
+  3×     4½ cups milk
+  2× Met 700 ml milk
+  ¼× US  6 tbsp milk
+
+» 1½cups milk
+  parse  q=[1½] u=[cups] n=[milk] note=[]
+  US     1½ cups milk
+  Metric 350 ml milk
+  ½×     ¾ cup milk
+  ⅓×     ½ cup milk
+  2×     3 cups milk
+  3×     4½ cups milk
+  2× Met 700 ml milk
+  ¼× US  6 tbsp milk
+
+» ⅓ cup oil
+  parse  q=[⅓] u=[cup] n=[oil] note=[]
+  US     ⅓ cup oil
+  Metric 80 ml oil
+  ½×     2⅔ tbsp oil
+  ⅓×     5½ tsp oil
+  2×     ⅔ cup oil
+  3×     1 cup oil
+  2× Met 160 ml oil
+  ¼× US  4 tsp oil
+
+» 1/3 cup oil
+  parse  q=[1/3] u=[cup] n=[oil] note=[]
+  US     ⅓ cup oil
+  Metric 80 ml oil
+  ½×     2⅔ tbsp oil
+  ⅓×     5½ tsp oil
+  2×     ⅔ cup oil
+  3×     1 cup oil
+  2× Met 160 ml oil
+  ¼× US  4 tsp oil
+
+» 2-3 cloves garlic
+  parse  q=[2-3] u=[cloves] n=[garlic] note=[]
+  US     2–3 cloves garlic
+  Metric 2–3 cloves garlic
+  ½×     1–1½ cloves garlic
+  ⅓×     ⅔–1 clove garlic
+  2×     4–6 cloves garlic
+  3×     6–9 cloves garlic
+  2× Met 4–6 cloves garlic
+  ¼× US  ½–¾ clove garlic
+
+» 2 to 3 cloves garlic
+  parse  q=[2 to 3] u=[cloves] n=[garlic] note=[]
+  US     2–3 cloves garlic
+  Metric 2–3 cloves garlic
+  ½×     1–1½ cloves garlic
+  ⅓×     ⅔–1 clove garlic
+  2×     4–6 cloves garlic
+  3×     6–9 cloves garlic
+  2× Met 4–6 cloves garlic
+  ¼× US  ½–¾ clove garlic
+
+» 2–3 tbsp lemon juice
+  parse  q=[2–3] u=[tbsp] n=[lemon juice] note=[]
+  US     2–3 tbsp lemon juice
+  Metric 2–3 tbsp lemon juice
+  ½×     1–1½ tbsp lemon juice
+  ⅓×     2–3 tsp lemon juice
+  2×     4–6 tbsp lemon juice
+  3×     6–9 tbsp lemon juice
+  2× Met 60–90 ml lemon juice
+  ¼× US  1½–2¼ tsp lemon juice
+
+» 1 clove garlic
+  parse  q=[1] u=[clove] n=[garlic] note=[]
+  US     1 clove garlic
+  Metric 1 clove garlic
+  ½×     ½ clove garlic
+  ⅓×     ⅓ clove garlic
+  2×     2 cloves garlic
+  3×     3 cloves garlic
+  2× Met 2 cloves garlic
+  ¼× US  ¼ clove garlic
+
+» 3 cloves garlic, minced
+  parse  q=[3] u=[cloves] n=[garlic] note=[minced]
+  US     3 cloves garlic, minced
+  Metric 3 cloves garlic, minced
+  ½×     1½ cloves garlic, minced
+  ⅓×     1 clove garlic, minced
+  2×     6 cloves garlic, minced
+  3×     9 cloves garlic, minced
+  2× Met 6 cloves garlic, minced
+  ¼× US  ¾ clove garlic, minced
+
+» 2 large eggs
+  parse  q=[2] u=[] n=[large eggs] note=[]
+  US     2 large eggs
+  Metric 2 large eggs
+  ½×     1 large egg
+  ⅓×     ½ large egg
+  2×     4 large eggs
+  3×     6 large eggs
+  2× Met 4 large eggs
+  ¼× US  ½ large egg
+
+» 1 egg
+  parse  q=[1] u=[] n=[egg] note=[]
+  US     1 egg
+  Metric 1 egg
+  ½×     ½ egg
+  ⅓×     ½ egg
+  2×     2 eggs
+  3×     3 eggs
+  2× Met 2 eggs
+  ¼× US  ½ egg
+
+» 3 eggs
+  parse  q=[3] u=[] n=[eggs] note=[]
+  US     3 eggs
+  Metric 3 eggs
+  ½×     1½ eggs
+  ⅓×     1 egg
+  2×     6 eggs
+  3×     9 eggs
+  2× Met 6 eggs
+  ¼× US  1 egg
+
+» 1 egg yolk
+  parse  q=[1] u=[] n=[egg yolk] note=[]
+  US     1 egg yolk
+  Metric 1 egg yolk
+  ½×     ½ egg yolk
+  ⅓×     ½ egg yolk
+  2×     2 egg yolks
+  3×     3 egg yolks
+  2× Met 2 egg yolks
+  ¼× US  ½ egg yolk
+
+» 1/2 onion, diced
+  parse  q=[1/2] u=[] n=[onion] note=[diced]
+  US     ½ onion, diced
+  Metric ½ onion, diced
+  ½×     ½ onion, diced
+  ⅓×     ½ onion, diced
+  2×     1 onion, diced
+  3×     1½ onions, diced
+  2× Met 1 onion, diced
+  ¼× US  ½ onion, diced
+
+» 1 medium onion
+  parse  q=[1] u=[] n=[medium onion] note=[]
+  US     1 medium onion
+  Metric 1 medium onion
+  ½×     ½ medium onion
+  ⅓×     ½ medium onion
+  2×     2 medium onions
+  3×     3 medium onions
+  2× Met 2 medium onions
+  ¼× US  ½ medium onion
+
+» 2 onions
+  parse  q=[2] u=[] n=[onions] note=[]
+  US     2 onions
+  Metric 2 onions
+  ½×     1 onion
+  ⅓×     ½ onion
+  2×     4 onions
+  3×     6 onions
+  2× Met 4 onions
+  ¼× US  ½ onion
+
+» 1 knob butter
+  parse  q=[1] u=[knob] n=[butter] note=[]
+  US     1 knob butter
+  Metric 1 knob butter
+  ½×     ½ knob butter
+  ⅓×     ⅓ knob butter
+  2×     2 knobs butter
+  3×     3 knobs butter
+  2× Met 2 knobs butter
+  ¼× US  ¼ knob butter
+
+» 1 knob of ginger
+  parse  q=[1] u=[knob] n=[ginger] note=[]
+  US     1 knob ginger
+  Metric 1 knob ginger
+  ½×     ½ knob ginger
+  ⅓×     ⅓ knob ginger
+  2×     2 knobs ginger
+  3×     3 knobs ginger
+  2× Met 2 knobs ginger
+  ¼× US  ¼ knob ginger
+
+» 2 tsp baking powder
+  parse  q=[2] u=[tsp] n=[baking powder] note=[]
+  US     2 tsp baking powder
+  Metric 2 tsp baking powder
+  ½×     1 tsp baking powder
+  ⅓×     ⅔ tsp baking powder
+  2×     4 tsp baking powder
+  3×     2 tbsp baking powder
+  2× Met 4 tsp baking powder
+  ¼× US  ½ tsp baking powder
+
+» 1 tsp baking soda
+  parse  q=[1] u=[tsp] n=[baking soda] note=[]
+  US     1 tsp baking soda
+  Metric 1 tsp baking soda
+  ½×     ½ tsp baking soda
+  ⅓×     ⅓ tsp baking soda
+  2×     2 tsp baking soda
+  3×     1 tbsp baking soda
+  2× Met 2 tsp baking soda
+  ¼× US  ¼ tsp baking soda
+
+» 1 packet (7 g) dried yeast
+  parse  q=[1] u=[packet] n=[dried yeast] note=[7 g]
+  US     1 packet (7 g) dried yeast
+  Metric 1 packet (7 g) dried yeast
+  ½×     ½ packet (3.5 g) dried yeast
+  ⅓×     ⅓ packet (2.3 g) dried yeast
+  2×     2 packets (14 g) dried yeast
+  3×     3 packets (21 g) dried yeast
+  2× Met 2 packets (14 g) dried yeast
+  ¼× US  ¼ packet (1.75 g) dried yeast
+
+» 2 1/4 tsp active dry yeast
+  parse  q=[2 1/4] u=[tsp] n=[active dry yeast] note=[]
+  US     2¼ tsp active dry yeast
+  Metric 2¼ tsp active dry yeast
+  ½×     1⅛ tsp active dry yeast
+  ⅓×     ¾ tsp active dry yeast
+  2×     1½ tbsp active dry yeast
+  3×     2⅓ tbsp active dry yeast
+  2× Met 1½ tbsp active dry yeast
+  ¼× US  ½ tsp + a pinch active dry yeast
+
+» 1 tsp vanilla extract
+  parse  q=[1] u=[tsp] n=[vanilla extract] note=[]
+  US     1 tsp vanilla extract
+  Metric 1 tsp vanilla extract
+  ½×     ½ tsp vanilla extract
+  ⅓×     ⅓ tsp vanilla extract
+  2×     2 tsp vanilla extract
+  3×     1 tbsp vanilla extract
+  2× Met 2 tsp vanilla extract
+  ¼× US  ¼ tsp vanilla extract
+
+» 1 tsp salt
+  parse  q=[1] u=[tsp] n=[salt] note=[]
+  US     1 tsp salt
+  Metric 1 tsp salt
+  ½×     ½ tsp salt
+  ⅓×     ⅓ tsp salt
+  2×     2 tsp salt
+  3×     1 tbsp salt
+  2× Met 2 tsp salt
+  ¼× US  ¼ tsp salt
+
+» salt to taste
+  parse  q=[] u=[] n=[salt to taste] note=[]
+  US     salt to taste
+  Metric salt to taste
+  ½×     salt to taste
+  ⅓×     salt to taste
+  2×     salt to taste
+  3×     salt to taste
+  2× Met salt to taste
+  ¼× US  salt to taste
+
+» salt and pepper, to taste
+  parse  q=[] u=[] n=[salt and pepper] note=[to taste]
+  US     salt and pepper, to taste
+  Metric salt and pepper, to taste
+  ½×     salt and pepper, to taste
+  ⅓×     salt and pepper, to taste
+  2×     salt and pepper, to taste
+  3×     salt and pepper, to taste
+  2× Met salt and pepper, to taste
+  ¼× US  salt and pepper, to taste
+
+» 1 tbsp dessert spoon sugar
+  parse  q=[1] u=[tbsp] n=[dessert spoon sugar] note=[]
+  US     1 tbsp dessert spoon sugar
+  Metric 1 tbsp dessert spoon sugar
+  ½×     1½ tsp dessert spoon sugar
+  ⅓×     1 tsp dessert spoon sugar
+  2×     2 tbsp dessert spoon sugar
+  3×     3 tbsp dessert spoon sugar
+  2× Met 2 tbsp dessert spoon sugar
+  ¼× US  ¾ tsp dessert spoon sugar
+
+» 1 dessertspoon sugar
+  parse  q=[1] u=[dessertspoon] n=[sugar] note=[]
+  US     1 dessertspoon sugar
+  Metric 1 dessertspoon sugar
+  ½×     1 tsp sugar
+  ⅓×     ⅔ tsp sugar
+  2×     4 tsp sugar
+  3×     2 tbsp sugar
+  2× Met 4 tsp sugar
+  ¼× US  ½ tsp sugar
+
+» 2 heaped tbsp cocoa
+  parse  q=[2] u=[heaped tbsp] n=[cocoa] note=[]
+  US     2 heaped tbsp cocoa
+  Metric 2 heaped tbsp cocoa
+  ½×     1 heaped tbsp cocoa
+  ⅓×     ⅔ heaped tbsp cocoa
+  2×     4 heaped tbsp cocoa
+  3×     6 heaped tbsp cocoa
+  2× Met 4 heaped tbsp cocoa
+  ¼× US  ½ heaped tbsp cocoa
+
+» 1 heaping cup spinach
+  parse  q=[1] u=[heaping cup] n=[spinach] note=[]
+  US     1 heaping cup spinach
+  Metric heaping 240 ml spinach
+  ½×     ½ heaping cup spinach
+  ⅓×     ⅓ heaping cup spinach
+  2×     2 heaping cups spinach
+  3×     3 heaping cups spinach
+  2× Met heaping 475 ml spinach
+  ¼× US  ¼ heaping cup spinach
+
+» 1 level tsp salt
+  parse  q=[1] u=[level tsp] n=[salt] note=[]
+  US     1 level tsp salt
+  Metric 1 level tsp salt
+  ½×     ½ level tsp salt
+  ⅓×     ⅓ level tsp salt
+  2×     2 level tsp salt
+  3×     3 level tsp salt
+  2× Met 2 level tsp salt
+  ¼× US  ¼ level tsp salt
+
+» 1 cup chopped walnuts (4 oz)
+  parse  q=[1] u=[cup] n=[chopped walnuts] note=[4 oz]
+  US     1 cup (4 oz) chopped walnuts
+  Metric 240 ml (115 g) chopped walnuts
+  ½×     ½ cup (2 oz) chopped walnuts
+  ⅓×     ⅓ cup (1⅓ oz) chopped walnuts
+  2×     2 cups (8 oz) chopped walnuts
+  3×     3 cups (12 oz) chopped walnuts
+  2× Met 475 ml (225 g) chopped walnuts
+  ¼× US  ¼ cup (1 oz) chopped walnuts
+
+» 1 cup chopped walnuts (115 g)
+  parse  q=[1] u=[cup] n=[chopped walnuts] note=[115 g]
+  US     1 cup chopped walnuts
+  Metric 115 g chopped walnuts
+  ½×     ½ cup (58 g) chopped walnuts
+  ⅓×     ⅓ cup (38 g) chopped walnuts
+  2×     2 cups (230 g) chopped walnuts
+  3×     3 cups (350 g) chopped walnuts
+  2× Met 230 g chopped walnuts
+  ¼× US  ¼ cup chopped walnuts
+
+» 4 oz (115 g) dark chocolate
+  parse  q=[4] u=[oz] n=[dark chocolate] note=[115 g]
+  US     4 oz dark chocolate
+  Metric 115 g dark chocolate
+  ½×     2 oz (58 g) dark chocolate
+  ⅓×     1⅓ oz (38 g) dark chocolate
+  2×     8 oz (230 g) dark chocolate
+  3×     12 oz (350 g) dark chocolate
+  2× Met 230 g dark chocolate
+  ¼× US  1 oz dark chocolate
+
+» 200g/7oz dark chocolate
+  parse  q=[200] u=[g] n=[dark chocolate] note=[7oz]
+  US     7 oz dark chocolate
+  Metric 200 g dark chocolate
+  ½×     100 g (3½ oz) dark chocolate
+  ⅓×     65 g (2⅓ oz) dark chocolate
+  2×     400 g (14 oz) dark chocolate
+  3×     600 g (21 oz) dark chocolate
+  2× Met 400 g dark chocolate
+  ¼× US  1¾ oz dark chocolate
+
+» 1 lb 2 oz flour
+  parse  q=[1 lb 2 oz] u=[] n=[flour] note=[]
+  US     1 lb 2 oz flour
+  Metric 500 g flour
+  ½×     9 oz flour
+  ⅓×     6 oz flour
+  2×     2¼ lb flour
+  3×     3½ lb flour
+  2× Met 1 kg flour
+  ¼× US  4½ oz flour
+
+» 1 1/2 lb beef
+  parse  q=[1 1/2] u=[lb] n=[beef] note=[]
+  US     1½ lb beef
+  Metric 675 g beef
+  ½×     12 oz beef
+  ⅓×     8 oz beef
+  2×     3 lb beef
+  3×     4½ lb beef
+  2× Met 1.35 kg beef
+  ¼× US  6 oz beef
+
+» 12 oz beer
+  parse  q=[12] u=[oz] n=[beer] note=[]
+  US     12 oz beer
+  Metric 350 ml beer
+  ½×     6 oz beer
+  ⅓×     4 oz beer
+  2×     24 oz beer
+  3×     36 oz beer
+  2× Met 700 ml beer
+  ¼× US  3 oz beer
+
+» 1 bottle (750 ml) red wine
+  parse  q=[1] u=[bottle] n=[red wine] note=[750 ml]
+  US     1 bottle (3¼ cups) red wine
+  Metric 1 bottle (750 ml) red wine
+  ½×     ½ bottle (375 ml) red wine
+  ⅓×     ⅓ bottle (250 ml) red wine
+  2×     2 bottles (1.5 L) red wine
+  3×     3 bottles (2.2 L) red wine
+  2× Met 2 bottles (1.5 L) red wine
+  ¼× US  ¼ bottle (⅔ cup + 2 tbsp) red wine
+
+» 1 9-inch pie crust
+  parse  q=[1] u=[] n=[9-inch pie crust] note=[]
+  US     1 9-inch pie crust
+  Metric 1 23-cm pie crust
+  ½×     ½ 9-inch pie crust
+  ⅓×     ½ 9-inch pie crust
+  2×     2 9-inch pie crusts
+  3×     3 9-inch pie crusts
+  2× Met 2 23-cm pie crusts
+  ¼× US  ½ 9-inch pie crust
+
+» 1 tsp kosher salt (or 1/2 tsp table salt)
+  parse  q=[1] u=[tsp] n=[kosher salt] note=[or 1/2 tsp table salt]
+  US     1 tsp kosher salt, or 1/2 tsp table salt
+  Metric 1 tsp kosher salt, or 1/2 tsp table salt
+  ½×     ½ tsp kosher salt, or ¼ tsp table salt
+  ⅓×     ⅓ tsp kosher salt, or ⅙ tsp table salt
+  2×     2 tsp kosher salt, or 1 tsp table salt
+  3×     1 tbsp kosher salt, or 1½ tsp table salt
+  2× Met 2 tsp kosher salt, or 1 tsp table salt
+  ¼× US  ¼ tsp kosher salt, or ⅛ tsp table salt
+
+» 1 cup water, plus 2 tbsp
+  parse  q=[1] u=[cup] n=[water] note=[plus 2 tbsp]
+  US     1 cup water, plus 2 tbsp
+  Metric 240 ml water, plus 2 tbsp
+  ½×     ½ cup water, plus 1 tbsp
+  ⅓×     ⅓ cup water, plus 2 tsp
+  2×     2 cups water, plus ¼ cup
+  3×     3 cups water, plus 6 tbsp
+  2× Met 475 ml water, plus 60 ml
+  ¼× US  ¼ cup water, plus 1½ tsp
+
+» 0.5 cup milk
+  parse  q=[0.5] u=[cup] n=[milk] note=[]
+  US     0.5 cup milk
+  Metric 120 ml milk
+  ½×     ¼ cup milk
+  ⅓×     2⅔ tbsp milk
+  2×     1 cup milk
+  3×     1½ cups milk
+  2× Met 240 ml milk
+  ¼× US  2 tbsp milk
+
+» .5 cup milk
+  parse  q=[.5] u=[cup] n=[milk] note=[]
+  US     .5 cup milk
+  Metric 120 ml milk
+  ½×     ¼ cup milk
+  ⅓×     2⅔ tbsp milk
+  2×     1 cup milk
+  3×     1½ cups milk
+  2× Met 240 ml milk
+  ¼× US  2 tbsp milk
+
+» 1,5 kg potatoes
+  parse  q=[1,5] u=[kg] n=[potatoes] note=[]
+  US     3⅓ lb potatoes
+  Metric 1,5 kg potatoes
+  ½×     750 g potatoes
+  ⅓×     500 g potatoes
+  2×     3 kg potatoes
+  3×     4,5 kg potatoes
+  2× Met 3 kg potatoes
+  ¼× US  13 oz potatoes
+
+» 2 cups (480 ml) milk
+  parse  q=[2] u=[cups] n=[milk] note=[480 ml]
+  US     2 cups milk
+  Metric 480 ml milk
+  ½×     1 cup (240 ml) milk
+  ⅓×     ⅔ cup (160 ml) milk
+  2×     4 cups (960 ml) milk
+  3×     6 cups (1.45 L) milk
+  2× Met 960 ml milk
+  ¼× US  ½ cup milk
+
+» 1 cup (240 ml) milk
+  parse  q=[1] u=[cup] n=[milk] note=[240 ml]
+  US     1 cup milk
+  Metric 240 ml milk
+  ½×     ½ cup (120 ml) milk
+  ⅓×     ⅓ cup (80 ml) milk
+  2×     2 cups (480 ml) milk
+  3×     3 cups (720 ml) milk
+  2× Met 480 ml milk
+  ¼× US  ¼ cup milk
+
+» 1 cup (250 ml) milk
+  parse  q=[1] u=[cup] n=[milk] note=[250 ml]
+  US     1 cup milk
+  Metric 250 ml milk
+  ½×     ½ cup (125 ml) milk
+  ⅓×     ⅓ cup (85 ml) milk
+  2×     2 cups (500 ml) milk
+  3×     3 cups (750 ml) milk
+  2× Met 500 ml milk
+  ¼× US  ¼ cup milk
+
+» 1/8 tsp cayenne
+  parse  q=[1/8] u=[tsp] n=[cayenne] note=[]
+  US     ⅛ tsp cayenne
+  Metric ⅛ tsp cayenne
+  ½×     pinch cayenne
+  ⅓×     smidgen cayenne
+  2×     ¼ tsp cayenne
+  3×     ⅜ tsp cayenne
+  2× Met ¼ tsp cayenne
+  ¼× US  smidgen cayenne
+
+» 1/16 tsp cayenne
+  parse  q=[1/16] u=[tsp] n=[cayenne] note=[]
+  US     1/16 tsp cayenne
+  Metric 1/16 tsp cayenne
+  ½×     smidgen cayenne
+  ⅓×     smidgen cayenne
+  2×     ⅛ tsp cayenne
+  3×     ⅛ tsp + a pinch cayenne
+  2× Met ⅛ tsp cayenne
+  ¼× US  smidgen cayenne
+
+» 2 sprigs thyme
+  parse  q=[2] u=[sprigs] n=[thyme] note=[]
+  US     2 sprigs thyme
+  Metric 2 sprigs thyme
+  ½×     1 sprig thyme
+  ⅓×     ⅔ sprig thyme
+  2×     4 sprigs thyme
+  3×     6 sprigs thyme
+  2× Met 4 sprigs thyme
+  ¼× US  ½ sprig thyme
+
+» 1 bunch cilantro
+  parse  q=[1] u=[bunch] n=[cilantro] note=[]
+  US     1 bunch cilantro
+  Metric 1 bunch cilantro
+  ½×     ½ bunch cilantro
+  ⅓×     ⅓ bunch cilantro
+  2×     2 bunches cilantro
+  3×     3 bunches cilantro
+  2× Met 2 bunches cilantro
+  ¼× US  ¼ bunch cilantro
+
+» 1 head lettuce
+  parse  q=[1] u=[head] n=[lettuce] note=[]
+  US     1 head lettuce
+  Metric 1 head lettuce
+  ½×     ½ head lettuce
+  ⅓×     ⅓ head lettuce
+  2×     2 heads lettuce
+  3×     3 heads lettuce
+  2× Met 2 heads lettuce
+  ¼× US  ¼ head lettuce
+
+» 4 slices bacon
+  parse  q=[4] u=[slices] n=[bacon] note=[]
+  US     4 slices bacon
+  Metric 4 slices bacon
+  ½×     2 slices bacon
+  ⅓×     1⅓ slices bacon
+  2×     8 slices bacon
+  3×     12 slices bacon
+  2× Met 8 slices bacon
+  ¼× US  1 slice bacon
+
+» 1 can black beans
+  parse  q=[1] u=[can] n=[black beans] note=[]
+  US     1 can black beans
+  Metric 1 can black beans
+  ½×     ½ can black beans
+  ⅓×     ⅓ can black beans
+  2×     2 cans black beans
+  3×     3 cans black beans
+  2× Met 2 cans black beans
+  ¼× US  ¼ can black beans
+
+» 3 tablespoons butter
+  parse  q=[3] u=[tablespoons] n=[butter] note=[]
+  US     3 tablespoons butter
+  Metric 3 tablespoons butter
+  ½×     1½ tbsp butter
+  ⅓×     1 tbsp butter
+  2×     6 tbsp butter
+  3×     ½ cup + 1 tbsp butter
+  2× Met 90 ml butter
+  ¼× US  2¼ tsp butter
+
+» 1 tablespoon butter
+  parse  q=[1] u=[tablespoon] n=[butter] note=[]
+  US     1 tablespoon butter
+  Metric 1 tablespoon butter
+  ½×     1½ tsp butter
+  ⅓×     1 tsp butter
+  2×     2 tbsp butter
+  3×     3 tbsp butter
+  2× Met 2 tbsp butter
+  ¼× US  ¾ tsp butter
+
+» 3 teaspoons salt
+  parse  q=[3] u=[teaspoons] n=[salt] note=[]
+  US     3 teaspoons salt
+  Metric 3 teaspoons salt
+  ½×     1½ tsp salt
+  ⅓×     1 tsp salt
+  2×     2 tbsp salt
+  3×     3 tbsp salt
+  2× Met 2 tbsp salt
+  ¼× US  ¾ tsp salt
+
+» 16 tbsp butter
+  parse  q=[16] u=[tbsp] n=[butter] note=[]
+  US     16 tbsp butter
+  Metric 16 tbsp butter
+  ½×     ½ cup butter
+  ⅓×     ⅓ cup butter
+  2×     2 cups butter
+  3×     3 cups butter
+  2× Met 475 ml butter
+  ¼× US  ¼ cup butter
+
+» 48 tsp sugar
+  parse  q=[48] u=[tsp] n=[sugar] note=[]
+  US     48 tsp sugar
+  Metric 48 tsp sugar
+  ½×     ½ cup sugar
+  ⅓×     ⅓ cup sugar
+  2×     2 cups sugar
+  3×     3 cups sugar
+  2× Met 475 ml sugar
+  ¼× US  ¼ cup sugar
+
+» 6 cups chicken stock
+  parse  q=[6] u=[cups] n=[chicken stock] note=[]
+  US     6 cups chicken stock
+  Metric 1.4 L chicken stock
+  ½×     3 cups chicken stock
+  ⅓×     2 cups chicken stock
+  2×     12 cups chicken stock
+  3×     18 cups chicken stock
+  2× Met 2.8 L chicken stock
+  ¼× US  1½ cups chicken stock
+
+» 4 quarts water
+  parse  q=[4] u=[quarts] n=[water] note=[]
+  US     4 quarts water
+  Metric 3.8 L water
+  ½×     2 quarts water
+  ⅓×     1⅓ quarts water
+  2×     8 quarts water
+  3×     12 quarts water
+  2× Met 7.5 L water
+  ¼× US  1 quart water
+
+» 1 envelope gelatin
+  parse  q=[1] u=[envelope] n=[gelatin] note=[]
+  US     1 envelope gelatin
+  Metric 1 envelope gelatin
+  ½×     ½ envelope gelatin
+  ⅓×     ⅓ envelope gelatin
+  2×     2 envelopes gelatin
+  3×     3 envelopes gelatin
+  2× Met 2 envelopes gelatin
+  ¼× US  ¼ envelope gelatin
+
+» 1 sheet puff pastry
+  parse  q=[1] u=[sheet] n=[puff pastry] note=[]
+  US     1 sheet puff pastry
+  Metric 1 sheet puff pastry
+  ½×     ½ sheet puff pastry
+  ⅓×     ⅓ sheet puff pastry
+  2×     2 sheets puff pastry
+  3×     3 sheets puff pastry
+  2× Met 2 sheets puff pastry
+  ¼× US  ¼ sheet puff pastry
+
+» 2 g saffron
+  parse  q=[2] u=[g] n=[saffron] note=[]
+  US     2 g saffron
+  Metric 2 g saffron
+  ½×     1 g saffron
+  ⅓×     0.65 g saffron
+  2×     4 g saffron
+  3×     6 g saffron
+  2× Met 4 g saffron
+  ¼× US  0.5 g saffron
+
+» 15 g salt
+  parse  q=[15] u=[g] n=[salt] note=[]
+  US     1 oz salt
+  Metric 15 g salt
+  ½×     7.5 g salt
+  ⅓×     5 g salt
+  2×     30 g salt
+  3×     45 g salt
+  2× Met 30 g salt
+  ¼× US  3.8 g salt
+
+» 1 g salt
+  parse  q=[1] u=[g] n=[salt] note=[]
+  US     1 g salt
+  Metric 1 g salt
+  ½×     0.5 g salt
+  ⅓×     0.34 g salt
+  2×     2 g salt
+  3×     3 g salt
+  2× Met 2 g salt
+  ¼× US  0.25 g salt
+
+» 120 g flour
+  parse  q=[120] u=[g] n=[flour] note=[]
+  US     4¼ oz flour
+  Metric 120 g flour
+  ½×     60 g flour
+  ⅓×     40 g flour
+  2×     240 g flour
+  3×     360 g flour
+  2× Met 240 g flour
+  ¼× US  1 oz flour
+
+» 1250 g flour
+  parse  q=[1250] u=[g] n=[flour] note=[]
+  US     2¾ lb flour
+  Metric 1250 g flour
+  ½×     625 g flour
+  ⅓×     425 g flour
+  2×     2.5 kg flour
+  3×     3.8 kg flour
+  2× Met 2.5 kg flour
+  ¼× US  11 oz flour
+
+» 900 ml water
+  parse  q=[900] u=[ml] n=[water] note=[]
+  US     3¾ cups water
+  Metric 900 ml water
+  ½×     450 ml water
+  ⅓×     300 ml water
+  2×     1.8 L water
+  3×     2.7 L water
+  2× Met 1.8 L water
+  ¼× US  ¾ cup + 3 tbsp water
+
+» 3 oz parmesan
+  parse  q=[3] u=[oz] n=[parmesan] note=[]
+  US     3 oz parmesan
+  Metric 85 g parmesan
+  ½×     1½ oz parmesan
+  ⅓×     1 oz parmesan
+  2×     6 oz parmesan
+  3×     9 oz parmesan
+  2× Met 170 g parmesan
+  ¼× US  ¾ oz parmesan
+
+» 2 oz butter
+  parse  q=[2] u=[oz] n=[butter] note=[]
+  US     2 oz butter
+  Metric 56 g butter
+  ½×     1 oz butter
+  ⅓×     ⅔ oz butter
+  2×     4 oz butter
+  3×     6 oz butter
+  2× Met 115 g butter
+  ¼× US  ½ oz butter
+
+» 1 ounce chocolate
+  parse  q=[1] u=[ounce] n=[chocolate] note=[]
+  US     1 ounce chocolate
+  Metric 28 g chocolate
+  ½×     ½ ounce chocolate
+  ⅓×     ⅓ ounce chocolate
+  2×     2 ounces chocolate
+  3×     3 ounces chocolate
+  2× Met 56 g chocolate
+  ¼× US  ¼ ounce chocolate

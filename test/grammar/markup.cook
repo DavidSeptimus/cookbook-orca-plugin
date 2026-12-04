@@ -1,0 +1,175 @@
+-- Our own cases, and cases derived from cooklang/CookVSCode's grammar and test recipes (MIT, see
+-- THIRD-PARTY-NOTICES.md). Where the two differ, the grammar follows our parser
+-- (src/formats/cooklang/syntax.ts), so the Source view shows what the card reads.
+
+-- Ingredient modifiers: optional, reference, hidden, new.
+Add @?chilli flakes{1/2%tsp}, @&flour{}, @-salt and @+egg{1}.
+--  ^ punctuation.definition.ingredient.cooklang
+--   ^ storage.modifier.ingredient.cooklang
+--    ^^^^^^^^^^^^^ variable.other.ingredient.cooklang
+--                             ^ storage.modifier.ingredient.cooklang
+--                              ^^^^^ variable.other.ingredient.cooklang
+--                                        ^ storage.modifier.ingredient.cooklang
+--                                         ^^^^ variable.other.ingredient.cooklang
+--                                                   ^ storage.modifier.ingredient.cooklang
+--                                                    ^^^ variable.other.ingredient.cooklang
+
+-- Cookware takes ? and & only.
+Use a #?sieve and a #&pan{}.
+--    ^ punctuation.definition.cookware.cooklang
+--     ^ storage.modifier.cookware.cooklang
+--      ^^^^^ entity.name.type.cookware.cooklang
+--                   ^ storage.modifier.cookware.cooklang
+--                    ^^^ entity.name.type.cookware.cooklang
+
+-- A fixed amount, which doesn't scale.
+Add @salt{=1%tsp}.
+--        ^ storage.modifier.fixed.cooklang
+--         ^ constant.numeric.quantity.cooklang
+--          ^ punctuation.separator.unit.cooklang
+--           ^^^ keyword.other.unit.cooklang
+
+-- Recipe references, with the path as part of the name.
+Spoon over @./sauces/Hollandaise{150%g} and @../Base/Pizza dough{1}.
+--         ^ punctuation.definition.ingredient.cooklang
+--          ^^^^^^^^^^^^^^^^^^^^ variable.other.ingredient.reference.cooklang
+--                              ^ punctuation.definition.amount.begin.cooklang
+--                                           ^^^^^^^^^^^^^^^^^^^ variable.other.ingredient.reference.cooklang
+
+-- A multi-word name can't run across punctuation, so only @salt is an ingredient here.
+Add @salt, then the eggs{2}.
+--   ^^^^ variable.other.ingredient.cooklang
+--       ^^^^^^^^^^^^^^^^^^^ - variable.other.ingredient - constant.numeric - invalid
+
+-- ... nor across a comment.
+Add @salt -- and pepper{1}
+--   ^^^^ variable.other.ingredient.cooklang
+--        ^^^^^^^^^^^^^^^^ comment.line.double-dash.cooklang - variable
+
+-- Unicode names, one word and several, including a combining accent.
+Fold in @crème fraîche{2%tbsp} and a @jalapeño.
+--       ^^^^^^^^^^^^^ variable.other.ingredient.cooklang
+--                                    ^^^^^^^^ variable.other.ingredient.cooklang
+Add @café{1} and @ñame.
+--   ^^^^^ variable.other.ingredient.cooklang
+--                 ^^^^ variable.other.ingredient.cooklang
+
+-- Not mentions: a sigil followed by a space, doubled sigils, a timer without braces.
+Edge: @ salt, @@ double, ## double, ~~ double, ~timer without duration.
+--    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ - variable - entity - invalid
+
+-- A note in parentheses only follows an amount; after a bare name it's plain text.
+With modifiers: @onions(diced) @garlic{}(minced)
+--               ^^^^^^ variable.other.ingredient.cooklang
+--                     ^^^^^^^ - comment - invalid
+--                                      ^^^^^^^^ comment.other.preparation.cooklang
+
+-- Empty and odd amounts. Alternatives after the unit (CookVSCode's cup|250%ml) aren't in the
+-- spec: the parser reads cup|250%ml as the unit, and so does the grammar.
+Add @ingredient{} @ingredient{%} @vegetables{@amount} @dough{1/2%cup|250%ml}
+--             ^^ punctuation.definition.amount
+--                            ^ punctuation.separator.unit.cooklang
+--                                           ^^^^^^^ constant.numeric.quantity.cooklang
+--                                                               ^^^^^^^^^^ keyword.other.unit.cooklang - invalid
+
+-- Ranges stay one quantity.
+Bake for ~bake{45-50%minutes}, then ~{10%min}. Rest ~cooking time{30%min}.
+--       ^ punctuation.definition.timer.cooklang
+--        ^^^^ entity.name.function.timer.cooklang
+--             ^^^^^ constant.numeric.quantity.cooklang
+--                                   ^ punctuation.definition.amount.begin.cooklang
+--                                                   ^^^^^^^^^^^^ entity.name.function.timer.cooklang
+
+-- An empty timer isn't marked: Orca closes the brace as you type it, so `~{}` would flash red
+-- before every duration.
+Wait ~{}.
+--   ^^^ - invalid
+
+-- An unclosed brace is marked where it opens; the rest is plain, as the parser reads it.
+Add @incomplete{ and #equipment{unclosed and ~timer{unclosed duration
+--   ^^^^^^^^^^ variable.other.ingredient.cooklang
+--             ^ invalid.illegal.unclosed-amount.cooklang
+--                    ^^^^^^^^^ entity.name.type.cookware.cooklang
+--                             ^ invalid.illegal.unclosed-amount.cooklang
+--                                           ^^^^^^ - entity.name.function
+--                                                 ^ invalid.illegal.unclosed-amount.cooklang
+--                                                  ^^^^^^^^^^^^^^^^^ - invalid
+
+-- Several mentions on a line, and a comment after the last.
+Mix @flour{2%cups} with @water{300%ml} in #bowl using #whisk for ~{5%minutes}. -- whisk well
+--   ^^^^^ variable.other.ingredient.cooklang
+--                       ^^^^^ variable.other.ingredient.cooklang
+--                                         ^^^^ entity.name.type.cookware.cooklang
+--                                                     ^^^^^ entity.name.type.cookware.cooklang
+--                                                               ^ punctuation.definition.timer.cooklang
+--                                                                             ^^ punctuation.definition.comment.cooklang
+
+-- Multi-word cookware ends at the next sigil.
+Multi-word: #wooden spoon #cutting board{} #oven{180%°C}
+--           ^^^^^^ entity.name.type.cookware.cooklang
+--                 ^^^^^^ - entity
+--                         ^^^^^^^^^^^^^ entity.name.type.cookware.cooklang
+--                                               ^^^ constant.numeric.quantity.cooklang
+--                                                   ^^ keyword.other.unit.cooklang
+
+-- Block comments end at the first -], hide markup, and can span lines.
+[- Nested [- comment -] test -]
+-- <- comment.block.cooklang punctuation.definition.comment.begin.cooklang
+--                   ^^ comment.block.cooklang punctuation.definition.comment.end.cooklang
+--                      ^^^^ - comment
+[- Block comments
+   and include @ingredients #equipment ~{timers}
+-- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment.block.cooklang - variable - entity
+-]
+-- <- comment.block.cooklang
+
+-- Three dashes outside the front matter are a comment, as for the parser.
+--- (should only work at start)
+-- <- comment.line.double-dash.cooklang
+
+-- A backslash at the end of a line keeps the next line in the same paragraph.
+Crack an @egg{6} into each.\
+--                         ^ constant.character.escape.line-continuation.cooklang
+Cover and cook.
+
+-- Notes take comments, and no markup. Their text is also a string, so Orca colors it (it colors
+-- nothing through markup.quote).
+> Serve warm. -- or cold
+-- <- punctuation.definition.quote.cooklang - string
+--^^^^^^^^^^^ markup.quote.cooklang string.quoted.other.note.cooklang - comment
+--            ^^^^^^^^^^ comment.line.double-dash.cooklang
+> Add @salt to taste.
+--    ^^^^^ markup.quote.cooklang - variable
+> From https://example.com/notes, page 2.
+--     ^^^^^^^^^^^^^^^^^^^^^^^^^ string.quoted.other.note.cooklang markup.underline.link.cooklang
+--                              ^ - markup.underline.link
+>> This looks like a note but it's metadata: it starts with >>
+-- <- meta.metadata.cooklang punctuation.definition.tag.cooklang
+-- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ entity.name.tag.cooklang support.type.property-name.cooklang
+>> source: https://example.com/a
+--         ^^^^^^^^^^^^^^^^^^^^^ string.unquoted.cooklang markup.underline.link.cooklang
+
+-- Sections, with or without closing signs, and with leading space. The whole line is a heading,
+-- so Orca colors the signs with the name.
+  === Timers ===
+--^^^ markup.heading.cooklang punctuation.definition.heading.cooklang
+--    ^^^^^^ markup.heading.cooklang entity.name.section.cooklang
+--           ^^^ punctuation.definition.heading.cooklang
+= Eggs
+--^^^^ markup.heading.cooklang
+
+-- Ingredient names are also strings, and the markup characters also keyword.other.markup, so Orca
+-- colors them: it colors variable.other only through variable, which most themes leave plain, and
+-- punctuation not at all.
+Add @olive oil{3%tbsp}(sliced), @./sauces/Hollandaise{}, a #pan{} and ~rest{5%min}.
+--  ^ keyword.other.markup.cooklang punctuation.definition.ingredient.cooklang
+--   ^^^^^^^^^ variable.other.ingredient.cooklang string.unquoted.ingredient.cooklang
+--            ^ keyword.other.markup.cooklang punctuation.definition.amount.begin.cooklang
+--              ^ keyword.other.markup.cooklang punctuation.separator.unit.cooklang
+--                   ^ keyword.other.markup.cooklang punctuation.definition.amount.end.cooklang
+--                    ^^^^^^^^ comment.other.preparation.cooklang - keyword
+--                               ^^^^^^^^^^^^^^^^^^^^ variable.other.ingredient.reference.cooklang string.unquoted.ingredient.reference.cooklang
+--                                                         ^ keyword.other.markup.cooklang punctuation.definition.cookware.cooklang
+--                                                          ^^^ entity.name.type.cookware.cooklang - string
+--                                                                    ^ keyword.other.markup.cooklang punctuation.definition.timer.cooklang
+--                                                                     ^^^^ entity.name.function.timer.cooklang - string

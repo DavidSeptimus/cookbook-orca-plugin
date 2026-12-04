@@ -1,0 +1,160 @@
+Preheat the oven to 350°F.
+  US     Preheat the oven to 350°F.
+  Metric Preheat the oven to 180°C.
+  converts=true
+Preheat oven to 350 degrees F.
+  US     Preheat oven to 350 degrees F.
+  Metric Preheat oven to 180°C.
+  converts=true
+Preheat oven to 350 F
+  US     Preheat oven to 350 F
+  Metric Preheat oven to 180°C
+  converts=true
+Preheat oven to 350F.
+  US     Preheat oven to 350F.
+  Metric Preheat oven to 180°C.
+  converts=true
+Preheat to 350 degrees.
+  US     Preheat to 350 degrees.
+  Metric Preheat to 350 degrees.
+  converts=false
+Heat oven to 180C.
+  US     Heat oven to 350°F.
+  Metric Heat oven to 180C.
+  converts=true
+Heat oven to 180°C (160°C fan), gas mark 4.
+  US     Heat oven to 350°F (325°F fan), gas mark 4.
+  Metric Heat oven to 180°C (160°C fan), gas mark 4.
+  converts=true
+200°C/180°C fan/gas 6
+  US     400°F/350°F fan/gas 6
+  Metric 200°C/180°C fan/gas 6
+  converts=true
+Bake at 425°F for 20 minutes.
+  US     Bake at 425°F for 20 minutes.
+  Metric Bake at 220°C for 20 minutes.
+  converts=true
+Bake at 230°C.
+  US     Bake at 450°F.
+  Metric Bake at 230°C.
+  converts=true
+Bake at 220 °C
+  US     Bake at 425°F
+  Metric Bake at 220 °C
+  converts=true
+Chill to 5°C
+  US     Chill to 40°F
+  Metric Chill to 5°C
+  converts=true
+Freeze at -18°C
+  US     Freeze at 0°F
+  Metric Freeze at -18°C
+  converts=true
+Heat oil to 375°F (190°C)
+  US     Heat oil to 375°F
+  Metric Heat oil to 190°C
+  converts=true
+Cook in a moderate oven
+  US     Cook in a moderate oven (350°F)
+  Metric Cook in a moderate oven (180°C)
+  converts=true
+Grease a 9x13-inch pan.
+  US     Grease a 9x13-inch pan.
+  Metric Grease a 23x33-cm pan.
+  converts=true
+Grease a 9 x 13 inch pan.
+  US     Grease a 9 x 13 inch pan.
+  Metric Grease a 23 x 33 cm pan.
+  converts=true
+Grease a 9x13 in. pan
+  US     Grease a 9x13 in. pan
+  Metric Grease a 23x33 cm pan
+  converts=true
+Line a 23cm springform tin.
+  US     Line a 9 in springform tin.
+  Metric Line a 23cm springform tin.
+  converts=true
+Use an 8-inch square pan.
+  US     Use an 8-inch square pan.
+  Metric Use a 20-cm square pan.
+  converts=true
+Cut into 2-inch pieces.
+  US     Cut into 2-inch pieces.
+  Metric Cut into 5-cm pieces.
+  converts=true
+Roll to 1/4 inch thick.
+  US     Roll to 1/4 inch thick.
+  Metric Roll to 6 mm thick.
+  converts=true
+Roll to ¼-inch thickness.
+  US     Roll to ¼-inch thickness.
+  Metric Roll to 6-mm thickness.
+  converts=true
+Roll out to 3 mm thick.
+  US     Roll out to ⅛ in thick.
+  Metric Roll out to 3 mm thick.
+  converts=true
+Pour in 2 cups of the stock.
+  US     Pour in 2 cups of the stock.
+  Metric Pour in 475 ml of the stock.
+  converts=true
+Add 1 lb 2 oz of flour.
+  US     Add 1 lb 2 oz of flour.
+  Metric Add 500 g of flour.
+  converts=true
+Reduce to 1 cup, about 10 minutes.
+  US     Reduce to 1 cup, about 10 minutes.
+  Metric Reduce to 240 ml, about 10 minutes.
+  converts=true
+Simmer 1 hour 15 minutes.
+  US     Simmer 1 hour 15 minutes.
+  Metric Simmer 1 hour 15 minutes.
+  converts=false
+Rest 5-10 min.
+  US     Rest 5–10 min.
+  Metric Rest 5–10 min.
+  converts=false
+Add 1.5 cm of water
+  US     Add ⅝ in of water
+  Metric Add 1.5 cm of water
+  converts=true
+Add 2 Tbsp oil
+  US     Add 2 Tbsp oil
+  Metric Add 2 Tbsp oil
+  converts=false
+Whisk in 1 c. milk
+  US     Whisk in 1 c. milk
+  Metric Whisk in 240 ml milk
+  converts=true
+Use a 2-quart saucepan
+  US     Use a 2-quart saucepan
+  Metric Use a 1.9-L saucepan
+  converts=true
+Use a 12-inch skillet
+  US     Use a 12-inch skillet
+  Metric Use a 30-cm skillet
+  converts=true
+Bake 30–35 minutes at 350°F
+  US     Bake 30–35 minutes at 350°F
+  Metric Bake 30–35 minutes at 180°C
+  converts=true
+Add 100 g sugar and 1 kg flour
+  US     Add 3½ oz sugar and 2¼ lb flour
+  Metric Add 100 g sugar and 1 kg flour
+  converts=true
+Add 12 oz beer
+  US     Add 12 oz beer
+  Metric Add 350 ml beer
+  converts=true
+Leave 2-3 hours
+  US     Leave 2–3 hours
+  Metric Leave 2–3 hours
+  converts=false
+Heat 1,5 l water
+  US     Heat 6½ cups water
+  Metric Heat 1,5 l water
+  converts=true
+Dissolve in 500ml warm water
+  US     Dissolve in 2 cups + 2 tbsp warm water
+  Metric Dissolve in 500ml warm water
+  converts=true

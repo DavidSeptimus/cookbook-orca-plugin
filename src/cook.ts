@@ -1,0 +1,289 @@
+/**
+ * Step helpers for the Recipe view and Cook mode: which ingredients a step uses, and the
+ * durations in it that can become timers. Pure functions over the recipe model, so they run in
+ * tests.
+ */
+
+import type { Ingredient, Recipe, Step, StepToken } from './model'
+import { displayQuantity, parseAmount, parseNumber } from './quantity'
+import { prose, type UnitMode } from './units'
+
+export type StepIngredient = {
+  name: string
+  quantity: string
+  unit: string
+  note: string
+  fixed: boolean
+  optional: boolean
+  /** The ingredient section's title, for tick-off keys shared with the card. */
+  section: string
+}
+
+const SECONDS: [RegExp, number][] = [
+  [/^(?:seconds?|secs?|s)$/i, 1],
+  [/^(?:minutes?|mins?|m)$/i, 60],
+  [/^(?:hours?|hrs?|hr|h)$/i, 3600],
+  [/^(?:days?|d)$/i, 86400]
+]
+
+/** A timer's length in seconds; a range starts at its lower end, as the Cooklang spec asks. */
+export function timerSeconds(quantity: string, unit: string): number | null {
+  const factor = SECONDS.find(([re]) => re.test(unit.trim()))?.[1]
+  const amount = parseAmount(quantity)
+  if (!factor || !amount || amount.kind === 'text') {
+    return null
+  }
+  const value = amount.kind === 'number' ? amount.value : Math.min(amount.from, amount.to)
+  return value > 0 ? Math.round(value * factor) : null
+}
+
+export function formatClock(seconds: number): string {
+  const s = Math.max(0, Math.ceil(seconds))
+  const h = Math.floor(s / 3600)
+  const m = Math.floor((s % 3600) / 60)
+  const sec = s % 60
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return h ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`
+}
+
+export function formatDuration(seconds: number): string {
+  if (seconds < 60) {
+    return `${seconds} s`
+  }
+  const h = Math.floor(seconds / 3600)
+  const m = Math.round((seconds % 3600) / 60)
+  return [h ? `${h} h` : '', m ? `${m} min` : ''].filter(Boolean).join(' ')
+}
+
+export type Duration = { start: number; end: number; seconds: number }
+
+const WORD_NUMBERS: Record<string, number> = {
+  a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+  fifteen: 15, twenty: 20, thirty: 30, forty: 40, 'forty-five': 45, sixty: 60
+}
+const NUM = `\\d+(?:[.,]\\d+)?|\\d*\\s*[½⅓⅔¼¾]|${Object.keys(WORD_NUMBERS).join('|')}`
+const UNIT = 'seconds?|secs?|minutes?|mins?|hours?|hrs?|hr|h'
+/**
+ * `10 minutes`, `30-35 mins`, `1 hour 15 minutes`, `1 h 30 m`, `1h30m`, `2 h`, `an hour and a
+ * half`, `half an hour`, `a half-hour`. A lone `m` is never minutes (it could be metres), and `h`
+ * needs digits (`2 h`, not `an h`).
+ */
+const DURATION_RE = new RegExp(
+  `(?<![\\p{L}\\p{N}])(?:(?:an?\\s+)?half[\\s-]+(?:an?\\s+)?(hours?|minutes?)|(${NUM})(?:\\s*(?:-|–|—|to)\\s*(${NUM}))?[\\s-]*(${UNIT})(\\s+and\\s+a\\s+half)?(?:\\s*(?:and\\s*)?(\\d+)\\s*(minutes?|mins?|m))?)(?![\\p{L}])`,
+  'giu'
+)
+
+function numberOf(text: string): number | null {
+  const t = text.trim().toLowerCase()
+  return WORD_NUMBERS[t] ?? parseNumber(t.replace(',', '.'))
+}
+
+/** Durations written in prose: `10 minutes`, `30-35 minutes`, `1 hour 15 minutes`, `an hour and a half`. */
+export function findDurations(text: string): Duration[] {
+  const out: Duration[] = []
+  for (const m of text.matchAll(DURATION_RE)) {
+    const [all, half, fromText, toText, unitText, andAHalf, extra] = m
+    const start = m.index ?? 0
+    const unitOf = (u: string) => SECONDS.find(([re]) => re.test(u))?.[1] ?? 60
+    if (half) {
+      out.push({ start, end: start + all.length, seconds: unitOf(half) / 2 })
+      continue
+    }
+    const from = numberOf(fromText)
+    const to = toText ? numberOf(toText) : null
+    if (from === null || from <= 0 || (/^h$/i.test(unitText) && !/\d/.test(fromText))) {
+      continue
+    }
+    const unit = unitOf(unitText)
+    let seconds = (Math.min(from, to ?? from) + (andAHalf ? 0.5 : 0)) * unit
+    if (extra) {
+      seconds += Number(extra) * 60
+    }
+    out.push({ start, end: start + all.length, seconds: Math.round(seconds) })
+  }
+  return out
+}
+
+/**
+ * A step as shown: text with Units applied, and every duration a timer. Cooklang's `~{}` timers
+ * count, and so do durations written in the text (`bake for 55–65 minutes`), in every format.
+ * Times are never scaled or converted; a range starts its timer at the low end. `seconds` is
+ * null for a timer that can't be timed (`~{a while}`).
+ */
+export type StepPart =
+  | { kind: 'text'; text: string }
+  | { kind: 'timer'; text: string; name: string; seconds: number | null }
+  | Extract<StepToken, { kind: 'ingredient' | 'cookware' }>
+
+export function stepParts(tokens: StepToken[], units: UnitMode): StepPart[] {
+  const out: StepPart[] = []
+  const text = (t: string) => {
+    if (t) {
+      out.push({ kind: 'text', text: t })
+    }
+  }
+  for (const token of tokens) {
+    if (token.kind === 'text') {
+      const shown = prose(token.text, units)
+      let last = 0
+      for (const d of findDurations(shown)) {
+        text(shown.slice(last, d.start))
+        out.push({ kind: 'timer', text: shown.slice(d.start, d.end), name: '', seconds: d.seconds })
+        last = d.end
+      }
+      text(shown.slice(last))
+    } else if (token.kind === 'timer') {
+      const shown = [displayQuantity(token.quantity), token.unit].filter(Boolean).join(' ') || token.name
+      out.push({ kind: 'timer', text: shown, name: token.name, seconds: timerSeconds(token.quantity, token.unit) })
+    } else {
+      out.push(token)
+    }
+  }
+  return out
+}
+
+function plural(word: string): string[] {
+  const w = word.toLowerCase()
+  const forms = new Set([w])
+  if (w.endsWith('ies')) {
+    forms.add(`${w.slice(0, -3)}y`)
+  } else if (w.endsWith('oes') || w.endsWith('es')) {
+    forms.add(w.slice(0, -2))
+    forms.add(w.slice(0, -1))
+  } else if (w.endsWith('s')) {
+    forms.add(w.slice(0, -1))
+  } else {
+    forms.add(`${w}s`)
+    forms.add(`${w}es`)
+  }
+  return [...forms]
+}
+
+/** Where `phrase` first appears in `text` as whole words, its last word singular or plural. */
+function findPhrase(text: string, phrase: string): { start: number; end: number } | null {
+  const words = phrase.toLowerCase().split(/\s+/).filter(Boolean)
+  if (!words.length) {
+    return null
+  }
+  const last = words.pop() as string
+  const head = words.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('\\s+')
+  const tail = plural(last).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')
+  const m = new RegExp(`(?<![\\p{L}])${head ? `${head}\\s+` : ''}(?:${tail})(?![\\p{L}])`, 'iu').exec(text)
+  return m ? { start: m.index, end: m.index + m[0].length } : null
+}
+
+function plain(tokens: StepToken[]): string {
+  return tokens.map((t) => (t.kind === 'text' ? t.text : t.name)).join('')
+}
+
+/** The section an ingredient lives in, by id. */
+function sectionOf(recipe: Recipe, item: Ingredient): string {
+  return recipe.ingredientSections.find((s) => s.items.includes(item))?.title ?? ''
+}
+
+/**
+ * What a step uses. Cooklang steps say so (`@flour{200%g}`), with that mention's own amount.
+ * Plain-text formats match ingredient names in the step: the full name first (`brown sugar`),
+ * then its last word (`bananas` for `very ripe bananas`) when that word names one ingredient only.
+ */
+export function stepIngredients(recipe: Recipe, step: Step): StepIngredient[] {
+  const marked = step.tokens.filter((t): t is Extract<StepToken, { kind: 'ingredient' }> => t.kind === 'ingredient')
+  const items = recipe.ingredientSections.flatMap((s) => s.items)
+  if (marked.length) {
+    const seen = new Set<string>()
+    return marked.flatMap((t) => {
+      const key = `${t.name}|${t.quantity}|${t.unit}`
+      if (seen.has(key)) {
+        return []
+      }
+      seen.add(key)
+      const item = items.find((i) => i.name.toLowerCase() === t.name.toLowerCase())
+      return [{ name: t.name, quantity: t.quantity, unit: t.unit, note: t.note, fixed: t.fixed, optional: item?.optional ?? false, section: item ? sectionOf(recipe, item) : '' }]
+    })
+  }
+  const text = plain(step.tokens)
+  return matchIngredients(text, items, items).map(({ item }) => ({
+    name: item.name,
+    quantity: item.quantity,
+    unit: item.unit,
+    note: item.note,
+    fixed: item.fixed,
+    optional: item.optional,
+    section: sectionOf(recipe, item)
+  }))
+}
+
+export type IngredientMatch = {
+  item: Ingredient
+  /** Where the text names it: `brown sugar` in `the brown sugar` for `light brown sugar`. */
+  start: number
+  end: number
+}
+
+/**
+ * Which of `candidates` plain `text` names, and where: the full name first (`brown sugar`), then
+ * shorter tails of it, then its last word (`bananas` for `very ripe bananas`) when no other item of
+ * `all` uses that word. `all` decides ambiguity, so a lone word stays ambiguous among every
+ * ingredient even when only some are candidates. Results keep the order of `candidates`.
+ */
+export function matchIngredients(text: string, candidates: Ingredient[], all: Ingredient[]): IngredientMatch[] {
+  // How many ingredient names use each word, so a lone word only matches when it is unambiguous.
+  const wordUse = new Map<string, number>()
+  for (const item of all) {
+    for (const word of new Set(item.name.toLowerCase().split(/\s+/))) {
+      wordUse.set(word, (wordUse.get(word) ?? 0) + 1)
+    }
+  }
+  return candidates.flatMap((item): IngredientMatch[] => {
+    for (const { phrase, lone } of phrasesFor(item.name)) {
+      if (lone && (phrase.length < 4 || wordUse.get(phrase) !== 1)) {
+        continue
+      }
+      const hit = findPhrase(text, phrase)
+      if (hit) {
+        return [{ item, ...hit }]
+      }
+    }
+    return []
+  })
+}
+
+/** Last words that name a form or part of the ingredient: `vanilla` for `vanilla extract`, `garlic` for `garlic cloves`. */
+const PART_TAIL = /^(?:extract|essence|paste|pods?|seeds|powder|cloves?|sticks?|stalks?|sprigs?|leaves|fillets?|heads?|bunch(?:es)?)$/
+
+/**
+ * What a step might call an ingredient, best first: the full name (`light brown sugar`), shorter
+ * tails of it (`brown sugar`, then `sugar`), the name without a part word (`garlic` for `garlic
+ * cloves`), the words before `of` (`bicarbonate` for `bicarbonate of soda`), and each side of an
+ * `or` (`ghee or oil`). A `lone` phrase is one word cut from a longer name, which only counts when
+ * no other ingredient uses that word.
+ */
+function phrasesFor(name: string): { phrase: string; lone: boolean }[] {
+  const out: { phrase: string; lone: boolean }[] = []
+  const add = (words: string[], cut: boolean) => {
+    const phrase = words.join(' ')
+    if (phrase && !out.some((p) => p.phrase === phrase)) {
+      out.push({ phrase, lone: cut && words.length === 1 })
+    }
+  }
+  // A tail never starts at a joining word: `of salt` is not a name.
+  const tails = (words: string[], cut: boolean) =>
+    words.forEach((word, i) => {
+      if (!/^(?:of|and|or|with|for)$/.test(word)) {
+        add(words.slice(i), cut || i > 0)
+      }
+    })
+  const whole = name.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  const alternatives = whole.join(' ').split(/\s+or\s+/).map((a) => a.split(' ').filter(Boolean))
+  alternatives.forEach((words) => tails(words, alternatives.length > 1))
+  for (const words of alternatives) {
+    if (words.length > 1 && PART_TAIL.test(words[words.length - 1])) {
+      tails(words.slice(0, -1), true)
+    }
+    const of = words.indexOf('of')
+    if (of > 0 && of < words.length - 1) {
+      tails(words.slice(0, of), true)
+    }
+  }
+  return out
+}

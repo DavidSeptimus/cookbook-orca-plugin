@@ -1,0 +1,73 @@
+{
+  "@context": "https://schema.org",
+  "@type": "Recipe",
+  "name": "Brown Butter Banana Bread",
+  "description": "A tender loaf with nutty brown butter and a crackly sugar top.",
+  "author": {
+    "@type": "Person",
+    "name": "Sam Rivera"
+  },
+  "datePublished": "2025-03-14",
+  "recipeYield": "1 loaf (10 slices)",
+  "prepTime": "PT15M",
+  "cookTime": "PT1H",
+  "totalTime": "PT1H15M",
+  "recipeCategory": "Baking",
+  "recipeCuisine": "American",
+  "keywords": "banana, quick bread, brown butter",
+  "url": "https://example.com/brown-butter-banana-bread",
+  "recipeIngredient": [
+    "115 g unsalted butter",
+    "3 very ripe bananas, mashed",
+    "150 g light brown sugar",
+    "2 large eggs",
+    "1 tsp vanilla extract",
+    "190 g plain flour",
+    "1 tsp baking soda",
+    "1/2 tsp fine salt",
+    "For the top:",
+    "2 tbsp demerara sugar"
+  ],
+  "recipeInstructions": [
+    {
+      "@type": "HowToSection",
+      "name": "Batter",
+      "itemListElement": [
+        {
+          "@type": "HowToStep",
+          "text": "Heat the oven to 175°C and line a 900 g loaf tin with baking paper."
+        },
+        {
+          "@type": "HowToStep",
+          "text": "Melt the butter in a small pan and cook, swirling, until it smells nutty and the solids turn brown. Cool for 10 minutes."
+        },
+        {
+          "@type": "HowToStep",
+          "text": "Whisk the bananas, brown sugar, eggs, vanilla and brown butter until smooth. Fold in the flour, baking soda and salt until just combined."
+        }
+      ]
+    },
+    {
+      "@type": "HowToSection",
+      "name": "Bake",
+      "itemListElement": [
+        {
+          "@type": "HowToStep",
+          "text": "Scrape into the tin, scatter with the demerara sugar and bake for 55–65 minutes, until a skewer comes out clean."
+        },
+        {
+          "@type": "HowToStep",
+          "text": "Cool in the tin for 15 minutes, then lift out onto a rack."
+        },
+        {
+          "@type": "HowToTip",
+          "text": "The loaf keeps for 3 days wrapped at room temperature, and slices freeze well."
+        }
+      ]
+    }
+  ],
+  "nutrition": {
+    "@type": "NutritionInformation",
+    "calories": "260 calories"
+  }
+}

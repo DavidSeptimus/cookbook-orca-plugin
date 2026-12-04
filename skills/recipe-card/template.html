@@ -1,0 +1,3205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Recipe</title>
+<style>
+/*__FONT_FACES__*/
+
+/*
+ * Light and dark. Orca puts its theme into this page as one CSS rule,
+ * `:root { color-scheme: dark|light; --background: …; … }`, and rewrites it live when the theme
+ * changes; there is no class and no event. So everything here keys off the used color-scheme:
+ * - Orca's tokens are read (never set) through the --rc-* names below, with fallbacks.
+ * - Colours that are not Orca tokens (the fallback cookbook palette, the fallback timer colour, the
+ *   dark fills of fields) use light-dark(), which follows the element's used color-scheme. Orca's
+ *   explicit `color-scheme` wins over everything, and changes with the theme without any script.
+ * - In a plain browser nothing sets color-scheme, so the meta tag above ("light dark") makes the
+ *   page follow the system setting, the same thing @media (prefers-color-scheme: dark) reports;
+ *   the fallbacks use light-dark() too, so card, cookbook and timer colours always agree.
+ * - CSS can't measure contrast, so the script fits what the theme lends for WCAG AA (the Cookbook's
+ *   accent and soft text, the timer colour) and sets --bk-accent-fit, --bk-soft-fit and
+ *   --rc-timer-fit on the root, at load and again whenever a token or the scheme changes (see
+ *   watchTheme in the script). Without them, or without Orca's tokens, the fallbacks below show.
+ */
+:root {
+  --rc-bg: var(--background, light-dark(#ffffff, #0a0a0a));
+  --rc-fg: var(--foreground, light-dark(#0a0a0a, #fafafa));
+  --rc-card: var(--card, light-dark(#ffffff, #171717));
+  --rc-card-fg: var(--card-foreground, light-dark(#0a0a0a, #fafafa));
+  --rc-popover: var(--popover, light-dark(#ffffff, #171717));
+  --rc-popover-fg: var(--popover-foreground, light-dark(#0a0a0a, #fafafa));
+  --rc-primary: var(--primary, light-dark(#171717, #e5e5e5));
+  --rc-primary-fg: var(--primary-foreground, light-dark(#fafafa, #171717));
+  --rc-muted: var(--muted, light-dark(#f5f5f5, #262626));
+  --rc-muted-fg: var(--muted-foreground, light-dark(#737373, #a3a3a3));
+  --rc-accent: var(--accent, light-dark(#f5f5f5, #262626));
+  --rc-accent-fg: var(--accent-foreground, light-dark(#171717, #fafafa));
+  --rc-border: var(--border, light-dark(#e5e5e5, #2e2e2e));
+  --rc-input: var(--input, light-dark(#e5e5e5, rgb(255 255 255 / 0.15)));
+  --rc-ring: var(--ring, light-dark(#a1a1a1, #737373));
+  --rc-font-sans: var(--font-sans, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif);
+
+  /* Radii, derived from --radius by multiplying, as Orca does. */
+  --rc-radius: var(--radius, 10px);
+  --rc-radius-sm: calc(var(--rc-radius) * 0.6);
+  --rc-radius-md: calc(var(--rc-radius) * 0.8);
+  --rc-radius-xl: calc(var(--rc-radius) * 1.4);
+
+  --rc-focus: 0 0 0 3px color-mix(in srgb, var(--rc-ring) 50%, transparent);
+  --rc-shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --rc-shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --rc-field-bg: light-dark(transparent, color-mix(in srgb, var(--rc-input) 30%, transparent));
+  --rc-field-hover: light-dark(transparent, color-mix(in srgb, var(--rc-input) 50%, transparent));
+  --rc-check-bg: light-dark(var(--rc-bg), color-mix(in srgb, var(--rc-input) 30%, transparent));
+  --rc-tab-active: light-dark(var(--rc-bg), color-mix(in srgb, var(--rc-input) 30%, transparent));
+  --rc-tab-border: light-dark(transparent, var(--rc-input));
+  /* Durations in steps: the theme's colour fitted for AA on the card and in its chip at rest and
+     hovered (set by the script), else the fixed green, AA on Orca's default cards in both schemes. */
+  --rc-timer: var(--rc-timer-fit, light-dark(#006b4d, #6ee7b7));
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--rc-bg);
+  color: var(--rc-fg);
+  font-family: var(--rc-font-sans);
+  font-size: 14px;
+  line-height: 1.5;
+  padding: 12px;
+}
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: none; box-shadow: var(--rc-focus); }
+.rc-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ------------------------------------------------------------ card */
+.rc-card {
+  background: var(--rc-card); color: var(--rc-card-fg);
+  border: 1px solid color-mix(in srgb, var(--rc-border) 50%, transparent);
+  border-radius: var(--rc-radius-xl); box-shadow: var(--rc-shadow-sm);
+  overflow: hidden; max-width: 860px;
+}
+.rc-photo { display: block; width: 100%; max-height: 300px; object-fit: cover; }
+.rc-top { display: flex; gap: 16px; align-items: flex-start; }
+.rc-top > div { flex: 1; min-width: 0; }
+.rc-thumb { flex: none; width: 112px; height: 112px; object-fit: cover; border-radius: var(--rc-radius-md); }
+@media (max-width: 420px) { .rc-thumb { width: 72px; height: 72px; } }
+.rc-head { padding: 18px 20px 16px; border-bottom: 1px solid var(--rc-border); }
+.rc-title { margin: 0; font-size: 22px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.rc-desc { margin: 6px 0 0; color: var(--rc-muted-fg); }
+.rc-source { margin: 6px 0 0; font-size: 12px; color: var(--rc-muted-fg); overflow-wrap: anywhere; }
+.rc-source a { color: inherit; text-underline-offset: 2px; border-radius: var(--rc-radius-sm); }
+.rc-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.rc-chip {
+  display: inline-flex; flex-direction: column; gap: 1px; padding: 6px 10px; min-width: 76px; max-width: 100%;
+  background: var(--rc-muted); border-radius: var(--rc-radius-md);
+}
+.rc-chip b { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: 0.05em; color: var(--rc-muted-fg); }
+.rc-chip span { font-weight: 600; overflow-wrap: anywhere; }
+
+/* Controls: Orca's select (sm) and tabs (segmented), as Orca ships them. */
+.rc-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; margin-top: 14px; }
+.rc-group { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--rc-muted-fg); }
+.rc-select {
+  height: 32px; padding: 0 30px 0 12px; cursor: pointer;
+  font-size: 14px; font-weight: 400; color: var(--rc-fg);
+  border: 1px solid var(--rc-input); border-radius: var(--rc-radius-md); box-shadow: var(--rc-shadow-xs);
+  -webkit-appearance: none; appearance: none; background-color: var(--rc-field-bg);
+  background-image:
+    linear-gradient(45deg, transparent 50%, color-mix(in srgb, var(--rc-fg) 50%, transparent) 50%),
+    linear-gradient(135deg, color-mix(in srgb, var(--rc-fg) 50%, transparent) 50%, transparent 50%);
+  background-position: calc(100% - 15px) 52%, calc(100% - 11px) 52%;
+  background-size: 4px 4px; background-repeat: no-repeat;
+  transition: box-shadow 0.15s, border-color 0.15s, background-color 0.15s;
+}
+.rc-select:hover { background-color: var(--rc-field-hover); }
+.rc-select:focus-visible { border-color: var(--rc-ring); box-shadow: var(--rc-focus); }
+.rc-select option { background: var(--rc-popover); color: var(--rc-popover-fg); }
+.rc-seg {
+  display: inline-flex; align-items: center; height: 32px; padding: 3px; gap: 2px;
+  border-radius: var(--rc-radius); background: var(--rc-muted);
+}
+.rc-seg button {
+  height: 100%; padding: 0 10px; border: 1px solid transparent; border-radius: var(--rc-radius-md); background: transparent;
+  font-size: 12px; font-weight: 500; cursor: pointer; white-space: nowrap;
+  color: color-mix(in srgb, var(--rc-fg) 60%, transparent); transition: color 0.15s, background-color 0.15s;
+}
+.rc-seg button:hover { color: var(--rc-fg); }
+.rc-seg button[aria-pressed="true"] {
+  background: var(--rc-tab-active); color: var(--rc-fg); border-color: var(--rc-tab-border); box-shadow: var(--rc-shadow-sm);
+}
+.rc-seg button:focus-visible { border-color: var(--rc-ring); box-shadow: var(--rc-focus); }
+
+/* Columns. */
+.rc-body { display: grid; grid-template-columns: minmax(220px, 2fr) 3fr; }
+.rc-col { padding: 16px 20px 20px; min-width: 0; }
+.rc-col + .rc-col { border-left: 1px solid var(--rc-border); }
+@media (max-width: 620px) {
+  body { padding: 8px; }
+  .rc-body { grid-template-columns: 1fr; }
+  .rc-col + .rc-col { border-left: 0; border-top: 1px solid var(--rc-border); }
+  .rc-head, .rc-col { padding-left: 16px; padding-right: 16px; }
+}
+.rc-card h2 { margin: 0 0 8px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--rc-muted-fg); }
+.rc-card h3 { margin: 16px 0 4px; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+.rc-card h2 + h3 { margin-top: 4px; }
+.rc-card ul, .rc-card ol { list-style: none; margin: 0; padding: 0; }
+.rc-card li { position: relative; }
+.rc-ing li label { display: flex; gap: 10px; align-items: flex-start; padding: 4px 0; cursor: pointer; }
+.rc-steps li label { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; cursor: pointer; }
+.rc-txt { overflow-wrap: anywhere; min-width: 0; }
+.rc-qty { font-weight: 600; }
+.rc-ing-note { color: var(--rc-muted-fg); }
+
+/* Checkbox: Orca's checkbox. */
+.rc-card input[type="checkbox"] {
+  -webkit-appearance: none; appearance: none; flex: none; position: relative; cursor: pointer;
+  width: 16px; height: 16px; margin: 2px 0 0; border-radius: 4px;
+  border: 1px solid var(--rc-input); background: var(--rc-check-bg); box-shadow: var(--rc-shadow-xs);
+  transition: background-color 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+.rc-card input[type="checkbox"]:checked { background: var(--rc-primary); border-color: var(--rc-primary); }
+.rc-card input[type="checkbox"]:checked::after {
+  content: ""; position: absolute; left: 4.5px; top: 1.5px; width: 4px; height: 8px;
+  border: solid var(--rc-primary-fg); border-width: 0 1.75px 1.75px 0; transform: rotate(45deg);
+}
+.rc-card input[type="checkbox"]:focus-visible { border-color: var(--rc-ring); box-shadow: var(--rc-focus); }
+
+/* Steps: the checkbox is hidden; the number badge shows the tick and the focus ring. */
+.rc-num {
+  flex: none; width: 22px; height: 22px; border-radius: 9999px; display: inline-flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; background: var(--rc-muted); color: var(--rc-fg);
+}
+.rc-card .rc-steps input[type="checkbox"] { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; margin: 0; }
+.rc-steps li label:has(input:focus-visible) .rc-num { box-shadow: var(--rc-focus); }
+li.done > label > .rc-txt { text-decoration: line-through; color: var(--rc-muted-fg); }
+.rc-steps li.done .rc-num { background: var(--rc-primary); color: var(--rc-primary-fg); }
+
+.rc-notes { padding: 14px 20px 18px; border-top: 1px solid var(--rc-border); }
+.rc-notes p { margin: 0 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.rc-notes p:last-child { margin-bottom: 0; }
+.rc-empty { color: var(--rc-muted-fg); font-style: italic; margin: 0; }
+.rc-foot { margin: 12px 0 0; font-size: 11px; color: var(--rc-muted-fg); }
+.rc-foot + .rc-foot { margin-top: 6px; }
+
+/* A duration in a step: Orca's pill in the timer colour; press to start a countdown. */
+.ck-timer-chip {
+  font: inherit; font-weight: 600; cursor: pointer; padding: 0 0.45em; margin: 0 1px; border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--rc-timer) 45%, transparent);
+  background: color-mix(in srgb, var(--rc-timer) 12%, transparent); color: var(--rc-timer);
+  transition: background-color 0.15s; white-space: nowrap; line-height: inherit;
+}
+.ck-timer-chip:hover { background: color-mix(in srgb, var(--rc-timer) 22%, transparent); }
+.ck-timer-chip:focus-visible { border-color: var(--rc-ring); }
+.ck-clock { font-variant-numeric: tabular-nums; }
+.ck-timer-chip.done {
+  background: var(--rc-primary); color: var(--rc-primary-fg); border-color: var(--rc-primary);
+  animation: ck-pulse 1s ease-in-out infinite alternate;
+}
+li.done .ck-timer-chip:not(.running):not(.done) { color: inherit; border-color: transparent; background: none; text-decoration: line-through; }
+@keyframes ck-pulse { from { opacity: 1; } to { opacity: 0.7; } }
+@media (prefers-reduced-motion: reduce) { .ck-timer-chip.done { animation: none; } }
+
+/* ------------------------------------------------------------ cookbook */
+.rc-book {
+  /*
+   * The page takes its colours from the theme: paper is --background with a trace (3%) of --primary,
+   * ink --foreground, soft text --muted-foreground, rules --border and the accent --primary. Where
+   * the soft text or accent would fall under AA on the paper (or the accent in a timer chip), the
+   * script sets --bk-soft-fit / --bk-accent-fit: the same hue and chroma at an OKLCH lightness nearer
+   * the ink's. A grey primary (Orca's default themes) has no colour to lend, and the page adds none
+   * of its own: the accent is the ink. Outside Orca, with no tokens, the fallback below shows:
+   * Orca's default light and dark themes as the page shows them (the paper already mixed 3% toward
+   * their grey primary; the dark border, #ffffff12, laid over it), the accent again the ink. In ink
+   * the accented parts keep their weight, small caps and ornament, and the script sets
+   * data-bk-accent="ink" on the root so each section heading gets a short rule under it.
+   */
+  --bk-fb-paper: light-dark(#f7f7f7, #0f0f0f);
+  --bk-fb-ink: light-dark(#0a0a0a, #f0f0f0);
+  --bk-fb-soft: light-dark(#696969, #acacac);
+  --bk-fb-rule: light-dark(#e5e5e5, #202020);
+  /* A mix partner that falls back to the paper itself leaves the fallback paper as it is. */
+  --bk-theme-paper: color-mix(in oklab, var(--background, var(--bk-fb-paper)) 97%, var(--primary, var(--bk-fb-paper)));
+  --bk-paper: var(--bk-theme-paper);
+  --bk-ink: var(--foreground, var(--bk-fb-ink));
+  --bk-rule: var(--border, var(--bk-fb-rule));
+  --bk-soft-base: var(--muted-foreground, var(--bk-fb-soft));
+  --bk-accent-base: var(--primary, var(--bk-fb-ink));
+  --bk-soft: var(--bk-soft-fit, var(--bk-soft-base));
+  --bk-accent: var(--bk-accent-fit, var(--bk-accent-base));
+  --bk-serif: "RC Garamond", "EB Garamond", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  /* The step-number column and its gap: the initial on the first step hangs in it. */
+  --bk-num-w: 29.44px;
+  --bk-num-gap: 14px;
+  background: var(--bk-paper); color: var(--bk-ink);
+  border-color: var(--bk-rule);
+  font-family: var(--bk-serif); font-size: 17px; line-height: 1.55;
+  font-variant-numeric: oldstyle-nums proportional-nums;
+  max-width: 820px;
+}
+.rc-book .rc-photo { max-height: 340px; }
+.bk-head { padding: 36px 40px 26px; text-align: center; border-bottom: 1px solid var(--bk-rule); }
+.bk-thumb { display: block; width: 120px; height: 120px; margin: 0 auto 18px; object-fit: cover; border-radius: var(--rc-radius-sm); border: 1px solid var(--bk-rule); }
+.bk-kicker {
+  margin: 0 0 6px; color: var(--bk-accent); font-size: 15px; letter-spacing: 0.14em;
+  font-variant-caps: all-small-caps; text-transform: lowercase;
+}
+.bk-title { margin: 0; font-size: 40px; line-height: 1.1; font-weight: 600; letter-spacing: -0.005em; overflow-wrap: anywhere; }
+.bk-desc { margin: 12px auto 0; max-width: 34em; font-style: italic; font-size: 18.4px; color: var(--bk-soft); }
+.bk-credit { margin: 8px 0 0; font-size: 15px; color: var(--bk-soft); }
+.bk-credit a { color: inherit; text-decoration-color: var(--bk-rule); text-underline-offset: 3px; border-radius: var(--rc-radius-sm); }
+.bk-rule { margin: 14px 0 10px; color: var(--bk-accent); font-size: 20px; line-height: 1; }
+.bk-meta {
+  margin: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 0;
+  font-variant-caps: all-small-caps; letter-spacing: 0.08em; font-size: 17px; color: var(--bk-ink);
+}
+.bk-meta span + span::before { content: "·"; margin: 0 0.7em; color: var(--bk-accent); }
+.rc-book .rc-controls { justify-content: center; margin-top: 18px; font-family: var(--rc-font-sans); font-variant-numeric: normal; line-height: 1.5; }
+/* Labels in the page's soft ink, fitted for AA on the paper. */
+.rc-book .rc-group { color: var(--bk-soft); }
+
+.rc-book .rc-body { grid-template-columns: minmax(200px, 1fr) 2fr; }
+.rc-book .rc-col { padding: 26px 32px 30px; }
+.rc-book .rc-col + .rc-col { border-left-color: var(--bk-rule); }
+.rc-book h2 {
+  font-family: var(--bk-serif); font-size: 19.2px; font-weight: 600; color: var(--bk-accent);
+  text-transform: lowercase; font-variant-caps: all-small-caps; letter-spacing: 0.12em; margin-bottom: 10px;
+}
+.rc-book h3 {
+  font-size: 15.7px; font-weight: 400; font-style: italic; text-transform: none; letter-spacing: 0;
+  color: var(--bk-soft); margin: 16px 0 4px;
+}
+.rc-book h2 + h3 { margin-top: 2px; }
+/* The accent in ink (a grey primary, or none): a short rule sets each heading apart. */
+:root[data-bk-accent="ink"] .rc-book h2::after {
+  content: ""; display: block; width: 1.5em; margin-top: 3px; border-top: 1px solid currentColor;
+}
+
+/* Lists read as print: no boxes; a tick strikes the line through. */
+.rc-book input[type="checkbox"] { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; pointer-events: none; }
+.rc-book li label:has(input:focus-visible) .rc-txt { box-shadow: var(--rc-focus); border-radius: var(--rc-radius-sm); }
+.rc-book .rc-ing li label { padding: 3px 0; gap: 0; }
+.rc-book .rc-qty { font-weight: 600; }
+.rc-book .rc-ing-note { color: var(--bk-soft); font-style: italic; }
+.rc-book li.done > label > .rc-txt { color: var(--bk-soft); text-decoration-color: var(--bk-accent); }
+.rc-book .rc-foot { font-family: var(--rc-font-sans); color: var(--bk-soft); }
+.rc-book .rc-empty { color: var(--bk-soft); }
+
+/* Method: hanging numbers, a drop cap on the first step. */
+.rc-book .rc-steps li label { gap: var(--bk-num-gap); padding: 7px 0; }
+.rc-book .rc-num {
+  width: var(--bk-num-w); height: auto; border-radius: 0; background: none; justify-content: flex-end;
+  font-size: 18.4px; font-weight: 600; color: var(--bk-accent); line-height: 1.4;
+  font-variant-numeric: oldstyle-nums;
+}
+.rc-book .rc-num::after { content: "."; }
+.rc-book .rc-steps li.done .rc-num { background: none; color: var(--bk-soft); }
+.rc-book .rc-steps li label:has(input:focus-visible) .rc-num { box-shadow: none; }
+.rc-book .rc-steps .rc-txt { display: block; flex: 1; }
+/*
+ * The first step's initial (the script decides whether it gets one, and only where the browser has
+ * initial-letter; elsewhere the step keeps its "1.") takes the place of its number: it hangs in the
+ * number column, right up to its word as the numbers are, and never past the column's left edge, so
+ * the words keep the other steps' left edge. Always two lines tall: dropped two lines, or on a
+ * one-line step raised, its baseline on the line's. --bk-cap-shift is the letter's width plus its
+ * gap, capped at the column's width, measured by the script.
+ */
+.rc-book .rc-steps .rc-txt.bk-cap::first-letter {
+  initial-letter: 2; font-weight: 600; color: var(--bk-accent); margin-right: 8px;
+  margin-left: calc(-1 * var(--bk-cap-shift, (var(--bk-num-w) + var(--bk-num-gap))));
+}
+.rc-book .rc-steps .rc-txt.bk-cap[data-cap="raised"]::first-letter { initial-letter: 2 1; margin-right: 3px; }
+.rc-book .rc-steps label:has(.bk-cap) .rc-num { visibility: hidden; }
+
+/* Timers in the text: a pill in the page's accent (AA at rest and hovered), still clearly a button. */
+.rc-book .ck-timer-chip {
+  font-family: inherit; font-weight: 600; color: var(--bk-accent);
+  background: light-dark(color-mix(in srgb, var(--bk-accent) 10%, transparent), color-mix(in srgb, var(--bk-accent) 14%, transparent));
+  border-color: color-mix(in srgb, var(--bk-accent) 40%, transparent);
+}
+.rc-book .ck-timer-chip:hover {
+  background: light-dark(color-mix(in srgb, var(--bk-accent) 16%, transparent), color-mix(in srgb, var(--bk-accent) 20%, transparent));
+}
+.rc-book .ck-timer-chip:focus-visible { border-color: var(--rc-ring); }
+.rc-book .ck-timer-chip.done { background: var(--bk-accent); color: var(--bk-paper); border-color: var(--bk-accent); }
+
+/* Notes: an italic aside with a rule. */
+.rc-book .rc-notes { padding: 22px 40px 30px; border-top-color: var(--bk-rule); }
+.rc-book .rc-notes p { font-style: italic; border-left: 2px solid var(--bk-accent); padding-left: 14px; color: var(--bk-ink); }
+
+@media (max-width: 620px) {
+  .bk-head { padding: 26px 18px 20px; }
+  .bk-title { font-size: 32px; }
+  .rc-book .rc-body { grid-template-columns: 1fr; }
+  .rc-book .rc-col { padding: 20px 18px; }
+  .rc-book .rc-col + .rc-col { border-left: 0; border-top-color: var(--bk-rule); }
+  .rc-book .rc-notes { padding: 18px 18px 24px; }
+}
+</style>
+</head>
+<body>
+<article class="rc-card" id="card"></article>
+<p class="rc-sr" id="rc-live" aria-live="assertive"></p>
+<script id="recipe-data" type="application/json">__RECIPE_JSON__</script>
+<script>
+// BEGIN LOGIC
+// GENERATED: do not edit between BEGIN LOGIC and END LOGIC. This is the Cookbook for Orca plugin's
+// src/card.ts and the modules it imports, bundled by esbuild@0.25.12. Change the plugin's src/ and run
+//   node scripts/make-card-logic.mjs
+// from the plugin repository to regenerate it. Pure functions (no DOM), exposed as `RC`.
+// sources-sha256: c1c2344bce54a5b28a807f96ee7f9f6d8b820b6fb7e842902bc33c8097aed4c5
+// bundle-sha256: 9e1f01bba3dda1fd145eac697581a00e6b852916e068465b24ec467d7d516c2a
+var RC = (() => {
+  "use strict";
+  var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+  var __copyProps = (to, from, except, desc) => {
+    if (from && typeof from === "object" || typeof from === "function") {
+      for (let key of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+  // src/card.ts
+  var card_exports = {};
+  __export(card_exports, {
+    AA: () => AA,
+    AA_TARGET: () => AA_TARGET,
+    ANCHORS: () => ANCHORS,
+    BOOK_TINT: () => BOOK_TINT,
+    CHIP_HOVER_TINT: () => CHIP_HOVER_TINT,
+    CHIP_TINT: () => CHIP_TINT,
+    DENSITIES: () => DENSITIES,
+    FIXED: () => FIXED,
+    GAS_MARKS: () => GAS_MARKS,
+    HUELESS_CHROMA: () => HUELESS_CHROMA,
+    MIN_HUE_SEPARATION: () => MIN_HUE_SEPARATION,
+    ROLES: () => ROLES,
+    SCALE_OPTIONS: () => SCALE_OPTIONS,
+    SCANT: () => SCANT,
+    TINY_TSP: () => TINY_TSP,
+    UNIT_OPTIONS: () => UNIT_OPTIONS,
+    amountText: () => amountText,
+    assignRoles: () => assignRoles,
+    bookColors: () => bookColors,
+    bookHeading: () => bookHeading,
+    capInitial: () => capInitial,
+    capShape: () => capShape,
+    capShift: () => capShift,
+    chroma: () => chroma,
+    compoundAmount: () => compoundAmount,
+    contrast: () => contrast,
+    convertTemps: () => convertTemps,
+    convertText: () => convertText,
+    credit: () => credit2,
+    dec: () => dec,
+    densityFor: () => densityFor,
+    deriveHighlights: () => deriveHighlights,
+    displayQuantity: () => displayQuantity,
+    distinctAnchors: () => distinctAnchors,
+    enDash: () => enDash,
+    findDurations: () => findDurations,
+    findMeasure: () => findMeasure,
+    fitLightness: () => fitLightness,
+    fitPage: () => fitPage,
+    fmt: () => fmt,
+    formatClock: () => formatClock,
+    formatDuration: () => formatDuration,
+    formatNumber: () => formatNumber,
+    freeHue: () => freeHue,
+    fromOklch: () => fromOklch,
+    groups: () => groups,
+    hasConvertible: () => hasConvertible,
+    hasHue: () => hasHue,
+    homeHues: () => homeHues,
+    hueDistance: () => hueDistance,
+    huedAnchors: () => huedAnchors,
+    ingredientParts: () => ingredientParts,
+    ingredientView: () => ingredientView,
+    isHeader: () => isHeader,
+    isLiquid: () => isLiquid,
+    isPlural: () => isPlural,
+    kicker: () => kicker2,
+    kitchenRound: () => kitchenRound,
+    lightness: () => lightness,
+    lineCount: () => lineCount,
+    loadStyle: () => loadStyle2,
+    loadUnits: () => loadUnits2,
+    luminance: () => luminance,
+    metaLine: () => metaLine2,
+    metricFootnote: () => metricFootnote,
+    metricNote: () => metricNote,
+    mixOklab: () => mixOklab,
+    nameFor: () => nameFor,
+    pageAccent: () => pageAccent,
+    parseAmount: () => parseAmount,
+    parseHex: () => parseHex,
+    parseIngredientLine: () => parseIngredientLine,
+    parseNumber: () => parseNumber,
+    pickUSMass: () => pickUSMass,
+    pickUSVolume: () => pickUSVolume,
+    prose: () => prose,
+    regionHint: () => regionHint2,
+    regionNote: () => regionNote,
+    roundMetric: () => roundMetric,
+    saveStyle: () => saveStyle2,
+    saveUnits: () => saveUnits2,
+    scaleHint: () => scaleHintFor,
+    searchLightness: () => searchLightness,
+    servingsText: () => servingsText,
+    shownAmount: () => shownAmount,
+    stepParts: () => stepParts2,
+    tint: () => tint,
+    tinyVolume: () => tinyVolume,
+    toHex: () => toHex,
+    toMetric: () => toMetric,
+    toOklch: () => toOklch,
+    toUS: () => toUS,
+    unitFor: () => unitFor,
+    usesDecimalComma: () => usesDecimalComma,
+    usesRegionalUnits: () => usesRegionalUnits,
+    weighed: () => weighed,
+    weighedNames: () => weighedNames,
+    withLightness: () => withLightness,
+    withMeasures: () => withMeasures,
+    yieldLabel: () => yieldLabel,
+    yieldText: () => yieldText
+  });
+
+  // src/book.ts
+  var SERVING_WORDS = /^(?:servings?|people|persons?|portions?|guests?)$/i;
+  var NUMBER = /^\d+(?:[.,]\d+)?(?:\s*(?:-|–|to)\s*\d+(?:[.,]\d+)?)?$/;
+  function yieldLabel(servings) {
+    const s = servings.trim();
+    if (!s) {
+      return "";
+    }
+    if (/^(?:serves|makes|yields?)\b/i.test(s)) {
+      return s[0].toUpperCase() + s.slice(1);
+    }
+    const lead = s.match(/^(?:servings?|portions?)\s*:?\s*(.+)$/i);
+    if (lead && NUMBER.test(lead[1])) {
+      return `Serves ${lead[1].replace(/\s*(?:-|to)\s*/, "–")}`;
+    }
+    const m = s.match(/^(\S+(?:\s*(?:-|–|to)\s*\S+)?)\s*(.*)$/);
+    if (m && NUMBER.test(m[1]) && (!m[2] || SERVING_WORDS.test(m[2]))) {
+      return `Serves ${m[1].replace(/\s*(?:-|to)\s*/, "–")}`;
+    }
+    const made = /^(?:about|around|approx\.?|approximately|roughly|up to)\b/i.test(s) ? s[0].toLowerCase() + s.slice(1) : s;
+    return `Makes ${made}`;
+  }
+  function metaLine(r, servingsShown) {
+    return [
+      yieldLabel(servingsShown),
+      r.prepTime && `Prep ${r.prepTime}`,
+      r.cookTime && `Cook ${r.cookTime}`,
+      r.totalTime && `Total ${r.totalTime}`
+    ].filter((part) => !!part);
+  }
+  function kicker(r) {
+    return r.tags[0] ?? "";
+  }
+  function credit(r) {
+    const from = r.source || (r.sourceUrl ? r.sourceUrl.replace(/^https?:\/\/(www\.)?/, "").replace(/\/.*$/, "") : "");
+    return [from && `From ${from}`, r.author && (from ? `by ${r.author}` : `By ${r.author}`)].filter(Boolean).join(", ");
+  }
+  var KEY = "cookbook.style";
+  function loadStyle(storage, key = KEY) {
+    try {
+      return storage?.getItem(key) === "book" ? "book" : "card";
+    } catch {
+      return "card";
+    }
+  }
+  function saveStyle(storage, style, key = KEY) {
+    try {
+      storage?.setItem(key, style);
+    } catch {
+    }
+  }
+  function bookHeading(title) {
+    const t = title.trim().replace(/:$/, "");
+    const m = t.match(/^(.*?\S)(\s*\([^)]*\))$/);
+    const head = m ? m[1] : t;
+    const tail = m ? m[2] : "";
+    if (!/[A-Z]/.test(head) || head !== head.toUpperCase()) {
+      return t;
+    }
+    const lower = head.toLowerCase();
+    return lower[0].toUpperCase() + lower.slice(1) + tail;
+  }
+
+  // src/quantity.ts
+  var VULGAR = {
+    "½": 1 / 2,
+    "⅓": 1 / 3,
+    "⅔": 2 / 3,
+    "¼": 1 / 4,
+    "¾": 3 / 4,
+    "⅕": 1 / 5,
+    "⅖": 2 / 5,
+    "⅗": 3 / 5,
+    "⅘": 4 / 5,
+    "⅙": 1 / 6,
+    "⅚": 5 / 6,
+    "⅛": 1 / 8,
+    "⅜": 3 / 8,
+    "⅝": 5 / 8,
+    "⅞": 7 / 8
+  };
+  var VULGAR_CHARS = Object.keys(VULGAR).join("");
+  var NUMBER_SOURCE = `(?:\\d+\\s+\\d+\\s*\\/\\s*\\d+|\\d+\\s*[${VULGAR_CHARS}]|\\d+\\s*\\/\\s*\\d+|\\d+(?:[.,]\\d+)?|\\.\\d+|[${VULGAR_CHARS}])`;
+  var RANGE_SEPARATOR = "\\s*(?:-|–|—|to)\\s*";
+  var NUMBER_ONLY = new RegExp(`^${NUMBER_SOURCE}$`);
+  var RANGE_ONLY = new RegExp(`^(${NUMBER_SOURCE})${RANGE_SEPARATOR}(${NUMBER_SOURCE})$`);
+  var LEADING_AMOUNT = new RegExp(`^(${NUMBER_SOURCE})(?:${RANGE_SEPARATOR}(${NUMBER_SOURCE}))?`);
+  function parseNumber(text) {
+    const s = text.trim();
+    if (!NUMBER_ONLY.test(s)) {
+      return null;
+    }
+    let m = s.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/);
+    if (m) {
+      return Number(m[3]) === 0 ? null : Number(m[1]) + Number(m[2]) / Number(m[3]);
+    }
+    m = s.match(new RegExp(`^(\\d+)\\s*([${VULGAR_CHARS}])$`));
+    if (m) {
+      return Number(m[1]) + VULGAR[m[2]];
+    }
+    m = s.match(/^(\d+)\s*\/\s*(\d+)$/);
+    if (m) {
+      return Number(m[2]) === 0 ? null : Number(m[1]) / Number(m[2]);
+    }
+    if (VULGAR[s] !== void 0) {
+      return VULGAR[s];
+    }
+    return Number(isThousands(s) ? s.replace(",", "") : s.replace(",", "."));
+  }
+  function isThousands(text) {
+    return /^[1-9]\d{0,2},\d{3}$/.test(text.trim());
+  }
+  function usesDecimalComma(text) {
+    return /\d,\d/.test(text) && !text.split(/\s*(?:-|–|—|to)\s*/).some(isThousands);
+  }
+  function parseAmount(text) {
+    const s = text.trim();
+    if (!s) {
+      return null;
+    }
+    const single = parseNumber(s);
+    if (single !== null) {
+      return { kind: "number", value: single };
+    }
+    const range = s.match(RANGE_ONLY);
+    if (range) {
+      const from = parseNumber(range[1]);
+      const to = parseNumber(range[2]);
+      if (from !== null && to !== null) {
+        return { kind: "range", from, to };
+      }
+    }
+    return { kind: "text", text: s };
+  }
+  var FRACTIONS = [
+    [0, ""],
+    [1 / 8, "⅛"],
+    [1 / 4, "¼"],
+    [1 / 3, "⅓"],
+    [3 / 8, "⅜"],
+    [1 / 2, "½"],
+    [5 / 8, "⅝"],
+    [2 / 3, "⅔"],
+    [3 / 4, "¾"],
+    [7 / 8, "⅞"],
+    [1, ""]
+  ];
+  function formatNumber(n) {
+    if (!Number.isFinite(n)) {
+      return "";
+    }
+    if (n >= 10) {
+      const rounded = Math.round(n * 10) / 10;
+      return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+    }
+    let whole = Math.floor(n + 1e-9);
+    const frac = n - whole;
+    let best = FRACTIONS[0];
+    for (const option of FRACTIONS) {
+      if (Math.abs(option[0] - frac) < Math.abs(best[0] - frac)) {
+        best = option;
+      }
+    }
+    if (Math.abs(best[0] - frac) > 0.03) {
+      return String(Math.round(n * 100) / 100);
+    }
+    if (best[0] === 1) {
+      whole += 1;
+      best = FRACTIONS[0];
+    }
+    if (whole === 0 && !best[1]) {
+      return n > 0 ? String(Math.round(n * 100) / 100) : "0";
+    }
+    return `${whole ? whole : ""}${best[1]}`;
+  }
+  function displayQuantity(quantity) {
+    const amount = parseAmount(quantity);
+    if (!amount || amount.kind === "text") {
+      return quantity;
+    }
+    const kitchen = (written, value) => {
+      const shown = formatNumber(value);
+      return /\//.test(written) && !/\./.test(shown) ? shown : written.trim().replace(/\s*\/\s*/, "/");
+    };
+    if (amount.kind === "number") {
+      return kitchen(quantity, amount.value);
+    }
+    const [from, to] = quantity.trim().split(/\s*(?:-|–|—|to)\s*/);
+    return `${kitchen(from, amount.from)}–${kitchen(to ?? "", amount.to)}`;
+  }
+
+  // src/unit-table.ts
+  var MEASURES = [
+    { key: "tsp", system: "spoon", kind: "vol", size: 4.92892, names: ["teaspoons", "teaspoon", "tsps", "tsp", "tspn"], exact: ["t"] },
+    { key: "tbsp", system: "spoon", kind: "vol", size: 14.7868, names: ["tablespoons", "tablespoon", "tbsps", "tbsp", "tbls", "tbs", "tbl", "tblsp", "tblspn"], exact: ["T"] },
+    // The UK dessertspoon, 10 ml.
+    { key: "dsp", system: "spoon", kind: "vol", size: 10, names: ["dessertspoons", "dessertspoon", "dsp", "dssp", "dstspn"] },
+    { key: "fl oz", system: "us", kind: "vol", size: 29.5735, names: ["fluid ounces", "fluid ounce", "fl. oz", "fl oz", "floz", "fl.oz"] },
+    { key: "cup", system: "us", kind: "vol", size: 236.588, names: ["cups", "cup", "c"], words: [["cup", "cups"]] },
+    { key: "pint", system: "us", kind: "vol", size: 473.176, names: ["pints", "pint", "pt", "pts"], words: [["pint", "pints"]] },
+    { key: "quart", system: "us", kind: "vol", size: 946.353, names: ["quarts", "quart", "qt", "qts"], words: [["quart", "quarts"]] },
+    { key: "gallon", system: "us", kind: "vol", size: 3785.41, names: ["gallons", "gallon", "gal", "gals"], words: [["gallon", "gallons"]] },
+    // Imperial measures named as such, whatever the recipe's region (UK Weights and Measures Act 1985, Schedule 1).
+    { key: "imp fl oz", system: "us", kind: "vol", size: 28.4130625, regional: true, names: ["imperial fluid ounces", "imperial fluid ounce", "imperial fl oz", "imp fl oz", "UK fl oz"] },
+    { key: "imp pint", system: "us", kind: "vol", size: 568.26125, regional: true, names: ["imperial pints", "imperial pint", "imp pints", "imp pint", "UK pints", "UK pint"] },
+    { key: "imp quart", system: "us", kind: "vol", size: 1136.5225, regional: true, names: ["imperial quarts", "imperial quart", "imp quarts", "imp quart", "imp qt", "UK quarts", "UK quart"] },
+    { key: "imp gallon", system: "us", kind: "vol", size: 4546.09, regional: true, names: ["imperial gallons", "imperial gallon", "imp gallons", "imp gallon", "imp gal", "UK gallons", "UK gallon"] },
+    { key: "oz", system: "us", kind: "mass", size: 28.3495, names: ["ounces", "ounce", "oz"], words: [["ounce", "ounces"]] },
+    { key: "lb", system: "us", kind: "mass", size: 453.592, names: ["pounds", "pound", "lbs", "lb", "#"], words: [["pound", "pounds"]] },
+    // `1"` is an inch right after a number, so `2.5cm / 1"` shows the author's own pair.
+    { key: "in", system: "us", kind: "len", size: 25.4, names: ["inches", "inch", "in"], notInProse: ["in"], marks: ['"', "″"], words: [["inch", "inches"]] },
+    { key: "ml", system: "met", kind: "vol", size: 1, names: ["millilitres", "millilitre", "milliliters", "milliliter", "mls", "ml"] },
+    { key: "cl", system: "met", kind: "vol", size: 10, names: ["centilitres", "centilitre", "centiliters", "centiliter", "cl"] },
+    { key: "dl", system: "met", kind: "vol", size: 100, names: ["decilitres", "decilitre", "deciliters", "deciliter", "dl"] },
+    { key: "L", system: "met", kind: "vol", size: 1e3, names: ["litres", "litre", "liters", "liter", "ltr", "l"], words: [["litre", "litres"], ["liter", "liters"]] },
+    { key: "mg", system: "met", kind: "mass", size: 1e-3, names: ["milligrams", "milligram", "mg"] },
+    { key: "g", system: "met", kind: "mass", size: 1, names: ["grams", "gram", "grammes", "gramme", "grm", "gr", "gm", "g"], words: [["gram", "grams"]] },
+    { key: "kg", system: "met", kind: "mass", size: 1e3, names: ["kilograms", "kilogram", "kilos", "kilo", "kgs", "kg"], words: [["kilogram", "kilograms"], ["kilo", "kilos"]] },
+    { key: "mm", system: "met", kind: "len", size: 1, names: ["millimetres", "millimetre", "millimeters", "millimeter", "mm"] },
+    { key: "cm", system: "met", kind: "len", size: 10, names: ["centimetres", "centimetre", "centimeters", "centimeter", "cm"] }
+  ];
+  var COUNT_UNITS = [
+    ["pinch", "pinches"],
+    ["dash", "dashes"],
+    ["smidgen", "smidgens"],
+    ["drop", "drops"],
+    ["handful", "handfuls"],
+    ["sprig", "sprigs"],
+    ["clove", "cloves"],
+    ["can", "cans"],
+    ["tin", "tins"],
+    ["jar", "jars"],
+    ["bottle", "bottles"],
+    ["package", "packages"],
+    ["packet", "packets"],
+    ["pack", "packs"],
+    ["envelope", "envelopes"],
+    ["sachet", "sachets"],
+    ["bag", "bags"],
+    ["box", "boxes"],
+    ["carton", "cartons"],
+    ["tub", "tubs"],
+    ["sheet", "sheets"],
+    ["slice", "slices"],
+    ["stick", "sticks"],
+    ["bunch", "bunches"],
+    ["head", "heads"],
+    ["bulb", "bulbs"],
+    ["stalk", "stalks"],
+    ["piece", "pieces"],
+    ["leaf", "leaves"],
+    ["knob", "knobs"],
+    ["cube", "cubes"],
+    ["rasher", "rashers"],
+    ["strip", "strips"],
+    ["wedge", "wedges"],
+    ["pod", "pods"],
+    ["ear", "ears"],
+    ["link", "links"],
+    ["loaf", "loaves"],
+    ["fillet", "fillets"],
+    ["sprinkle", "sprinkles"]
+  ];
+  var MODIFIERS = ["heaped", "heaping", "level", "scant", "generous", "rounded", "good", "big", "small", "large"];
+  var escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  function anyCase(s) {
+    return [...s].map((ch) => ch === " " ? "\\s*" : ch.toLowerCase() !== ch.toUpperCase() ? `[${ch.toLowerCase()}${ch.toUpperCase()}]` : escape(ch)).join("");
+  }
+  function spellings(prose2) {
+    const out = [];
+    for (const m of MEASURES) {
+      for (const n of m.names) {
+        if (!(prose2 && m.notInProse?.includes(n))) {
+          out.push({ pattern: anyCase(n.replace(/\./g, "")).replace(/\\s\*/g, "\\.?\\s*"), length: n.length });
+        }
+      }
+      for (const n of m.exact ?? []) {
+        out.push({ pattern: escape(n), length: n.length });
+      }
+      for (const n of m.marks ?? []) {
+        out.push({ pattern: `(?<=[\\d${VULGAR_CHARS}])${escape(n)}`, length: n.length });
+      }
+    }
+    return out.sort((a, b) => b.length - a.length);
+  }
+  function measurePattern(prose2) {
+    return `(?:${spellings(prose2).map((s) => s.pattern).join("|")})\\.?`;
+  }
+  function countPattern() {
+    return `(?:${COUNT_UNITS.flat().sort((a, b) => b.length - a.length).map(anyCase).join("|")})\\.?`;
+  }
+  function modifierPattern() {
+    return `(?:${MODIFIERS.map(anyCase).join("|")})`;
+  }
+  var MEASURE_EXACT = MEASURES.map((m) => ({
+    m,
+    re: new RegExp(`^(?:${[...m.names.map((n) => anyCase(n.replace(/\./g, "")).replace(/\\s\*/g, "\\.?\\s*")), ...[...m.exact ?? [], ...m.marks ?? []].map(escape)].join("|")})\\.?$`)
+  }));
+  var IMPERIAL = { "fl oz": 28.4130625, pint: 568.26125, quart: 1136.5225, gallon: 4546.09 };
+  var REGION_SIZES = {
+    us: {},
+    uk: { tsp: 5, tbsp: 15, cup: 250, ...IMPERIAL },
+    au: { tsp: 5, tbsp: 20, cup: 250, ...IMPERIAL },
+    nz: { tsp: 5, tbsp: 15, cup: 250, ...IMPERIAL }
+  };
+  var context = { region: "us", liquidOunces: false };
+  function withMeasures(next, fn) {
+    const before = context;
+    context = { ...before, ...next };
+    try {
+      return fn();
+    } finally {
+      context = before;
+    }
+  }
+  function currentRegion() {
+    return context.region;
+  }
+  function regionSize(key, region = context.region) {
+    return REGION_SIZES[region][key] ?? MEASURES.find((m) => m.key === key).size;
+  }
+  var adjusted = /* @__PURE__ */ new Map();
+  function inRegion(m) {
+    const size = REGION_SIZES[context.region][m.key];
+    if (size === void 0) {
+      return m;
+    }
+    const id = `${context.region}|${m.key}`;
+    let out = adjusted.get(id);
+    if (!out) {
+      out = { ...m, size, regional: Math.abs(size / m.size - 1) > 0.02 };
+      adjusted.set(id, out);
+    }
+    return out;
+  }
+  function findMeasure(unit) {
+    const u = unit.trim();
+    const m = u ? MEASURE_EXACT.find(({ re }) => re.test(u))?.m ?? null : null;
+    if (m && m.key === "oz" && context.liquidOunces) {
+      const fl = inRegion(MEASURES.find((x) => x.key === "fl oz"));
+      return { ...fl, key: "oz", names: m.names, words: m.words };
+    }
+    return m ? inRegion(m) : null;
+  }
+  var LIQUID = /\b(?:water|milk|buttermilk|stock|broth|beer|ale|stout|lager|wine|juice|cream|oil|vinegar|coffee|espresso|tea|rum|vodka|gin|tequila|whiske?y|bourbon|brandy|cognac|liqueur|sherry|vermouth|cider|soda|lemonade|kombucha|half-and-half|sake|mirin)\b/i;
+  var NOT_LIQUID = /\b(?:cream\s+cheese|sour\s+cream|ice\s+cream|condensed|whipped|cheese|butter|powder(?:ed)?|dried|chocolate)\b/i;
+  function isLiquid(name) {
+    return LIQUID.test(name) && !NOT_LIQUID.test(name);
+  }
+  function splitModifier(unit) {
+    const m = unit.trim().match(new RegExp(`^(${modifierPattern()})\\s+(.+)$`));
+    return m ? { modifier: m[1], rest: m[2] } : null;
+  }
+  var ABBREVIATION_PLURALS = { lbs: "lb", ozs: "oz", tsps: "tsp", tbsps: "tbsp", kgs: "kg", mls: "ml", qts: "qt", pts: "pt", gals: "gal" };
+  function unitWordPlurals() {
+    const out = Object.fromEntries(COUNT_UNITS);
+    for (const m of MEASURES) {
+      for (const [one, many] of m.words ?? []) {
+        out[one] = many;
+      }
+    }
+    return out;
+  }
+
+  // src/plural.ts
+  var SIZE_LEAD = new RegExp(`^\\(?\\d+(?:[.,]\\d+)?(?:\\s*[x×]\\s*\\d+(?:[.,]\\d+)?)*(?:-|\\s*)(?:${measurePattern(false)})\\.?\\)?\\s+`);
+  var UNIT_PLURALS = unitWordPlurals();
+  var UNIT_SINGULARS = {
+    ...Object.fromEntries(Object.entries(UNIT_PLURALS).map(([one, many]) => [many, one])),
+    ...ABBREVIATION_PLURALS
+  };
+  var MASS = new Set(
+    "salt sugar flour rice water milk butter oil oils cream cheese yoghurt yogurt honey stock broth juice zest garlic ginger parsley cilantro coriander basil mint thyme rosemary oregano dill chives spinach kale lettuce feta parmesan mozzarella cheddar ricotta bread pasta spaghetti couscous quinoa oats granola cinnamon cumin paprika turmeric nutmeg vanilla chocolate cocoa coffee tea wine vinegar mustard ketchup mayonnaise jam syrup molasses yeast gelatin baking soda powder meat beef pork lamb chicken fish salmon tuna tofu dough batter sauce pesto hummus ice".split(" ")
+  );
+  function matchCase(word, like) {
+    return like === like.toUpperCase() && like !== like.toLowerCase() ? word.toUpperCase() : like[0] === like[0].toUpperCase() ? word[0].toUpperCase() + word.slice(1) : word;
+  }
+  function pluralWord(word) {
+    const w = word.toLowerCase();
+    if (!/^[a-z]+$/.test(w) || w.length < 3 || MASS.has(w) || /(?:s|us|is)$/.test(w)) {
+      return null;
+    }
+    const irregular = { leaf: "leaves", loaf: "loaves", half: "halves", knife: "knives", potato: "potatoes", tomato: "tomatoes", mango: "mangoes", chilli: "chillies", chili: "chilies" };
+    if (irregular[w]) {
+      return matchCase(irregular[w], word);
+    }
+    if (/(?:ch|sh|x|z)$/.test(w)) {
+      return matchCase(`${w}es`, word);
+    }
+    if (/[^aeiou]y$/.test(w)) {
+      return matchCase(`${w.slice(0, -1)}ies`, word);
+    }
+    return matchCase(`${w}s`, word);
+  }
+  function singularWord(word) {
+    const w = word.toLowerCase();
+    if (!/^[a-z]+$/.test(w) || w.length < 4 || /(?:ss|us|is)$/.test(w)) {
+      return null;
+    }
+    const irregular = { leaves: "leaf", loaves: "loaf", halves: "half", knives: "knife", potatoes: "potato", tomatoes: "tomato", mangoes: "mango", chillies: "chilli", chilies: "chili" };
+    if (irregular[w]) {
+      return matchCase(irregular[w], word);
+    }
+    if (/[^aeiou]ies$/.test(w)) {
+      return matchCase(`${w.slice(0, -3)}y`, word);
+    }
+    if (/(?:ches|shes|xes|zes)$/.test(w)) {
+      return matchCase(w.slice(0, -2), word);
+    }
+    if (/[^s]s$/.test(w)) {
+      return matchCase(w.slice(0, -1), word);
+    }
+    return null;
+  }
+  function isUnitWord(word) {
+    const w = word.toLowerCase();
+    return Object.hasOwn(UNIT_PLURALS, w) || Object.hasOwn(UNIT_SINGULARS, w);
+  }
+  function isPlural(count) {
+    return Math.max(...count) > 1 + 1e-9;
+  }
+  function unitFor(unit, count) {
+    const m = unit.trim().match(/^(.*?)([A-Za-z]+)(\.?)$/);
+    if (!m || !count.length) {
+      return unit;
+    }
+    const [, head, word, dot] = m;
+    const key = word.toLowerCase();
+    const next = isPlural(count) ? UNIT_PLURALS[key] : UNIT_SINGULARS[key];
+    return next ? `${head}${matchCase(next, word)}${dot}` : unit;
+  }
+  function nameFor(name, unit, count) {
+    const size = name.match(SIZE_LEAD)?.[0] ?? "";
+    if (unit.trim() || !count.length || !name.trim() || /[,()\d]/.test(name.slice(size.length))) {
+      return name;
+    }
+    const m = name.match(/^(.*?)([A-Za-z]+)(\s*)$/);
+    if (!m) {
+      return name;
+    }
+    const [, head, last, tail] = m;
+    if (MASS.has(last.toLowerCase())) {
+      return name;
+    }
+    const next = isPlural(count) ? pluralWord(last) : singularWord(last);
+    return next ? `${head}${next}${tail}` : name;
+  }
+
+  // src/units.ts
+  var SCALE_OPTIONS = [
+    [0.25, "¼×"],
+    [1 / 3, "⅓×"],
+    [0.5, "½×"],
+    [2 / 3, "⅔×"],
+    [0.75, "¾×"],
+    [1, "1×"],
+    [1.25, "1¼×"],
+    [1.5, "1½×"],
+    [2, "2×"],
+    [2.5, "2½×"],
+    [3, "3×"],
+    [4, "4×"]
+  ];
+  var UNIT_OPTIONS = [
+    ["orig", "As written"],
+    ["us", "US"],
+    ["metric", "Metric"]
+  ];
+  var NUM = `(${NUMBER_SOURCE})`;
+  var RANGE = `(?:\\s*(?:-|–|—|to)\\s*${NUM})?`;
+  var NUM_START = "(?<![\\p{L}\\p{N}_.,])";
+  var UNIT_SRC = `${NUM_START}${NUM}${RANGE}\\s*(${measurePattern(true)})(?![A-Za-z])`;
+  var TEMP_SRC = `${NUM_START}([-−]?)(\\d{1,3})(?:\\s*(?:-|–|—|to)\\s*([-−]?\\d{1,3}))?(?:\\s*(?:[°º˚]\\s*|degrees?\\s*)([FCfc])(?:ahrenheit|elsius)?|\\s*([℉℃])|\\s?([FC])(?=[^A-Za-z]|$))(?![A-Za-z])`;
+  function fmt(n) {
+    let whole = Math.floor(n + 1e-9);
+    const frac = n - whole;
+    const opts = [
+      [0, ""],
+      [1 / 8, "⅛"],
+      [1 / 4, "¼"],
+      [1 / 3, "⅓"],
+      [3 / 8, "⅜"],
+      [1 / 2, "½"],
+      [5 / 8, "⅝"],
+      [2 / 3, "⅔"],
+      [3 / 4, "¾"],
+      [7 / 8, "⅞"],
+      [1, ""]
+    ];
+    let best = opts[0];
+    for (const o of opts) {
+      if (Math.abs(o[0] - frac) < Math.abs(best[0] - frac)) {
+        best = o;
+      }
+    }
+    if (best[0] === 1) {
+      whole += 1;
+      best = opts[0];
+    }
+    if (whole === 0 && !best[1]) {
+      return n > 0 ? "⅛" : "0";
+    }
+    return (whole ? String(whole) : "") + best[1];
+  }
+  function dec(n, step) {
+    const v = Math.round(n / step) * step;
+    return String(+v.toFixed(2));
+  }
+  var METRIC_TOLERANCE = 0.025;
+  var METRIC_STEPS = [5, 2.5, 2, 1];
+  function roundMetric(v) {
+    if (!(v > 0)) {
+      return v;
+    }
+    const two = +v.toPrecision(2);
+    if (Math.abs(two - v) < v * 1e-9) {
+      return two;
+    }
+    for (let power = 10 ** Math.floor(Math.log10(v)); power > v * 1e-6; power /= 10) {
+      for (const s of METRIC_STEPS) {
+        if (s === 2.5 && power < 10) {
+          continue;
+        }
+        const step = s * power;
+        const r = Math.round(v / step) * step;
+        if (r > 0 && Math.abs(r - v) <= v * METRIC_TOLERANCE) {
+          return +r.toPrecision(12);
+        }
+      }
+    }
+    return v;
+  }
+  function metricNumber(v, comma) {
+    const text = String(+roundMetric(v).toPrecision(12));
+    return comma ? text.replace(".", ",") : text;
+  }
+  function joinRange(vals, f) {
+    return vals.map(f).join("–");
+  }
+  function toMetric(kind, vals, comma = false, wholeCm = false) {
+    const max = Math.max(...vals.map(roundMetric));
+    if (kind === "mass" && max < 0.1) {
+      return `${joinRange(vals, (v) => metricNumber(v * 1e3, comma))} mg`;
+    }
+    if (kind === "vol" || kind === "mass") {
+      const [small, big] = kind === "vol" ? ["ml", "L"] : ["g", "kg"];
+      return max >= 1e3 ? `${joinRange(vals, (v) => metricNumber(v / 1e3, comma))} ${big}` : `${joinRange(vals, (v) => metricNumber(v, comma))} ${small}`;
+    }
+    if (max < 10) {
+      return `${joinRange(vals, (v) => dec(Math.max(v, 1), 1))} mm`;
+    }
+    return `${joinRange(vals, (v) => v < 100 && !(wholeCm && v >= 40) ? dec(v / 10, 0.5) : dec(v / 10, 1))} cm`;
+  }
+  var FRACTION_TOLERANCE = 0.05;
+  var FRACTIONS2 = {
+    "⅛": [1 / 8, "⅛", 4],
+    "⅙": [1 / 6, "⅙", 6],
+    "¼": [1 / 4, "¼", 2],
+    "⅓": [1 / 3, "⅓", 2],
+    "⅜": [3 / 8, "⅜", 4],
+    "½": [1 / 2, "½", 1],
+    "⅝": [5 / 8, "⅝", 4],
+    "⅔": [2 / 3, "⅔", 2],
+    "¾": [3 / 4, "¾", 2],
+    "⅚": [5 / 6, "⅚", 6],
+    "⅞": [7 / 8, "⅞", 4]
+  };
+  var fractions = (glyphs) => [...glyphs].map((g) => FRACTIONS2[g]);
+  var EIGHTHS = fractions("⅛¼⅜½⅝¾⅞⅓⅔");
+  var ALLOWED = {
+    tsp: fractions("⅛¼⅜½⅝¾⅞⅓⅔⅙⅚"),
+    tbsp: fractions("½⅓⅔"),
+    cup: EIGHTHS,
+    lb: EIGHTHS,
+    oz: EIGHTHS,
+    other: fractions("¼½¾⅓⅔")
+  };
+  function kitchenRound(c, allowed, nearest = false) {
+    if (!(c > 0)) {
+      return null;
+    }
+    const whole = Math.floor(c);
+    const options = [];
+    for (const w of [whole, whole + 1]) {
+      for (const [f, glyph, tier] of [[0, "", 0], ...allowed]) {
+        const value = w + f;
+        if (value > 0) {
+          options.push({ value, text: w ? `${w}${glyph}` : glyph, tier, error: Math.abs(value - c) / c });
+        }
+      }
+    }
+    const fit2 = nearest ? options : options.filter((o) => o.error < FRACTION_TOLERANCE);
+    fit2.sort((a, b) => nearest ? a.error - b.error : a.tier - b.tier || a.error - b.error);
+    return fit2[0] ?? null;
+  }
+  var TSP = 4.92892;
+  var OZ = 28.3495;
+  var LB = 453.592;
+  var LADDERS = /* @__PURE__ */ new Map();
+  function spoons(region) {
+    let out = LADDERS.get(region);
+    if (!out) {
+      const tsp = { one: "tsp", many: "tsp", size: regionSize("tsp", region), min: 1 / 8, max: 6, busyAbove: Infinity, allowed: ALLOWED.tsp };
+      const tbsp = { one: "tbsp", many: "tbsp", size: regionSize("tbsp", region), min: 1, max: 16, busyAbove: 3, crowdedAbove: 8, allowed: ALLOWED.tbsp };
+      const cup = { one: "cup", many: "cups", size: regionSize("cup", region), min: 1 / 4, max: Infinity, busyAbove: Infinity, allowed: ALLOWED.cup };
+      out = { tsp, tbsp, fewTbsp: { ...tbsp, max: 3 }, cup };
+      LADDERS.set(region, out);
+    }
+    return out;
+  }
+  var OZ_RUNG = { one: "oz", many: "oz", size: OZ, min: 0, max: 16, busyAbove: Infinity, allowed: ALLOWED.oz };
+  var OZ_RUNG_TO_2LB = { ...OZ_RUNG, max: 32 };
+  var LB_RUNG = { one: "lb", many: "lb", size: LB, min: 1, max: Infinity, busyAbove: Infinity, allowed: ALLOWED.lb };
+  var named = (count, rung) => `${count} ${isPlural(shownCount(count)) ? rung.many : rung.one}`;
+  function inRung(vals, rung, rank = 0) {
+    const counts = vals.map((v) => v / rung.size);
+    const top = Math.max(...counts);
+    if (Math.min(...counts) < rung.min * (1 - FRACTION_TOLERANCE) || top > rung.max * (1 + FRACTION_TOLERANCE)) {
+      return null;
+    }
+    const ends = counts.map((c) => kitchenRound(c, rung.allowed));
+    if (ends.some((e) => !e)) {
+      return null;
+    }
+    const done = ends;
+    const cost = Math.max(...done.map((e) => e.tier)) + (top > rung.busyAbove ? 2 : 0) + (top > (rung.crowdedAbove ?? Infinity) ? 4 : 0) - rank * 0.01;
+    return { text: named(done.map((e) => e.text).join("–"), rung), cost, error: Math.max(...done.map((e) => e.error)) };
+  }
+  function compound(v, big, small, smallCounts, joiner, cost) {
+    let best = null;
+    for (const n of smallCounts) {
+      const head = kitchenRound((v - n * small.size) / big.size, big.allowed);
+      if (!head || head.value < big.min || head.value > big.max) {
+        continue;
+      }
+      const error = Math.abs(head.value * big.size + n * small.size - v) / v;
+      const tail = kitchenRound(n, ALLOWED.tsp, true).text;
+      const c = { text: `${named(head.text, big)}${joiner}${named(tail, small)}`, cost: cost + head.tier, error };
+      if (error < FRACTION_TOLERANCE && (!best || c.cost < best.cost || c.cost === best.cost && c.error < best.error)) {
+        best = c;
+      }
+    }
+    return best;
+  }
+  function cheapest(candidates, fallback) {
+    const ok = candidates.filter((c) => !!c && c.error < FRACTION_TOLERANCE);
+    ok.sort((a, b) => a.cost - b.cost || a.error - b.error);
+    return ok[0]?.text ?? fallback();
+  }
+  function nearestIn(vals, rung, allowed = rung.allowed) {
+    return named(vals.map((v) => kitchenRound(v / rung.size, allowed, true).text).join("–"), rung);
+  }
+  var SCANT = 0.9;
+  function scant(ml, ladder) {
+    for (const rung of [ladder.tsp, ladder.tbsp, ladder.cup]) {
+      const head = kitchenRound(ml / SCANT / rung.size, rung.allowed);
+      if (head && head.value >= rung.min && head.value <= rung.max) {
+        return { text: `scant ${named(head.text, rung)}`, cost: 5 + head.tier, error: Math.abs(head.value * SCANT * rung.size - ml) / ml };
+      }
+    }
+    return null;
+  }
+  function pickUSVolume(ml, region = "us") {
+    const { tsp: TSP_RUNG, tbsp: TBSP_RUNG, fewTbsp: FEW_TBSP, cup: CUP_RUNG } = spoons(region);
+    const single = [TSP_RUNG, TBSP_RUNG, CUP_RUNG].map((rung, rank) => inRung(ml, rung, rank));
+    const v = ml[0];
+    const pairs = ml.length === 1 ? [
+      compound(v, CUP_RUNG, TBSP_RUNG, [1, 2, 3], " + ", 3),
+      compound(v, CUP_RUNG, TSP_RUNG, [1, 2], " + ", 3.5),
+      compound(v, FEW_TBSP, TSP_RUNG, [0.5, 1, 1.5, 2], " + ", 3),
+      scant(v, spoons(region)),
+      ...[[1 / 16, "pinch"], [1 / 32, "smidgen"]].map(([n, word]) => {
+        const head = kitchenRound(v / TSP_RUNG.size - n, ALLOWED.tsp);
+        const error = head ? Math.abs((head.value + n) * TSP_RUNG.size - v) / v : 1;
+        return head && head.value >= 1 / 8 ? { text: `${named(head.text, TSP_RUNG)} + a ${word}`, cost: 6 + head.tier, error } : null;
+      })
+    ] : [];
+    return cheapest([...single, ...pairs], () => {
+      const top = Math.max(...ml);
+      return top < TBSP_RUNG.size * 0.95 ? nearestIn(ml, TSP_RUNG) : top < CUP_RUNG.size / 4 ? nearestIn(ml, TBSP_RUNG, ALLOWED.tsp) : nearestIn(ml, CUP_RUNG);
+    });
+  }
+  function pickUSMass(g) {
+    if (Math.max(...g) < LB * (1 - FRACTION_TOLERANCE / 2)) {
+      return inRung(g, OZ_RUNG)?.text ?? named(g.map((v) => String(Math.round(v / OZ))).join("–"), OZ_RUNG);
+    }
+    const pounds = inRung(g, LB_RUNG);
+    const mixed = g.length === 1 ? compound(g[0], LB_RUNG, OZ_RUNG, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15], " ", 3) : null;
+    return cheapest([pounds, mixed], () => nearestIn(g, LB_RUNG));
+  }
+  var TINY_TSP = {
+    smidgen: [0, 1 / 16 / Math.SQRT2],
+    pinch: [1 / 16 / Math.SQRT2, 1 / 8 / Math.SQRT2],
+    "scant ⅛ tsp": [1 / 8 / Math.SQRT2, 1 / 8 * 0.95]
+  };
+  function tinyVolume(ml) {
+    const tsp = ml / TSP;
+    return Object.entries(TINY_TSP).find(([, [from, to]]) => tsp >= from && tsp < to)?.[0] ?? null;
+  }
+  var SMALL_GRAMS = 14;
+  function toUS(kind, vals, usSpoons = true) {
+    const max = Math.max(...vals);
+    if (kind === "vol") {
+      return (vals.length === 1 ? tinyVolume(vals[0]) : null) ?? pickUSVolume(vals, usSpoons ? "us" : currentRegion());
+    }
+    if (kind === "mass") {
+      return max < SMALL_GRAMS ? toMetric("mass", vals) : pickUSMass(vals);
+    }
+    return `${joinRange(vals, (v) => (kitchenRound(v / 25.4, EIGHTHS) ?? kitchenRound(v / 25.4, EIGHTHS, true)).text)} in`;
+  }
+  function unitIndex(unit) {
+    const m = findMeasure(unit);
+    return m ? MEASURES.findIndex((x) => x.key === m.key) : -1;
+  }
+  function unitInfo(unit) {
+    return findMeasure(unit);
+  }
+  function shownCount(text) {
+    return text.split("–").map((t) => parseNumber(t) ?? 0);
+  }
+  function measure(vals, unit, unitWritten, factor, mode, written, comma = false) {
+    const { key, system, kind, size } = unit;
+    const want = mode === "metric" ? "met" : mode === "us" ? "us" : null;
+    const foreign = want === "us" && unit.regional;
+    if (!foreign && (!want || want === system || system === "spoon")) {
+      if (factor === 1) {
+        return written;
+      }
+      if (kind === "vol" && (system === "spoon" || key === "cup")) {
+        const ml = vals.map((v) => v * size);
+        if (want === "met" && Math.max(...ml) >= 59) {
+          return toMetric("vol", ml);
+        }
+        return toUS("vol", ml, want === "us");
+      }
+      if (system === "met" && kind !== "len") {
+        return toMetric(kind, vals.map((v) => v * size), comma);
+      }
+      if (system === "met") {
+        const nums2 = joinRange(vals, (v) => metricNumber(v, comma));
+        return `${nums2} ${unitFor(unitWritten, shownCount(nums2))}`;
+      }
+      if (kind === "mass") {
+        const ounces = key === "oz" && Math.max(...vals) <= 32 ? inRung(vals.map((v) => v * size), OZ_RUNG_TO_2LB) : null;
+        const picked = ounces?.text ?? pickUSMass(vals.map((v) => v * size));
+        const same = picked.match(/^(\S+) (lb|oz)$/);
+        return same && same[2] === key ? `${same[1]} ${unitFor(unitWritten, shownCount(same[1]))}` : picked;
+      }
+      const ends = vals.map((v) => kitchenRound(v, ALLOWED.other));
+      if (kind === "vol" && ends.some((e) => !e)) {
+        return pickUSVolume(vals.map((v) => v * size), want === "us" ? "us" : currentRegion());
+      }
+      const nums = kind === "vol" ? ends.map((e) => e.text).join("–") : joinRange(vals, fmt);
+      return `${nums} ${unitFor(unitWritten, shownCount(nums))}`;
+    }
+    const base = vals.map((v) => v * size);
+    return want === "met" ? toMetric(kind, base, comma) : toUS(kind, base);
+  }
+  function readTemp(m) {
+    const [sign, n, to, letter, glyph, bare] = m;
+    const signed = (s) => Number(s.replace("−", "-"));
+    const values = [signed(sign + n), ...to ? [signed(to)] : []];
+    if (bare && !sign && Number(n) < 100) {
+      return null;
+    }
+    const scale = (letter ?? bare ?? (glyph === "℉" ? "F" : "C")).toUpperCase();
+    return { values, scale };
+  }
+  function convertTemps(text, mode, oven = false) {
+    if (mode === "orig") {
+      return text;
+    }
+    return text.replace(new RegExp(TEMP_SRC, "gu"), (all, ...m) => {
+      const temp = readTemp(m);
+      if (!temp) {
+        return all;
+      }
+      if (mode === "metric" && temp.scale === "F") {
+        return `${joinRange(temp.values, (t) => dec((t - 32) * 5 / 9, oven ? 10 : 5))}°C`;
+      }
+      if (mode === "us" && temp.scale === "C") {
+        return `${joinRange(temp.values, (t) => {
+          const f = t * 9 / 5 + 32;
+          return dec(f, f >= 250 || oven ? 25 : 5);
+        })}°F`;
+      }
+      return all;
+    });
+  }
+  function prose(text, units) {
+    return dashRanges(convertText(text, units));
+  }
+  var PROSE_NUMBER = `(?:\\d+ \\d+\\/\\d+|\\d*[${VULGAR_CHARS}]|\\d+\\/\\d+|\\d+(?:[.,]\\d+)?)`;
+  var PROSE_RANGE = new RegExp(
+    `(?<![\\p{L}\\p{N}_.,/:=\\-–])(?<![-–]\\s)(${PROSE_NUMBER})\\s?-\\s?(${PROSE_NUMBER})(?![\\p{N}_]|[.,/:]\\p{N}|\\s?[-–]\\s?\\p{N})`,
+    "gu"
+  );
+  function dashRanges(text) {
+    return text.split(/(`[^`]*`)/).map(
+      (part, i) => i % 2 ? part : part.replace(PROSE_RANGE, (all, from, to) => {
+        const a = parseNumber(from);
+        const b = parseNumber(to);
+        const padded = /^0\d/.test(from) || /^0\d/.test(to);
+        return a !== null && b !== null && a < b && !padded ? `${from}–${to}` : all;
+      })
+    ).join("");
+  }
+  function convertText(text, mode) {
+    if (mode === "orig" || !text) {
+      return text;
+    }
+    const target = mode === "metric" ? "met" : "us";
+    const spans = amountSpans(text);
+    let out = "";
+    let pos = 0;
+    for (let i = 0; i < spans.length; i++) {
+      const a = spans[i];
+      const b = spans[i + 1];
+      out += text.slice(pos, a.start);
+      pos = a.end;
+      const pair = b && text.slice(a.end, b.start).match(/^\s*(?:\(\s*|\/\s*)$/);
+      const close = pair && pair[0].includes("(") ? text.slice(b.end).match(/^\s*\)/) : pair ? [""] : null;
+      if (b && pair && close && a.system !== b.system && a.system && b.system && (a.system === target || b.system === target)) {
+        out += (a.system === target ? a : b).text;
+        pos = b.end + close[0].length;
+        i++;
+        continue;
+      }
+      const shown = a.convert(mode);
+      out = shown === a.text ? out : article(out, shown);
+      out += shown;
+    }
+    return glossOven(out + text.slice(pos), mode);
+  }
+  function article(before, shown) {
+    const m = before.match(/\b([Aa])(n?)(\s+)$/);
+    if (!m) {
+      return before;
+    }
+    const an = /^(?:8|11(?!\d)|18(?!\d)|1[18]\d{2}(?!\d)|8\d*)/.test(shown) || /^[aeiou]/i.test(shown);
+    return before.slice(0, before.length - m[0].length) + m[1] + (an ? "n" : "") + m[3];
+  }
+  function amountSpans(text) {
+    const spans = [];
+    const parts = splitTemps(text);
+    let offset = 0;
+    parts.forEach((part, i) => {
+      if (i % 2) {
+        const m = part.match(new RegExp(TEMP_SRC, "u"));
+        const temp = m && readTemp(m.slice(1));
+        const oven = ovenAt(text, offset);
+        spans.push({ start: offset, end: offset + part.length, text: part, system: temp?.scale === "F" ? "us" : "met", convert: (mode) => convertTemps(part, mode, oven) });
+      } else {
+        const sized = sizeSpans(part, offset);
+        spans.push(...sized.filter((sp) => sp.start < offset + part.length && sp.end <= offset + part.length));
+        const taken = (from, to) => sized.some((sp) => from < sp.end && to > sp.start);
+        for (const m of part.matchAll(new RegExp(UNIT_SRC, "gu"))) {
+          const found = findMeasure(m[3]);
+          if (!found || m.index === void 0 || taken(offset + m.index, offset + m.index + m[0].length)) {
+            continue;
+          }
+          const unit = found.key === "oz" && found.kind === "mass" && isLiquid(liquidAfter(part.slice(m.index + m[0].length))) ? withMeasures({ liquidOunces: true }, () => findMeasure(m[3])) : found;
+          const vals = [parseNumber(m[1]) ?? 0, ...m[2] ? [parseNumber(m[2]) ?? 0] : []];
+          const start = offset + m.index;
+          const prev = spans[spans.length - 1];
+          const between = prev ? text.slice(prev.end, start) : "";
+          const two = prev && /^\s*(?:plus\s+|\+\s*|and\s+)?$/.test(between) ? compoundAmount(text.slice(prev.start, start + m[0].length)) : null;
+          if (two) {
+            const written = text.slice(prev.start, start + m[0].length);
+            spans[spans.length - 1] = { ...prev, end: start + m[0].length, text: written, convert: (mode) => compoundText(two, 1, mode, written) };
+            continue;
+          }
+          spans.push({
+            start,
+            end: start + m[0].length,
+            text: m[0],
+            system: unit.system === "spoon" ? null : unit.system,
+            convert: (mode) => measure(vals, unit, m[3], 1, mode, m[0], usesDecimalComma(m[0]))
+          });
+        }
+      }
+      offset += part.length;
+    });
+    return spans.sort((a, b) => a.start - b.start);
+  }
+  function liquidAfter(rest) {
+    return rest.match(/^\s+(?:of\s+)?((?:[\p{L}-]+\s+){0,2}[\p{L}-]+)/u)?.[1] ?? "";
+  }
+  var DIMENSION_SRC = `${NUM_START}${NUM}\\s*[x×]\\s*${NUM}(?:\\s*[x×]\\s*${NUM})?(\\s*-\\s*|\\s*)((?:${measurePattern(false)}))(?![A-Za-z])`;
+  var HYPHEN_SRC = `${NUM_START}${NUM}(?:\\s*(?:-|–)\\s*${NUM})?-((?:${measurePattern(false)}))(?![A-Za-z])`;
+  function sizeSpans(part, offset) {
+    const out = [];
+    for (const m of part.matchAll(new RegExp(DIMENSION_SRC, "gu"))) {
+      const unit = findMeasure(m[5]);
+      if (!unit || unit.kind !== "len" || m.index === void 0) {
+        continue;
+      }
+      const vals = [m[1], m[2], m[3]].filter(Boolean).map((n) => (parseNumber(n) ?? 0) * unit.size);
+      const sep = m[0].match(/\s*[x×]\s*/)?.[0] ?? "x";
+      const hyphen = m[4].includes("-");
+      const written = m[0];
+      out.push({
+        start: offset + m.index,
+        end: offset + m.index + m[0].length,
+        text: written,
+        system: unit.system === "spoon" ? null : unit.system,
+        convert: (mode) => {
+          const want = mode === "metric" ? "met" : "us";
+          if (want === unit.system) {
+            return written;
+          }
+          const each = vals.map((v) => want === "met" ? toMetric("len", [v], false, true) : toUS("len", [v]));
+          const symbol = each[0].split(" ")[1];
+          return `${each.map((e) => e.split(" ")[0]).join(sep)}${hyphen ? "-" : " "}${symbol}`;
+        }
+      });
+    }
+    for (const m of part.matchAll(new RegExp(HYPHEN_SRC, "gu"))) {
+      const unit = findMeasure(m[3]);
+      const start = offset + (m.index ?? 0);
+      if (!unit || m.index === void 0 || out.some((sp) => start < sp.end && start + m[0].length > sp.start)) {
+        continue;
+      }
+      const vals = [m[1], m[2]].filter(Boolean).map((n) => parseNumber(n) ?? 0);
+      const written = m[0];
+      out.push({
+        start,
+        end: start + written.length,
+        text: written,
+        system: unit.system === "spoon" ? null : unit.system,
+        convert: (mode) => {
+          const want = mode === "metric" ? "met" : "us";
+          if (want === unit.system || unit.system === "spoon") {
+            return written;
+          }
+          const base = vals.map((v) => v * unit.size);
+          const shown = want === "met" ? toMetric(unit.kind, base, usesDecimalComma(written), true) : toUS(unit.kind, base);
+          if (!/^\S+ \S+$/.test(shown)) {
+            return shown;
+          }
+          return shown.replace(/ in$/, " inch").replace(" ", "-");
+        }
+      });
+    }
+    return out;
+  }
+  function glossOven(text, mode) {
+    if (mode === "orig" || splitTemps(text).length > 1) {
+      return text;
+    }
+    const gloss = ([c, f]) => mode === "metric" ? `${c}°C` : `${f}°F`;
+    let out = text.replace(new RegExp(GAS_SRC, "gu"), (all, mark) => GAS_MARKS[mark] ? `${all} (${gloss(GAS_MARKS[mark])})` : all);
+    for (const [re, c, f] of OVEN_NAMES) {
+      out = out.replace(re, (all) => `${all} (${gloss([c, f])})`);
+    }
+    return out;
+  }
+  var OVEN_WORDS = /\b(?:oven|preheat|pre-heat|bake[ds]?|baking|roast(?:ed|ing|s)?|gas(?:\s+mark)?|fan|broil)\b/i;
+  function ovenAt(text, index) {
+    const start = Math.max(text.lastIndexOf(". ", index), text.lastIndexOf("; ", index), -1) + 1;
+    const next = text.slice(index).search(/[.;](?:\s|$)/);
+    return OVEN_WORDS.test(text.slice(start, next < 0 ? void 0 : index + next));
+  }
+  var GAS_MARKS = {
+    "¼": [110, 225],
+    "1/4": [110, 225],
+    "½": [120, 250],
+    "1/2": [120, 250],
+    "1": [140, 275],
+    "2": [150, 300],
+    "3": [170, 325],
+    "4": [180, 350],
+    "5": [190, 375],
+    "6": [200, 400],
+    "7": [220, 425],
+    "8": [230, 450],
+    "9": [240, 475],
+    "10": [260, 500]
+  };
+  var GAS_SRC = "\\b[Gg]as(?:\\s+[Mm]ark)?\\s*(10|[1-9]|¼|½|1\\/4|1\\/2)(?![\\p{N}/])";
+  var OVEN_NAMES = [
+    [/\b(?:very\s+(?:slow|cool)|very\s+low)\s+oven\b/i, 120, 250],
+    [/\b(?:slow|cool|low)\s+oven\b/i, 150, 300],
+    [/\b(?:moderately\s+slow)\s+oven\b/i, 160, 325],
+    [/\bmoderate(?:ly)?\s+oven\b/i, 180, 350],
+    [/\b(?:moderately\s+hot|fairly\s+hot)\s+oven\b/i, 190, 375],
+    [/\b(?<!very\s)hot\s+oven\b/i, 220, 425],
+    [/\bvery\s+hot\s+oven\b/i, 240, 475]
+  ];
+  function splitTemps(text) {
+    const out = [];
+    let last = 0;
+    for (const m of text.matchAll(new RegExp(TEMP_SRC, "gu"))) {
+      if (readTemp(m.slice(1)) && m.index !== void 0) {
+        out.push(text.slice(last, m.index), m[0]);
+        last = m.index + m[0].length;
+      }
+    }
+    out.push(text.slice(last));
+    return out;
+  }
+  function amountText(quantity, unit, factor, mode, fixed = false) {
+    const q = quantity.trim();
+    const u = unit.trim() === "#" ? "lb" : unit.trim();
+    const f = fixed ? 1 : factor;
+    const parts = q.match(new RegExp(`^${NUM}${RANGE}$`, "u"));
+    const two = parts || u ? null : compoundAmount(q);
+    if (two) {
+      return compoundText(two, f, mode, q);
+    }
+    if (!parts) {
+      return [q, convertText(u, mode)].filter(Boolean).join(" ");
+    }
+    const vals = [(parseNumber(parts[1]) ?? 0) * f];
+    if (parts[2]) {
+      vals.push((parseNumber(parts[2]) ?? 0) * f);
+    }
+    const written = [displayQuantity(q), u].filter(Boolean).join(" ");
+    const unitDef = findMeasure(u);
+    if (unitDef) {
+      return measure(vals, unitDef, u, f, mode, written, usesDecimalComma(q));
+    }
+    const modified = splitModifier(u);
+    const inner = modified && findMeasure(modified.rest);
+    if (modified && inner) {
+      const want = mode === "metric" ? "met" : mode === "us" ? "us" : null;
+      if (!want || want === inner.system || inner.system === "spoon") {
+        const nums2 = f === 1 ? displayQuantity(q) : joinRange(vals, inner.system === "met" ? (v) => metricNumber(v, usesDecimalComma(q)) : fmt);
+        return `${nums2} ${unitFor(u, f === 1 ? shownCount(displayQuantity(q)) : shownCount(nums2))}`;
+      }
+      return `${modified.modifier} ${measure(vals, inner, modified.rest, f, mode, written, usesDecimalComma(q))}`;
+    }
+    const nums = f === 1 ? displayQuantity(q) : joinRange(vals, fmt);
+    return [nums, convertText(unitFor(u, f === 1 ? vals : shownCount(nums)), mode)].filter(Boolean).join(" ");
+  }
+  var COMPOUND = new RegExp(`^${NUM}\\s*(${measurePattern(false)})\\s*(?:plus\\s+|\\+\\s*|and\\s+)?${NUM}\\s*(${measurePattern(false)})$`, "u");
+  function compoundAmount(quantity) {
+    const m = quantity.trim().match(COMPOUND);
+    const a = m && findMeasure(m[2]);
+    const b = m && findMeasure(m[4]);
+    if (!m || !a || !b || a.kind !== b.kind) {
+      return null;
+    }
+    const base = (parseNumber(m[1]) ?? 0) * a.size + (parseNumber(m[3]) ?? 0) * b.size;
+    return { kind: a.kind, system: a.system === "spoon" ? b.system : a.system, base };
+  }
+  function compoundText(two, factor, mode, written) {
+    const want = mode === "metric" ? "met" : mode === "us" ? "us" : two.system;
+    if (factor === 1 && (want === two.system || two.system === "spoon")) {
+      return written;
+    }
+    const base = [two.base * factor];
+    return want === "met" && two.kind !== "len" ? toMetric(two.kind, base) : toUS(two.kind, base);
+  }
+  function scaledCount(quantity, factor, fixed = false) {
+    const parts = quantity.trim().match(new RegExp(`^${NUM}${RANGE}$`, "u"));
+    if (!parts) {
+      return [];
+    }
+    const f = fixed ? 1 : factor;
+    return [parts[1], parts[2]].filter(Boolean).map((p) => (parseNumber(p) ?? 0) * f);
+  }
+  var COUNT_WORDS = {
+    a: 1,
+    an: 1,
+    one: 1,
+    two: 2,
+    three: 3,
+    four: 4,
+    five: 5,
+    six: 6,
+    seven: 7,
+    eight: 8,
+    nine: 9,
+    ten: 10,
+    eleven: 11,
+    twelve: 12
+  };
+  var YIELD_HEAD = new RegExp(
+    `^(\\s*(?:(?:makes|yields?|serves)\\s*:?\\s*)?(?:about\\s+|approx(?:\\.|imately)?\\s+)?)(${NUM}${RANGE}|${Object.keys(COUNT_WORDS).join("|")})(?![\\p{L}\\p{N}])`,
+    "iu"
+  );
+  var SIZE_WORD = new RegExp(`^\\s*(?:\\([^)]*\\)|[x×]\\s*${NUMBER_SOURCE}\\s*(?:${measurePattern(true)})|${NUMBER_SOURCE}(?:\\s*[x×]\\s*${NUMBER_SOURCE})*(?:-?\\s*(?:${measurePattern(false)})(?![A-Za-z])|-[A-Za-z]+)?)\\.?`, "u");
+  var YIELD_PAREN = new RegExp(`\\(\\s*((?:about\\s+)?)(${NUMBER_SOURCE}(?:\\s*(?:-|–|—|to)\\s*${NUMBER_SOURCE})?)\\s+([A-Za-z]+)(?![-\\w])`, "gu");
+  function countedNoun(phrase, count) {
+    const m = phrase.match(/^(.*?)([A-Za-z]+)(\s*)$/);
+    if (!m || /^dozens?$/i.test(m[2])) {
+      return phrase;
+    }
+    const next = isPlural(count) ? pluralWord(m[2]) : singularWord(m[2]);
+    return next ? `${m[1]}${next}${m[3]}` : phrase;
+  }
+  function servingsText(servings, factor, mode) {
+    const head = factor === 1 ? null : servings.match(YIELD_HEAD);
+    if (!head) {
+      return convertText(servings, mode);
+    }
+    const [lead, intro, count] = head;
+    const rest = servings.slice(lead.length);
+    const unit = rest.match(new RegExp(`^\\s*(${measurePattern(true)})(?![A-Za-z])`, "u"));
+    if (unit && !COUNT_WORDS[count.toLowerCase()]) {
+      return `${intro}${amountText(count, unit[1], factor, mode)}${convertText(rest.slice(unit[0].length), mode)}`;
+    }
+    const vals = scaledCount(count, factor);
+    const scaled = vals.length ? vals : [(COUNT_WORDS[count.toLowerCase()] ?? 0) * factor];
+    const word = Object.keys(COUNT_WORDS).find((w) => COUNT_WORDS[w] === scaled[0] && w.length > 2);
+    const asWord = !vals.length && word && Number.isInteger(scaled[0]);
+    const shown = asWord ? count[0] === count[0].toUpperCase() ? word[0].toUpperCase() + word.slice(1) : word : joinRange(scaled, fmt);
+    let sizes = "";
+    let tail = rest;
+    for (let size = tail.match(SIZE_WORD); size && size[0].trim(); size = tail.match(SIZE_WORD)) {
+      sizes += size[0];
+      tail = tail.slice(size[0].length);
+    }
+    const nounEnd = tail.search(/\s*(?:[(,;]|\bof\b|$)/);
+    const noun = countedNoun(tail.slice(0, nounEnd), asWord ? scaled : shownCount(shown));
+    const after = tail.slice(nounEnd).replace(YIELD_PAREN, (all, about, n, word2) => {
+      if (findMeasure(word2)) {
+        return all;
+      }
+      const inner = joinRange(scaledCount(n, factor), fmt);
+      return `(${about}${inner} ${countedNoun(word2, shownCount(inner))}`;
+    });
+    return convertText(`${intro}${shown}${sizes}${noun}${after}`, mode);
+  }
+  function hasConvertible(text) {
+    const parts = splitTemps(text);
+    if (parts.length > 1) {
+      return true;
+    }
+    if (sizeSpans(text, 0).some((sp) => sp.system) || new RegExp(GAS_SRC, "u").test(text) || OVEN_NAMES.some(([re]) => re.test(text))) {
+      return true;
+    }
+    for (const m of text.matchAll(new RegExp(UNIT_SRC, "gu"))) {
+      if (findMeasure(m[3])?.system !== "spoon") {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  // src/cook.ts
+  var SECONDS = [
+    [/^(?:seconds?|secs?|s)$/i, 1],
+    [/^(?:minutes?|mins?|m)$/i, 60],
+    [/^(?:hours?|hrs?|hr|h)$/i, 3600],
+    [/^(?:days?|d)$/i, 86400]
+  ];
+  function timerSeconds(quantity, unit) {
+    const factor = SECONDS.find(([re]) => re.test(unit.trim()))?.[1];
+    const amount = parseAmount(quantity);
+    if (!factor || !amount || amount.kind === "text") {
+      return null;
+    }
+    const value = amount.kind === "number" ? amount.value : Math.min(amount.from, amount.to);
+    return value > 0 ? Math.round(value * factor) : null;
+  }
+  function formatClock(seconds) {
+    const s = Math.max(0, Math.ceil(seconds));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor(s % 3600 / 60);
+    const sec = s % 60;
+    const pad = (n) => String(n).padStart(2, "0");
+    return h ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
+  }
+  function formatDuration(seconds) {
+    if (seconds < 60) {
+      return `${seconds} s`;
+    }
+    const h = Math.floor(seconds / 3600);
+    const m = Math.round(seconds % 3600 / 60);
+    return [h ? `${h} h` : "", m ? `${m} min` : ""].filter(Boolean).join(" ");
+  }
+  var WORD_NUMBERS = {
+    a: 1,
+    an: 1,
+    one: 1,
+    two: 2,
+    three: 3,
+    four: 4,
+    five: 5,
+    six: 6,
+    seven: 7,
+    eight: 8,
+    nine: 9,
+    ten: 10,
+    fifteen: 15,
+    twenty: 20,
+    thirty: 30,
+    forty: 40,
+    "forty-five": 45,
+    sixty: 60
+  };
+  var NUM2 = `\\d+(?:[.,]\\d+)?|\\d*\\s*[½⅓⅔¼¾]|${Object.keys(WORD_NUMBERS).join("|")}`;
+  var UNIT = "seconds?|secs?|minutes?|mins?|hours?|hrs?|hr|h";
+  var DURATION_RE = new RegExp(
+    `(?<![\\p{L}\\p{N}])(?:(?:an?\\s+)?half[\\s-]+(?:an?\\s+)?(hours?|minutes?)|(${NUM2})(?:\\s*(?:-|–|—|to)\\s*(${NUM2}))?[\\s-]*(${UNIT})(\\s+and\\s+a\\s+half)?(?:\\s*(?:and\\s*)?(\\d+)\\s*(minutes?|mins?|m))?)(?![\\p{L}])`,
+    "giu"
+  );
+  function numberOf(text) {
+    const t = text.trim().toLowerCase();
+    return WORD_NUMBERS[t] ?? parseNumber(t.replace(",", "."));
+  }
+  function findDurations(text) {
+    const out = [];
+    for (const m of text.matchAll(DURATION_RE)) {
+      const [all, half, fromText, toText, unitText, andAHalf, extra] = m;
+      const start = m.index ?? 0;
+      const unitOf = (u) => SECONDS.find(([re]) => re.test(u))?.[1] ?? 60;
+      if (half) {
+        out.push({ start, end: start + all.length, seconds: unitOf(half) / 2 });
+        continue;
+      }
+      const from = numberOf(fromText);
+      const to = toText ? numberOf(toText) : null;
+      if (from === null || from <= 0 || /^h$/i.test(unitText) && !/\d/.test(fromText)) {
+        continue;
+      }
+      const unit = unitOf(unitText);
+      let seconds = (Math.min(from, to ?? from) + (andAHalf ? 0.5 : 0)) * unit;
+      if (extra) {
+        seconds += Number(extra) * 60;
+      }
+      out.push({ start, end: start + all.length, seconds: Math.round(seconds) });
+    }
+    return out;
+  }
+  function stepParts(tokens, units) {
+    const out = [];
+    const text = (t) => {
+      if (t) {
+        out.push({ kind: "text", text: t });
+      }
+    };
+    for (const token of tokens) {
+      if (token.kind === "text") {
+        const shown = prose(token.text, units);
+        let last = 0;
+        for (const d of findDurations(shown)) {
+          text(shown.slice(last, d.start));
+          out.push({ kind: "timer", text: shown.slice(d.start, d.end), name: "", seconds: d.seconds });
+          last = d.end;
+        }
+        text(shown.slice(last));
+      } else if (token.kind === "timer") {
+        const shown = [displayQuantity(token.quantity), token.unit].filter(Boolean).join(" ") || token.name;
+        out.push({ kind: "timer", text: shown, name: token.name, seconds: timerSeconds(token.quantity, token.unit) });
+      } else {
+        out.push(token);
+      }
+    }
+    return out;
+  }
+
+  // src/density.ts
+  var US_CUP_ML = 236.588;
+  var STICK_G = 113;
+  var DENSITIES = [
+    // Flours: the specific ones before plain `flour`.
+    { match: /\balmond (?:flour|meal)\b|\bground almonds\b/, gPerCup: 96, chart: "Almond Flour, 1 cup 96 g" },
+    { match: /\bcake flour\b/, gPerCup: 120, chart: "Unbleached Cake Flour, 1 cup 120 g" },
+    { match: /\b(?:whole ?wheat|wholemeal) pastry flour\b|\bgraham flour\b/, gPerCup: 96, chart: "Whole Wheat Pastry Flour / Graham Flour, 1 cup 96 g" },
+    { match: /\bpastry flour\b/, gPerCup: 106, chart: "Pastry Flour, 1 cup 106 g" },
+    { match: /\b(?:whole ?wheat|wholemeal) flour\b/, gPerCup: 113, chart: "Whole Wheat Flour (Premium 100%), 1 cup 113 g" },
+    { match: /\bself[- ]ra(?:i)?sing flour\b|\bself[- ]rising flour\b/, gPerCup: 113, chart: "Self-Rising Flour, 1 cup 113 g" },
+    { match: /\b(?:rye|pumpernickel) flour\b/, gPerCup: 106, chart: "Medium Rye Flour, 1 cup 106 g" },
+    { match: /\b(?:white )?rice flour\b/, gPerCup: 142, chart: "Rice flour (white), 1 cup 142 g" },
+    { match: /\bsemolina\b/, gPerCup: 163, chart: "Semolina Flour, 1 cup 163 g" },
+    { match: /\bcorn ?starch\b|\bcornflour\b/, gPerCup: 112, chart: "Cornstarch, ¼ cup 28 g" },
+    { match: /\bpolenta\b/, gPerCup: 163, chart: "Polenta (coarse ground cornmeal), 1 cup 163 g" },
+    { match: /\bcornmeal\b/, gPerCup: 138, chart: "Cornmeal (whole), 1 cup 138 g" },
+    { match: /\b(?:bread|strong(?: white)?) flour\b/, gPerCup: 120, chart: "Bread Flour, 1 cup 120 g" },
+    { match: /^(?:(?:unbleached |bleached )?all[- ]purpose |plain |white )?flour$|\ball[- ]purpose flour\b|\bplain flour\b/, gPerCup: 120, chart: "All-Purpose Flour, 1 cup 120 g" },
+    // Sugars and syrups.
+    { match: /\b(?:confectioners'?|confectioner's|powdered|icing) sugar\b/, gPerCup: 113, chart: "Confectioners' sugar (unsifted), 1 cup 113 g" },
+    { match: /\bbrown sugar\b/, gPerCup: 213, chart: "Brown sugar (dark or light, packed), 1 cup 213 g" },
+    { match: /\b(?:demerara|turbinado) sugar\b/, gPerCup: 220, chart: "Demerara sugar, 1 cup 220 g" },
+    { match: /\b(?:caster|castor|superfine) sugar\b/, gPerCup: 190, chart: "Baker's Special Sugar (superfine sugar, castor sugar), 1 cup 190 g" },
+    { match: /\bcoconut sugar\b/, gPerCup: 154, chart: "Coconut sugar, ½ cup 77 g" },
+    { match: /^(?:white |granulated |white granulated |granulated white |cane )?sugar$|\bgranulated sugar\b/, gPerCup: 198, chart: "Sugar (granulated white), 1 cup 198 g" },
+    { match: /\bhoney\b/, gPerCup: 336, chart: "Honey, 1 tablespoon 21 g" },
+    { match: /\bmaple syrup\b/, gPerCup: 312, chart: "Maple syrup, ½ cup 156 g" },
+    { match: /\bmolasses\b/, gPerCup: 340, chart: "Molasses, ¼ cup 85 g" },
+    { match: /\bcorn syrup\b/, gPerCup: 312, chart: "Corn syrup, 1 cup 312 g" },
+    // Fats.
+    { match: /\bpeanut butter\b/, gPerCup: 270, chart: "Peanut butter, ½ cup 135 g" },
+    { match: /(?<!\b(?:peanut|almond|cashew|apple|nut|cocoa|shea|sunflower|seed|pumpkin)\s)\bbutter\b(?!milk|nut|scotch)/, gPerCup: 227, chart: "Butter, 8 tablespoons (½ cup) 113 g" },
+    { match: /\bshortening\b/, gPerCup: 184, chart: "Vegetable shortening, ¼ cup 46 g" },
+    // Chocolate, oats, rice, fruit and nuts.
+    { match: /\bcocoa\b(?! butter| nibs)/, gPerCup: 84, chart: "Cocoa (unsweetened), ½ cup 42 g" },
+    { match: /\bmini (?:chocolate )?chips\b/, gPerCup: 177, chart: "Mini chocolate chips, 1 cup 177 g" },
+    { match: /\bchocolate (?:chips|chunks|morsels)\b|\bchopped chocolate\b|\bchocolate,? chopped\b/, gPerCup: 170, chart: "Chocolate Chips, 1 cup 170 g" },
+    { match: /^(?!.*\bsteel[- ]cut\b).*\b(?:rolled|old[- ]fashioned|quick(?:[- ]cooking)?|porridge)? ?oats\b/, gPerCup: 89, chart: "Oats (old-fashioned or quick-cooking), 1 cup 89 g" },
+    { match: /^(?!.*\bcooked\b).*(?:\b(?:long[- ]grain|basmati|jasmine|white)(?: white)? rice\b|^(?:uncooked |dry )?rice$)/, gPerCup: 198, chart: "Rice (long grain, dry), ½ cup 99 g" },
+    { match: /\braisins\b|\bsultanas\b/, gPerCup: 149, chart: "Raisins (loose), 1 cup 149 g" },
+    { match: /\bdried cranberries\b|\bcraisins\b/, gPerCup: 114, chart: "Cranberries (dried), ½ cup 57 g" },
+    { match: /\bunsweetened shredded coconut\b|\bshredded unsweetened coconut\b/, gPerCup: 53, chart: "Coconut (unsweetened, shredded), 1 cup 53 g" },
+    { match: /\b(?:shredded|flaked|desiccated) coconut\b|\bcoconut,? (?:shredded|flaked|desiccated)\b/, gPerCup: 85, chart: "Coconut (sweetened, shredded), 1 cup 85 g" },
+    { match: /\bwalnut halves\b|\bwhole walnuts\b|\bwalnuts,? whole\b/, gPerCup: 128, chart: "Walnuts (whole), ½ cup 64 g" },
+    { match: /\bwalnuts\b/, gPerCup: 113, chart: "Walnuts (chopped), 1 cup 113 g" },
+    { match: /\bpecan halves\b|\bwhole pecans\b|\bpecans,? whole\b/, gPerCup: 105, chart: "Pecans (whole), 1 cup 105 g" },
+    { match: /\bpecans\b/, gPerCup: 114, chart: "Pecans (diced), ½ cup 57 g" },
+    { match: /\bsliced almonds\b|\balmonds,? sliced\b|\bflaked almonds\b/, gPerCup: 86, chart: "Almonds (sliced), ½ cup 43 g" },
+    { match: /\bslivered almonds\b|\balmonds,? slivered\b/, gPerCup: 114, chart: "Almonds (slivered), ½ cup 57 g" },
+    { match: /\b(?:whole )?almonds\b/, gPerCup: 142, chart: "Almonds, whole (unblanched), 1 cup 142 g" },
+    // Cheese and crumbs.
+    { match: /\bparmesan\b|\bparmigiano\b/, gPerCup: 100, chart: "Cheese (grated Parmesan), ½ cup 50 g" },
+    { match: /\b(?:cheddar|mozzarella|swiss|monterey jack|jack|gruy[eè]re)(?: cheese)?\b/, gPerCup: 113, chart: "Cheese (grated cheddar, jack, mozzarella, or Swiss), 1 cup 113 g" },
+    { match: /\bpanko\b/, gPerCup: 50, chart: "Breadcrumbs (Japanese Panko), 1 cup 50 g" },
+    { match: /\bgraham cracker crumbs\b/, gPerCup: 100, chart: "Graham cracker crumbs, 1 cup 100 g" },
+    { match: /\b(?:dried |dry )?bread ?crumbs\b/, gPerCup: 112, chart: "Breadcrumbs (dried), ¼ cup 28 g" }
+  ];
+  var NOT_WEIGHED = /\b(?:sifted|cooked|fresh(?:ly made)? bread ?crumbs|melted chocolate)\b/;
+  function densityFor(name, note = "") {
+    const n = name.toLowerCase().replace(/\s+/g, " ").trim();
+    if (!n || NOT_WEIGHED.test(`${n} ${note.toLowerCase()}`)) {
+      return null;
+    }
+    return DENSITIES.find((d) => d.match.test(n)) ?? null;
+  }
+  function weighed(item, factor, mode) {
+    if (mode !== "metric" || item.parts) {
+      return null;
+    }
+    const density = densityFor(item.name, item.note);
+    const f = item.fixed ? 1 : factor;
+    const q = item.quantity.trim();
+    const unit = item.unit.trim();
+    if (!density || !q) {
+      return null;
+    }
+    const ml = cupsInMl(q, unit);
+    const sticks = /^sticks?$/i.test(unit) && /\bbutter\b/.test(density.chart.toLowerCase()) ? countOf(q) : null;
+    const grams = ml !== null ? ml.map((v) => v * density.gPerCup / US_CUP_ML) : sticks ? sticks.map((n) => n * STICK_G) : null;
+    if (!grams) {
+      return null;
+    }
+    return { grams: toMetric("mass", grams.map((g) => g * f)), asWritten: amountText(q, unit, f, "orig") };
+  }
+  function cupsInMl(quantity, unit) {
+    const measure2 = findMeasure(unit);
+    if (measure2?.key === "cup") {
+      const n = countOf(quantity);
+      return n ? n.map((v) => v * measure2.size) : null;
+    }
+    if (!unit) {
+      const two = compoundAmount(quantity);
+      return two && two.kind === "vol" && /\bcups?\b/i.test(quantity) ? [two.base] : null;
+    }
+    return null;
+  }
+  function countOf(quantity) {
+    const a = parseAmount(quantity);
+    const values = !a || a.kind === "text" ? [] : a.kind === "number" ? [a.value] : [a.from, a.to];
+    return values.length && values.every((v) => v > 0) ? values : null;
+  }
+  function metricFootnote(weighedNames2) {
+    const names = [...new Set(weighedNames2.map((n) => n.trim().toLowerCase()).filter(Boolean))];
+    const rule = "Metric keeps teaspoons and tablespoons and shows cups in ml";
+    if (!names.length) {
+      return `${rule}.`;
+    }
+    const list = names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}` : names[0];
+    return `${rule}, except the ${list}, shown as estimated grams beside the amount as written.`;
+  }
+
+  // src/drop-cap.ts
+  function capInitial(parts) {
+    const first = parts[0];
+    if (!first || first.kind === "timer") {
+      return null;
+    }
+    const text = first.kind === "text" ? first.text : first.name;
+    const m = /^\p{L}\p{M}*/u.exec(text);
+    if (!m || !/^[\p{Lu}\p{Lt}\p{Lo}]/u.test(m[0])) {
+      return null;
+    }
+    const next = text.slice(m[0].length) || nextText(parts);
+    if (/^\p{P}/u.test(next)) {
+      return null;
+    }
+    return m[0];
+  }
+  function nextText(parts) {
+    const second = parts[1];
+    if (!second) {
+      return "";
+    }
+    return second.kind === "text" || second.kind === "timer" ? second.text : second.name;
+  }
+  function capShape(lines) {
+    return lines > 1 ? "drop" : "raised";
+  }
+  function lineCount(boxes) {
+    const sorted = boxes.filter((b) => b.bottom > b.top).sort((a, b) => a.top - b.top);
+    let lines = 0;
+    let bottom = -Infinity;
+    for (const box of sorted) {
+      if ((box.top + box.bottom) / 2 > bottom) {
+        lines += 1;
+        bottom = box.bottom;
+      } else {
+        bottom = Math.max(bottom, box.bottom);
+      }
+    }
+    return lines;
+  }
+  function capShift(capWidth, gap, gutter) {
+    return Math.min(gutter, capWidth + gap);
+  }
+
+  // src/palette.ts
+  var AA = 4.5;
+  var AA_TARGET = 4.6;
+  function parseHex(text) {
+    const m = text.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i);
+    if (!m) {
+      return null;
+    }
+    const hex2 = m[1].length === 3 ? [...m[1]].map((c) => c + c).join("") : m[1].slice(0, 6);
+    const at = (i) => parseInt(hex2.slice(i, i + 2), 16) / 255;
+    return { r: at(0), g: at(2), b: at(4) };
+  }
+  function toHex(c) {
+    const byte = (v) => Math.round(clamp01(v) * 255).toString(16).padStart(2, "0");
+    return `#${byte(c.r)}${byte(c.g)}${byte(c.b)}`;
+  }
+  function clamp01(v) {
+    return Math.min(1, Math.max(0, v));
+  }
+  function linear(v) {
+    return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  }
+  function gamma(v) {
+    return v <= 31308e-7 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055;
+  }
+  function luminance(c) {
+    return 0.2126 * linear(c.r) + 0.7152 * linear(c.g) + 0.0722 * linear(c.b);
+  }
+  function contrast(a, b) {
+    const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+    return (hi + 0.05) / (lo + 0.05);
+  }
+  function toOklab(c) {
+    const [r, g, b] = [linear(c.r), linear(c.g), linear(c.b)];
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+    const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+    const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    return {
+      l: 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+      a: 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+      b: 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s
+    };
+  }
+  function linearFromOklab(c) {
+    const l = (c.l + 0.3963377774 * c.a + 0.2158037573 * c.b) ** 3;
+    const m = (c.l - 0.1055613458 * c.a - 0.0638541728 * c.b) ** 3;
+    const s = (c.l - 0.0894841775 * c.a - 1.291485548 * c.b) ** 3;
+    return {
+      r: 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s,
+      g: -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s,
+      b: -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s
+    };
+  }
+  function fromOklab(c) {
+    const lin = linearFromOklab(c);
+    return { r: clamp01(gamma(lin.r)), g: clamp01(gamma(lin.g)), b: clamp01(gamma(lin.b)) };
+  }
+  function mixOklab(a, b, share) {
+    const [x, y] = [toOklab(a), toOklab(b)];
+    const t = clamp01(share);
+    return fromOklab({ l: x.l + (y.l - x.l) * t, a: x.a + (y.a - x.a) * t, b: x.b + (y.b - x.b) * t });
+  }
+  function tint(a, b, share) {
+    const t = clamp01(share);
+    return { r: a.r + (b.r - a.r) * t, g: a.g + (b.g - a.g) * t, b: a.b + (b.b - a.b) * t };
+  }
+  function toOklch(c) {
+    const lab = toOklab(c);
+    const h = Math.atan2(lab.b, lab.a) * 180 / Math.PI;
+    return { l: lab.l, c: Math.hypot(lab.a, lab.b), h: h < 0 ? h + 360 : h };
+  }
+  function labOf(c) {
+    const h = c.h * Math.PI / 180;
+    return { l: clamp01(c.l), a: c.c * Math.cos(h), b: c.c * Math.sin(h) };
+  }
+  function fromOklch(c) {
+    const fits = (chroma2) => {
+      const lin = linearFromOklab(labOf({ ...c, c: chroma2 }));
+      return [lin.r, lin.g, lin.b].every((v) => v >= -1e-6 && v <= 1 + 1e-6);
+    };
+    if (fits(c.c)) {
+      return fromOklab(labOf(c));
+    }
+    let [lo, hi] = [0, c.c];
+    while (hi - lo > 1e-4) {
+      const mid = (lo + hi) / 2;
+      if (fits(mid)) {
+        lo = mid;
+      } else {
+        hi = mid;
+      }
+    }
+    return fromOklab(labOf({ ...c, c: lo }));
+  }
+  function hueDistance(a, b) {
+    const d = Math.abs(a - b) % 360;
+    return d > 180 ? 360 - d : d;
+  }
+  function chroma(c) {
+    return toOklch(c).c;
+  }
+  var HUELESS_CHROMA = 0.04;
+  function hasHue(primary) {
+    return chroma(primary) >= HUELESS_CHROMA;
+  }
+  function pageAccent(primary, ink) {
+    return primary && hasHue(primary) ? primary : ink;
+  }
+  function lightness(c) {
+    return toOklab(c).l;
+  }
+  function withLightness(c, l) {
+    return fromOklab(labOf({ ...toOklch(c), l }));
+  }
+  function fitLightness(text, ink, on, target = AA_TARGET) {
+    return searchLightness(lightness(text), lightness(ink), (l) => withLightness(text, l), on, target);
+  }
+  function searchLightness(from, toward, at, on, target = AA_TARGET) {
+    const passes = (color) => on(color).every((bg) => contrast(color, bg) >= target);
+    if (passes(at(from))) {
+      return null;
+    }
+    const step = toward < from ? -5e-3 : 5e-3;
+    for (let l = from + step; l > 0 && l < 1; l += step) {
+      if (passes(at(l))) {
+        return round3(l);
+      }
+    }
+    return step < 0 ? 0 : 1;
+  }
+  function round3(n) {
+    return Math.round(n * 1e3) / 1e3;
+  }
+  function fitPage(colors, target = AA_TARGET) {
+    const { paper, ink, chipTint, chipHoverTint } = colors;
+    const chips = (accent2) => [tint(paper, accent2, chipTint), tint(paper, accent2, chipHoverTint)];
+    const soft = fitLightness(colors.soft, ink, () => [paper], target);
+    const accent = fitLightness(colors.accent, ink, (c) => [paper, ...chips(c)], target);
+    const softColor = soft === null ? colors.soft : withLightness(colors.soft, soft);
+    const accentColor = accent === null ? colors.accent : withLightness(colors.accent, accent);
+    const [chip, chipHover] = chips(accentColor);
+    return {
+      soft,
+      accent,
+      contrast: {
+        ink: contrast(ink, paper),
+        soft: contrast(softColor, paper),
+        accent: contrast(accentColor, paper),
+        chip: contrast(accentColor, chip),
+        chipHover: contrast(accentColor, chipHover)
+      }
+    };
+  }
+
+  // src/highlights.ts
+  var ROLES = ["ingredient", "cookware", "timer"];
+  var ANCHORS = [
+    "primary",
+    "ring",
+    "accent",
+    "secondary",
+    "primary-foreground",
+    "accent-foreground",
+    "secondary-foreground",
+    "destructive-foreground",
+    "muted",
+    "muted-foreground",
+    "border",
+    "input",
+    "popover",
+    "popover-foreground",
+    "card",
+    "card-foreground",
+    "background",
+    "foreground"
+  ];
+  var FIXED = {
+    light: { ingredient: "#9a3412", cookware: "#1d4ed8", timer: "#006b4d" },
+    dark: { ingredient: "#fdba74", cookware: "#93c5fd", timer: "#6ee7b7" }
+  };
+  var MIN_HUE_SEPARATION = 40;
+  var CHIP_TINT = 0.12;
+  var CHIP_HOVER_TINT = 0.22;
+  function hex(s) {
+    const c = parseHex(s);
+    if (!c) {
+      throw new Error(`not a colour: ${s}`);
+    }
+    return c;
+  }
+  function huedAnchors(tokens) {
+    const out = [];
+    for (const token of ANCHORS) {
+      const c = tokens[token];
+      if (c) {
+        const lch = toOklch(c);
+        if (lch.c >= HUELESS_CHROMA) {
+          out.push({ token, lch });
+        }
+      }
+    }
+    return out;
+  }
+  function distinctAnchors(anchors) {
+    const kept = [];
+    for (const a of anchors) {
+      if (kept.every((k) => hueDistance(k.lch.h, a.lch.h) >= MIN_HUE_SEPARATION)) {
+        kept.push(a);
+      }
+    }
+    return kept;
+  }
+  function homeHues(dark) {
+    const fixed = FIXED[dark ? "dark" : "light"];
+    return { ingredient: toOklch(hex(fixed.ingredient)).h, cookware: toOklch(hex(fixed.cookware)).h, timer: toOklch(hex(fixed.timer)).h };
+  }
+  function assignRoles(anchors, home) {
+    let best = null;
+    const options = [...anchors, null];
+    for (const a of options) {
+      for (const b of options) {
+        for (const c of options) {
+          const pick = [a, b, c];
+          const used = pick.filter((x) => x !== null);
+          if (new Set(used).size !== used.length) {
+            continue;
+          }
+          const distance = pick.reduce((sum, x, i) => sum + (x ? hueDistance(x.lch.h, home[ROLES[i]]) : 0), 0);
+          if (!best || used.length > best.count || used.length === best.count && distance < best.distance - 1e-9) {
+            best = { pick, count: used.length, distance };
+          }
+        }
+      }
+    }
+    const out = {};
+    best?.pick.forEach((x, i) => {
+      if (x) {
+        out[ROLES[i]] = x;
+      }
+    });
+    return out;
+  }
+  function freeHue(home, taken) {
+    let best = null;
+    for (let i = 0; i < 360; i++) {
+      const hue = (home + (i % 2 ? (i + 1) / 2 : -i / 2) + 360) % 360;
+      const gap = Math.min(...taken.map((t) => hueDistance(hue, t)), 180);
+      if (gap >= MIN_HUE_SEPARATION) {
+        return hue;
+      }
+      if (!best || gap > best.score) {
+        best = { hue, score: gap };
+      }
+    }
+    return best.hue;
+  }
+  function surface(theme) {
+    const card = theme.tokens.card ?? theme.tokens.background;
+    const ink = theme.tokens["card-foreground"] ?? theme.tokens.foreground;
+    return card && ink ? { card, ink } : null;
+  }
+  function fit(role, lch, card, ink, target) {
+    const chips = (c) => role === "timer" ? [tint(card, c, CHIP_TINT), tint(card, c, CHIP_HOVER_TINT)] : [];
+    const at = (l2) => fromOklch({ ...lch, l: l2 });
+    const l = searchLightness(lch.l, toOklch(ink).l, at, (c) => [card, ...chips(c)], target);
+    const color = at(l ?? lch.l);
+    const result = { color, card: contrast(color, card) };
+    if (role === "timer") {
+      const [chip, hover] = chips(color);
+      result.chip = contrast(color, chip);
+      result.chipHover = contrast(color, hover);
+    }
+    return result;
+  }
+  function deriveHighlights(theme, target = AA_TARGET) {
+    const where = surface(theme);
+    if (!where) {
+      return null;
+    }
+    const home = homeHues(theme.dark);
+    const hued = huedAnchors(theme.tokens);
+    const source = hued[0];
+    const picked = {};
+    if (!source) {
+      const fixed = FIXED[theme.dark ? "dark" : "light"];
+      for (const role of ROLES) {
+        picked[role] = { lch: toOklch(hex(fixed[role])), from: "fixed", rotated: false };
+      }
+    } else {
+      const assigned = assignRoles(distinctAnchors(hued), home);
+      for (const role of ROLES) {
+        const a = assigned[role];
+        if (a) {
+          picked[role] = { lch: a.lch, from: a.token, rotated: false };
+        }
+      }
+      for (const role of ROLES) {
+        if (!picked[role]) {
+          const taken = ROLES.flatMap((r) => picked[r] ? [picked[r].lch.h] : []);
+          picked[role] = { lch: { ...source.lch, h: freeHue(home[role], taken) }, from: source.token, rotated: true };
+        }
+      }
+    }
+    const out = {};
+    for (const role of ROLES) {
+      const p = picked[role];
+      const { color, ...contrasts } = fit(role, p.lch, where.card, where.ink, target);
+      out[role] = { color, from: p.from, rotated: p.rotated, contrast: contrasts };
+    }
+    return out;
+  }
+
+  // src/ingredient-line.ts
+  var UNIT_RE = new RegExp(`^((?:${modifierPattern()}\\s+)?(?:${measurePattern(false)}|${countPattern()}))(?=[\\s/]|$)`);
+  var AMOUNT_SOURCE = `${NUMBER_SOURCE}(?:\\s*(?:-|–|—|to)\\s*${NUMBER_SOURCE})?\\s*(?:${measurePattern(false)}|${countPattern()})`;
+  var ALT_PAREN = new RegExp(`^\\(\\s*((?:about\\s+)?${AMOUNT_SOURCE})\\s*\\)\\s*`);
+  var ALT_SLASH = new RegExp(`^\\/\\s*(${AMOUNT_SOURCE})(?=\\s|$)\\s*`);
+  var SECOND = new RegExp(`^((?:plus\\s+|\\+\\s*|and\\s+)?)(${NUMBER_SOURCE})\\s*(${measurePattern(false)})(?=\\s|$)\\s*`);
+  var SIZE_BEFORE_COUNT = new RegExp(`^${NUMBER_SOURCE}(?:-|\\s*)(?:${measurePattern(false)})\\.?\\s+(?=(?:${countPattern()})(?:[\\s/]|$))`);
+  var OF = /^of\s+/i;
+  function topComma(text) {
+    let depth = 0;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (c === "(") {
+        depth++;
+      } else if (c === ")") {
+        depth = Math.max(0, depth - 1);
+      } else if (c === "," && !depth) {
+        return i;
+      }
+    }
+    return -1;
+  }
+  function splitIngredientLine(line) {
+    let rest = line.trim();
+    let quantity = "";
+    let unit = "";
+    let equivalent = "";
+    const amount = rest.match(LEADING_AMOUNT);
+    if (amount && (rest.length === amount[0].length || /^[\sa-zA-Z(#]/.test(rest.slice(amount[0].length)))) {
+      quantity = amount[0].trim();
+      rest = rest.slice(amount[0].length).trimStart();
+      const paren2 = rest.match(/^\([^)]*\)\s*/);
+      const times = paren2 ? null : rest.match(/^[x×]\s*\d+(?:[.,]\d+)?\s*(?:g|kg|ml|l|oz|lb)?\.?\s+/i);
+      const sized = paren2 || times ? null : rest.match(SIZE_BEFORE_COUNT);
+      const size = paren2 ?? times ?? sized;
+      const afterSize = size ? rest.slice(size[0].length) : rest;
+      const unitMatch = afterSize.match(UNIT_RE);
+      if (unitMatch && afterSize.length > unitMatch[0].length) {
+        unit = ((size ? size[0] : "") + unitMatch[0]).trim();
+        rest = afterSize.slice(unitMatch[0].length).trimStart();
+        const first = size ? null : findMeasure(unit);
+        const second = first && rest.match(SECOND);
+        const next = second && findMeasure(second[3]);
+        if (second && next && next.kind === first.kind && next.size < first.size && rest.length > second[0].length) {
+          quantity = `${quantity} ${unit} ${second[1]}${second[2]} ${second[3]}`.replace(/\s+/g, " ");
+          unit = "";
+          rest = rest.slice(second[0].length);
+        }
+        const alt = rest.match(ALT_PAREN) ?? rest.match(ALT_SLASH);
+        if (alt && rest.length > alt[0].length) {
+          equivalent = alt[1].trim();
+          rest = rest.slice(alt[0].length);
+        }
+        rest = rest.replace(OF, "");
+      } else if (times && afterSize.trim()) {
+        unit = times[0].trim();
+        rest = afterSize;
+      }
+    }
+    let name = rest;
+    let note = "";
+    let wrap = "";
+    const comma = topComma(rest);
+    const paren = rest.match(/\s*\(([^)]*)\)\s*$/);
+    if (comma > 0) {
+      name = rest.slice(0, comma).trim();
+      note = rest.slice(comma + 1).trim();
+      wrap = ",";
+    } else if (paren && paren.index && paren.index > 0) {
+      name = rest.slice(0, paren.index).trim();
+      note = paren[1].trim();
+      wrap = "(";
+    }
+    return { quantity, unit, name, note: [equivalent, note].filter(Boolean).join(", "), wrap };
+  }
+  function isHeadingLine(line) {
+    const t = line.trim().replace(/\s*\([^)]*\)\s*$/, "");
+    if (!t || t.length >= 50) {
+      return false;
+    }
+    if (/:$/.test(t)) {
+      return true;
+    }
+    return /[A-Z]/.test(t) && t === t.toUpperCase() && !/^\d/.test(t);
+  }
+  function headingTitle(line) {
+    return line.trim().replace(/:$/, "").trim();
+  }
+
+  // src/kitchen.ts
+  var NEVER_BELOW_ONE = /^(?:pinch(?:es)?|dash(?:es)?|smidgens?)$/i;
+  var TO_TASTE = /\bto taste\b/i;
+  function formatVals(vals) {
+    return vals.length > 1 && vals[0] === vals[1] ? formatNumber(vals[0]) : vals.map(formatNumber).join("–");
+  }
+  function shownAmount(quantity, unit, factor, mode, fixed = false, note = "") {
+    const written = scaledCount(quantity, 1);
+    const f = fixed ? 1 : factor;
+    if (!written.length || f === 1) {
+      return { text: amountText(quantity, unit, factor, mode, fixed), count: scaledCount(quantity, factor, fixed) };
+    }
+    if (TO_TASTE.test(note)) {
+      return { text: amountText(quantity, unit, 1, mode, true), count: written };
+    }
+    if (NEVER_BELOW_ONE.test(unit.trim())) {
+      const count = written.map((v) => Math.max(v * f, Math.min(v, 1)));
+      return { text: amountText(formatVals(count), unit, 1, mode), count };
+    }
+    if (!unit.trim()) {
+      const exact = written.map((v) => v * f);
+      const count = exact.map((v) => Math.max(0.5, Math.round(v * 2) / 2));
+      const rounded = count.some((v, i) => Math.abs(v - exact[i]) > 1e-9);
+      return { text: amountText(formatVals(count), "", 1, mode), count, ...rounded ? { exact: formatVals(exact) } : {} };
+    }
+    return { text: amountText(quantity, unit, factor, mode, fixed), count: scaledCount(quantity, factor, fixed) };
+  }
+  var KINDS = [
+    ["leavening", /\b(?:baking (?:soda|powder)|bicarbonate|bicarb|yeast|cream of tartar|self[- ]raising|self[- ]rising)\b/i],
+    ["salt", /\bsalt\b/i],
+    [
+      "spices",
+      /\b(?:spices?|black pepper|white pepper|peppercorns?|cayenne|chill?i (?:flakes|powder)|chili powder|red pepper flakes|pul biber|cumin|paprika|cinnamon|nutmeg|cardamom|turmeric|allspice|ground (?:cloves|ginger|coriander)|garam masala|curry powder|five[- ]spice|ras el hanout|za.atar|sumac|saffron|mace|star anise|(?:coriander|fennel|mustard|caraway|nigella) seeds?|chipotle)\b/i
+    ]
+  ];
+  function scaleHintFor(names, factor) {
+    if (factor < 3) {
+      return null;
+    }
+    const present = KINDS.filter(([, re]) => names.some((n) => re.test(n))).map(([kind]) => kind);
+    if (!present.length) {
+      return null;
+    }
+    const list = present.length === 1 ? present[0] : `${present.slice(0, -1).join(", ")} and ${present[present.length - 1]}`;
+    const taste = present.some((kind) => kind !== "leavening") ? "; taste as you go" : "";
+    return `${list[0].toUpperCase()}${list.slice(1)} may not need the full amount at ${formatNumber(factor)}×${taste}.`;
+  }
+
+  // src/sums.ts
+  function addVals(a, b) {
+    const from = a[0] + b[0];
+    const to = (a[1] ?? a[0]) + (b[1] ?? b[0]);
+    return a.length > 1 || b.length > 1 ? [from, to] : [from];
+  }
+  function formatVals2(vals) {
+    return vals.map(formatNumber).join("–");
+  }
+  function countKey(unit) {
+    return unitFor(unit.trim(), [1]).toLowerCase();
+  }
+  function groupAmounts(parts, mode) {
+    const numbered = parts.map((part) => {
+      const amount = parseAmount(part.quantity);
+      if (!amount || amount.kind === "text") {
+        return part;
+      }
+      const vals = amount.kind === "number" ? [amount.value] : [amount.from, amount.to];
+      const info = unitInfo(part.unit);
+      return { vals, unit: part.unit.trim(), fixed: part.fixed, info, key: "" };
+    });
+    const systems = /* @__PURE__ */ new Map();
+    for (const n of numbered) {
+      if ("vals" in n && n.info && n.info.system !== "spoon") {
+        const k = `${n.fixed}|${n.info.kind}`;
+        systems.set(k, (systems.get(k) ?? /* @__PURE__ */ new Set()).add(n.info.system));
+      }
+    }
+    for (const n of numbered) {
+      if (!("vals" in n)) {
+        continue;
+      }
+      if (!n.info) {
+        n.key = `${n.fixed}|count|${countKey(n.unit)}`;
+        continue;
+      }
+      const k = `${n.fixed}|${n.info.kind}`;
+      const present = systems.get(k);
+      const split = mode === "orig" && present && present.size > 1;
+      n.key = split ? `${k}|${n.info.system === "spoon" ? "us" : n.info.system}` : k;
+    }
+    const byKey = /* @__PURE__ */ new Map();
+    const out = [];
+    for (const n of numbered) {
+      if (!("vals" in n)) {
+        out.push({ type: "text", part: n });
+        continue;
+      }
+      if (!byKey.has(n.key)) {
+        byKey.set(n.key, []);
+        out.push(n.key);
+      }
+      byKey.get(n.key)?.push(n);
+    }
+    return out.map((g) => typeof g === "string" ? toGroup(byKey.get(g)) : g);
+  }
+  function toGroup(members) {
+    const fixed = members[0].fixed;
+    const first = members[0].info;
+    const sameUnit = first ? members.every((m) => unitIndex(m.unit) === unitIndex(members[0].unit)) : true;
+    if (sameUnit) {
+      const vals = members.map((m) => m.vals).reduce(addVals);
+      const plural = isPlural(vals);
+      const like = members.find((m) => isPlural(m.vals) === plural) ?? members[0];
+      return { type: "same", fixed, quantity: formatVals2(vals), unit: unitFor(like.unit, vals) };
+    }
+    const info = first;
+    const base = members.map((m) => m.vals.map((v) => v * (m.info?.size ?? 1))).reduce(addVals);
+    const nonSpoon = members.find((m) => m.info?.system !== "spoon")?.info?.system;
+    return { type: "mixed", fixed, kind: info.kind, system: nonSpoon ?? "spoon", base };
+  }
+  function groupShown(group, factor, mode, note) {
+    if (group.type === "text") {
+      return shownAmount(group.part.quantity, group.part.unit, factor, mode, group.part.fixed, note);
+    }
+    if (group.type === "same") {
+      return shownAmount(group.quantity, group.unit, factor, mode, group.fixed, note);
+    }
+    const base = group.base.map((v) => v * (group.fixed ? 1 : factor));
+    const target = mode === "orig" ? group.system : mode === "us" ? "us" : "met";
+    const spoons2 = group.system === "spoon" && (target !== "met" || Math.max(...base) < 59);
+    return { text: target === "met" && !spoons2 ? toMetric(group.kind, base) : toUS(group.kind, base, target === "us"), count: [] };
+  }
+  function amountsShown(parts, factor, mode, note = "") {
+    const shown = groupAmounts(parts, mode).map((g) => groupShown(g, factor, mode, note)).filter((s) => s.text);
+    const text = shown.map((s) => s.text).join(" + ");
+    const exact = shown.some((s) => s.exact) ? shown.map((s) => s.exact ?? s.text).join(" + ") : void 0;
+    return { text, count: shown.length === 1 ? shown[0].count : [], ...exact ? { exact } : {} };
+  }
+  function ingredientAmount(item, factor, mode) {
+    return item.parts ? amountsShown(item.parts, factor, mode, item.note) : shownAmount(item.quantity, item.unit, factor, mode, item.fixed, item.note);
+  }
+
+  // src/ingredient-view.ts
+  var RANGED = `${NUMBER_SOURCE}(?:\\s*(?:-|–|—|to)\\s*${NUMBER_SOURCE})?`;
+  var AMOUNT_ONLY = new RegExp(`^(about\\s+)?(${RANGED})\\s*((?:${measurePattern(false)}|${countPattern()}))$`);
+  var NOTE_HEAD = /^([^,;]+?)\s*(?:[,;]\s*(.*))?$/;
+  var NAME_HEAD = /^\(([^)]+)\)\s*(.*)$/;
+  var NOTE_AMOUNT = new RegExp(`(\\b(?:plus|or|about|another|additional|extra)\\s+)(${RANGED})\\s*(${measurePattern(false)}|${countPattern()})(?![A-Za-z])`, "g");
+  function readAmount(text) {
+    const m = text.trim().match(AMOUNT_ONLY);
+    return m ? { about: m[1] ?? "", quantity: m[2], unit: m[3] } : null;
+  }
+  var NOTE_COUNT = new RegExp(`(\\b(?:plus|or|about|another|additional|extra)\\s+)(${RANGED})(\\s+)([A-Za-z][A-Za-z -]*?)(?=\\s*(?:[,;)]|$))`, "g");
+  var SIZE_WORDS = /* @__PURE__ */ new Set([...MODIFIERS, "medium", "whole"]);
+  function scaleNote(note, factor) {
+    if (factor === 1) {
+      return note;
+    }
+    const counted = note.replace(NOTE_COUNT, (all, lead, q, space, phrase) => {
+      const first = phrase.split(/\s+/)[0];
+      if (findMeasure(first) || isUnitWord(first)) {
+        return all;
+      }
+      const shown = shownAmount(q, "", factor, "orig");
+      const last = phrase.match(/([A-Za-z]+)\s*$/)[1].toLowerCase();
+      return `${lead}${shown.text}${space}${SIZE_WORDS.has(last) ? phrase : nameFor(phrase, "", shown.count)}`;
+    });
+    return counted.replace(NOTE_AMOUNT, (all, lead, q, u) => `${lead}${amountText(q, u, factor, "orig")}`);
+  }
+  function systemOf(unit) {
+    const m = findMeasure(unit);
+    return m && m.system !== "spoon" ? m.system : null;
+  }
+  function ingredientView(item, factor, mode) {
+    return withMeasures({ liquidOunces: isLiquid(item.name) }, () => view(item, factor, mode));
+  }
+  function splitEquivalent(item, hasAmount) {
+    if (hasAmount) {
+      const fromNote = item.note.match(NOTE_HEAD);
+      const fromName = item.name.match(NAME_HEAD);
+      let equivalent;
+      if (fromNote && (equivalent = readAmount(fromNote[1]))) {
+        return { name: item.name, note: fromNote[2] ?? "", equivalent };
+      }
+      if (fromName && item.unit.trim() && (equivalent = readAmount(fromName[1]))) {
+        return { name: fromName[2], note: item.note, equivalent };
+      }
+    }
+    return { name: item.name, note: item.note, equivalent: null };
+  }
+  function estimate(item, equivalent, factor, mode) {
+    return equivalent && findMeasure(equivalent.unit)?.kind === "mass" ? null : weighed(item, factor, mode);
+  }
+  function weighedNames(items, factor) {
+    return items.flatMap(
+      (item) => withMeasures({ liquidOunces: isLiquid(item.name) }, () => {
+        const { name, equivalent } = splitEquivalent(item, !!item.quantity.trim());
+        return estimate(item, equivalent, factor, "metric") ? [name] : [];
+      })
+    );
+  }
+  function view(item, factor, mode) {
+    const amount = ingredientAmount(item, factor, mode);
+    const { name, note, equivalent } = splitEquivalent(item, !!amount.text);
+    const f = item.fixed ? 1 : factor;
+    let text = amount.text;
+    const scaled = (m) => `${equivalent?.about ?? ""}${amountText(equivalent?.quantity ?? "", equivalent?.unit ?? "", f, m)}`;
+    const weight = estimate(item, equivalent, factor, mode);
+    if (weight) {
+      text = `${weight.grams} (${[weight.asWritten, equivalent ? scaled("orig") : ""].filter(Boolean).join(", ")})`;
+    } else if (equivalent) {
+      const target = mode === "metric" ? "met" : mode === "us" ? "us" : null;
+      const own = item.parts ? null : systemOf(item.unit);
+      const theirs = systemOf(equivalent.unit);
+      if (target && theirs === target && own && own !== target) {
+        text = scaled("orig");
+      } else if (!(target && own === target && theirs && theirs !== target)) {
+        text = `${text} (${scaled(mode)})`;
+      }
+    }
+    return {
+      amount: { ...amount, text },
+      name: convertText(nameFor(name, item.unit, amount.count), mode),
+      note: convertText(scaleNote(note, f), mode)
+    };
+  }
+
+  // src/region.ts
+  var REGION_OPTIONS = [
+    ["us", "US"],
+    ["uk", "UK"],
+    ["au", "Australian"],
+    ["nz", "New Zealand"]
+  ];
+  var REGION_MEASURES = {
+    us: "US cups (237 ml), tablespoons (15 ml) and pints (473 ml)",
+    uk: "250 ml cups, 15 ml tablespoons and imperial pints (568 ml)",
+    au: "250 ml cups, 20 ml tablespoons and imperial pints (568 ml)",
+    nz: "250 ml cups, 15 ml tablespoons and imperial pints (568 ml)"
+  };
+  var COUNTRY = /^[a-z]{2,3}[-_]([a-z]{2})\b/i;
+  var BY_COUNTRY = { GB: "uk", UK: "uk", IE: "uk", AU: "au", NZ: "nz", US: "us", CA: "us" };
+  var SITES = {
+    "bbcgoodfood.com": "uk",
+    "jamieoliver.com": "uk",
+    "nigella.com": "uk",
+    "waitrose.com": "uk",
+    "olivemagazine.com": "uk",
+    "greatbritishchefs.com": "uk",
+    "deliaonline.com": "uk",
+    "realfood.tesco.com": "uk",
+    "bakingmad.com": "uk",
+    "recipetineats.com": "au",
+    "annabel-langbein.com": "nz",
+    "nadialim.com": "nz"
+  };
+  function regionHint(recipe, fallback = "us") {
+    const locale = recipe.locale.trim();
+    const country = locale.match(COUNTRY)?.[1].toUpperCase();
+    if (country && BY_COUNTRY[country]) {
+      return { region: BY_COUNTRY[country], from: "locale", detail: locale };
+    }
+    const host = hostOf(recipe.sourceUrl);
+    const site = host ? siteRegion(host) : null;
+    if (site) {
+      return { region: site, from: "site", detail: host };
+    }
+    return fallback === "us" ? { region: "us", from: "assumed", detail: "" } : { region: fallback, from: "setting", detail: "" };
+  }
+  function hostOf(url) {
+    return url.trim().match(/^https?:\/\/(?:www\.)?([^/:?#]+)/i)?.[1].toLowerCase() ?? "";
+  }
+  function siteRegion(host) {
+    const site = Object.keys(SITES).find((s) => host === s || host.endsWith(`.${s}`));
+    if (site) {
+      return SITES[site];
+    }
+    if (/\.uk$|\.ie$/.test(host)) {
+      return "uk";
+    }
+    if (/\.au$/.test(host)) {
+      return "au";
+    }
+    if (/\.nz$/.test(host)) {
+      return "nz";
+    }
+    return null;
+  }
+  var REGIONAL_AMOUNT = /\d[\d\s/.,½¼¾⅓⅔⅛⅜⅝⅞-]*\s*(?:cups?|c\.|C|tablespoons?|tbsps?|tbls?|tbs|T|pints?|pts?|quarts?|qts?|gallons?|gal|fl\.?\s*oz|fluid\s+ounces?)(?![\p{L}])/u;
+  function usesRegionalUnits(text) {
+    return REGIONAL_AMOUNT.test(text);
+  }
+  function regionNote(region, hint) {
+    const which = `Measures: ${REGION_OPTIONS.find(([r]) => r === region)?.[1]}, ${REGION_MEASURES[region]}`;
+    if (region !== hint.region) {
+      return `${which}, as chosen.`;
+    }
+    if (hint.from === "locale") {
+      return `${which}, from the recipe’s locale (${hint.detail}).`;
+    }
+    if (hint.from === "site") {
+      return `${which}, from the source site (${hint.detail}).`;
+    }
+    if (hint.from === "setting") {
+      return `${which}, from your settings: the recipe doesn’t say whose measures it uses.`;
+    }
+    return `${which}, assumed: the recipe doesn’t say whose measures it uses.`;
+  }
+
+  // src/servings.ts
+  var WORDS = {
+    one: 1,
+    two: 2,
+    three: 3,
+    four: 4,
+    five: 5,
+    six: 6,
+    seven: 7,
+    eight: 8,
+    nine: 9,
+    ten: 10,
+    eleven: 11,
+    twelve: 12,
+    fifteen: 15,
+    sixteen: 16,
+    twenty: 20
+  };
+  var COUNT = `\\d+|${Object.keys(WORDS).join("|")}`;
+  var SERVINGS = new RegExp(
+    `^(\\s*(?:(?:serves|feeds|servings|portions|yield|yields)\\s*:?\\s*)?)(${COUNT})(?:(\\s*(?:-|–|—|to)\\s*)(${COUNT}))?(\\s*(?:servings?|portions?|people|persons?|plates?)?\\s*\\.?\\s*)$`,
+    "i"
+  );
+  function countOf2(text) {
+    return WORDS[text.toLowerCase()] ?? Number(text);
+  }
+  function yieldText(servings, factor, mode) {
+    const m = factor === 1 ? null : servings.match(SERVINGS);
+    if (!m || !(countOf2(m[2]) > 0)) {
+      return servingsText(servings, factor, mode);
+    }
+    const [, head, from, dash, to, tail] = m;
+    const scale = (n) => Math.max(1, Math.round(countOf2(n) * factor));
+    const low = scale(from);
+    const high = to ? scale(to) : low;
+    const one = high === 1;
+    const noun = tail.replace(/\b(?:servings?|portions?|people|persons?|plates?)\b/i, (word) => {
+      const base = /^(?:people|persons?)$/i.test(word) ? one ? "person" : "people" : word.replace(/s$/i, "") + (one ? "" : "s");
+      return word[0] === word[0].toUpperCase() ? base[0].toUpperCase() + base.slice(1) : base;
+    });
+    return `${head}${high > low ? `${low}${/to/i.test(dash) ? dash : "–"}${high}` : low}${noun}`;
+  }
+
+  // src/view-memory.ts
+  var KEY2 = "cookbook.units";
+  function loadUnits(storage, key = KEY2) {
+    try {
+      const value = storage?.getItem(key);
+      return value === "us" || value === "metric" ? value : "orig";
+    } catch {
+      return "orig";
+    }
+  }
+  function saveUnits(storage, units, key = KEY2) {
+    try {
+      storage?.setItem(key, units);
+    } catch {
+    }
+  }
+
+  // src/card.ts
+  function asRecipe(r) {
+    return {
+      prepTime: r.prep_time ?? "",
+      cookTime: r.cook_time ?? "",
+      totalTime: r.total_time ?? "",
+      source: r.source ?? "",
+      sourceUrl: r.source_url ?? "",
+      author: r.author ?? "",
+      tags: r.tags ?? []
+    };
+  }
+  var metaLine2 = (r, servingsShown) => metaLine(asRecipe(r), servingsShown);
+  var kicker2 = (r) => kicker(asRecipe(r));
+  var credit2 = (r) => credit(asRecipe(r));
+  var STYLE_KEY = "recipe-card.style";
+  var UNITS_KEY = "recipe-card.units";
+  var loadStyle2 = (storage) => loadStyle(storage, STYLE_KEY);
+  var saveStyle2 = (storage, style) => saveStyle(storage, style, STYLE_KEY);
+  var loadUnits2 = (storage) => loadUnits(storage, UNITS_KEY);
+  var saveUnits2 = (storage, units) => saveUnits(storage, units, UNITS_KEY);
+  var regionHint2 = (r) => regionHint({ locale: r.locale ?? "", sourceUrl: r.sourceUrl ?? "" });
+  var enDash = dashRanges;
+  var isHeader = isHeadingLine;
+  function groups(text) {
+    const out = [];
+    let cur = { title: "", items: [] };
+    for (const raw of String(text ?? "").split(/\r?\n/)) {
+      const line = raw.trim();
+      if (!line) {
+        continue;
+      }
+      if (isHeadingLine(line)) {
+        if (cur.items.length || cur.title) {
+          out.push(cur);
+        }
+        cur = { title: headingTitle(line), items: [] };
+      } else {
+        cur.items.push(line);
+      }
+    }
+    if (cur.items.length || cur.title) {
+      out.push(cur);
+    }
+    return out;
+  }
+  var parseIngredientLine = (line) => ({ ...splitIngredientLine(line), fixed: false });
+  function ingredientParts(line, factor, mode) {
+    const item = parseIngredientLine(line);
+    const v = ingredientView(item, factor, mode);
+    const note = !v.note ? "" : item.wrap === "(" ? ` (${v.note})` : `, ${v.note}`;
+    return { lead: dashRanges(v.amount.text), exact: v.amount.exact ?? "", name: dashRanges(v.name), note: dashRanges(note), item };
+  }
+  function metricNote(names) {
+    const note = metricFootnote(names);
+    return /estimated grams/.test(note) ? `${note} The weights are from King Arthur Baking’s ingredient weight chart.` : note;
+  }
+  function stepParts2(text) {
+    return stepParts([{ kind: "text", text }], "orig");
+  }
+  var BOOK_TINT = { light: [0.1, 0.16], dark: [0.14, 0.2] };
+  function bookColors({ dark, paper, ink, soft, primary }) {
+    const scheme = dark ? "dark" : "light";
+    const accentBase = pageAccent(primary, ink);
+    const [chipTint, chipHoverTint] = BOOK_TINT[scheme];
+    const fit2 = fitPage({ paper, ink, soft, accent: accentBase, chipTint, chipHoverTint });
+    return {
+      neutral: accentBase === ink,
+      accent: fit2.accent === null ? accentBase : withLightness(accentBase, fit2.accent),
+      soft: fit2.soft === null ? null : withLightness(soft, fit2.soft),
+      contrast: fit2.contrast
+    };
+  }
+  return __toCommonJS(card_exports);
+})();
+// END LOGIC
+
+(function () {
+  var R = JSON.parse(document.getElementById('recipe-data').textContent);
+  var card = document.getElementById('card');
+  var live = document.getElementById('rc-live');
+  var storage;
+  try { storage = window.localStorage; } catch (e) { storage = undefined; }
+
+  // Units opens as the reader last left it in this browser (As written at first), never guessed from the locale.
+  var view = { factor: 1, mode: RC.loadUnits(storage), style: RC.loadStyle(storage) };
+  // render.py --view sets how this card opens; the reader can still change everything.
+  if (R.view) {
+    if (R.view.style === 'book' || R.view.style === 'card') view.style = R.view.style;
+    if (R.view.units === 'us' || R.view.units === 'metric' || R.view.units === 'orig') view.mode = R.view.units;
+    if (typeof R.view.scale === 'number') {
+      RC.SCALE_OPTIONS.forEach(function (o) { if (Math.abs(o[0] - R.view.scale) < 0.01) view.factor = o[0]; });
+    }
+  }
+  var ingGroups = RC.groups(R.ingredients), stepGroups = RC.groups(R.directions);
+  var ingState = {}, stepState = {};
+  var allText = [R.ingredients, R.directions, R.notes, R.servings].join('\n');
+  var canConvert = RC.hasConvertible(allText);
+  if (!canConvert) view.mode = 'orig';
+  // Whose cups, tablespoons and pints these are: the recipe's locale or source site, else US (assumed).
+  var region = RC.regionHint({ locale: R.locale, sourceUrl: R.source_url });
+  var regional = RC.usesRegionalUnits(allText);
+  var TITLE = R.name || 'Recipe';
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  // ---------- timers ----------
+  // key -> { label, seconds, endsAt, done }. Kept across redraws; the tick only rewrites clock text.
+  var timers = {}, ticking = null, audio = null;
+  function prepareAudio() {
+    // The audio context must start from a press, so it is made when a timer starts.
+    try {
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!audio && Ctx) audio = new Ctx();
+      if (audio) audio.resume();
+    } catch (e) { audio = null; }
+  }
+  function chime() {
+    if (!audio) return;
+    try {
+      for (var i = 0; i < 3; i++) {
+        var at = audio.currentTime + i * 0.45;
+        var osc = audio.createOscillator(), gain = audio.createGain();
+        osc.type = 'sine'; osc.frequency.value = 880;
+        gain.gain.setValueAtTime(0.0001, at);
+        gain.gain.exponentialRampToValueAtTime(0.3, at + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, at + 0.35);
+        osc.connect(gain); gain.connect(audio.destination);
+        osc.start(at); osc.stop(at + 0.4);
+      }
+    } catch (e) { /* no sound; the chip still shows the timer as done */ }
+  }
+  function updateTitle() {
+    var done = Object.keys(timers).some(function (k) { return timers[k].done; });
+    document.title = done ? '⏰ ' + TITLE : TITLE;
+  }
+  function left(t) { return (t.endsAt - Date.now()) / 1000; }
+  function chips(key) { return card.querySelectorAll('[data-timer="' + key + '"]'); }
+  function paintChip(b) {
+    var t = timers[b.dataset.timer];
+    var seconds = +b.dataset.seconds;
+    b.classList.toggle('running', !!t && !t.done);
+    b.classList.toggle('done', !!t && t.done);
+    b.querySelector('.ck-icon').textContent = t && t.done ? '⏰' : '⏱';
+    b.querySelector('.ck-clock').textContent = !t ? '' : t.done ? ' · Done' : ' · ' + RC.formatClock(left(t));
+    b.title = !t ? 'Start a ' + RC.formatDuration(seconds) + ' timer' : t.done ? 'Dismiss' : 'Stop the timer';
+    b.setAttribute('aria-label', b.dataset.text + (!t ? ', start a ' + RC.formatDuration(seconds) + ' timer' : t.done ? ', timer done, dismiss' : ', timer running, stop'));
+  }
+  function tick() {
+    var running = false;
+    Object.keys(timers).forEach(function (key) {
+      var t = timers[key];
+      if (t.done) return;
+      if (left(t) <= 0) {
+        t.done = true;
+        chime();
+        updateTitle();
+        live.textContent = 'Timer done: ' + t.label;
+        chips(key).forEach(paintChip);
+      } else {
+        running = true;
+        var text = ' · ' + RC.formatClock(left(t));
+        chips(key).forEach(function (b) { b.querySelector('.ck-clock').textContent = text; });
+      }
+    });
+    if (!running && ticking) { clearInterval(ticking); ticking = null; }
+  }
+  function press(key, seconds, label) {
+    var t = timers[key];
+    if (!t) {
+      prepareAudio();
+      timers[key] = { label: label, seconds: seconds, endsAt: Date.now() + seconds * 1000, done: false };
+      if (!ticking) ticking = setInterval(tick, 250);
+    } else {
+      delete timers[key];
+      updateTitle();
+    }
+    chips(key).forEach(paintChip);
+  }
+  function timerChip(key, seconds, text, label) {
+    var b = el('button', 'ck-timer-chip');
+    b.type = 'button';
+    b.dataset.timer = key; b.dataset.seconds = String(seconds); b.dataset.text = text;
+    b.appendChild(el('span', 'ck-icon', '⏱'));
+    b.appendChild(document.createTextNode(' ' + text));
+    b.appendChild(el('span', 'ck-clock'));
+    // A button inside the step's label: pressing it must not tick the step off.
+    b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); press(key, seconds, label); });
+    paintChip(b);
+    return b;
+  }
+  // Step text (RC.stepParts) with every duration a timer button.
+  function stepNodes(parts, num) {
+    var i = 0;
+    return parts.map(function (p) {
+      if (p.kind !== 'timer') return document.createTextNode(p.text);
+      return timerChip(num + ':' + i++, p.seconds, p.text, 'Step ' + num + ' · ' + p.text);
+    });
+  }
+
+  // ---------- the Cookbook's initial (drop-cap.ts) ----------
+  // CSS initial-letter on ::first-letter draws it, so the step's text stays whole for selection and
+  // screen readers. Browsers without initial-letter keep the step's "1.".
+  var CAN_CAP = !!(window.CSS && CSS.supports && CSS.supports('initial-letter', '2'));
+  function markDropCap(txt, initial) {
+    txt.classList.add('bk-cap');
+    txt.dataset.cap = 'drop';
+    if (typeof ResizeObserver === 'undefined') return;
+    // Measures again whenever the step's width or the fonts change.
+    var observer = new ResizeObserver(function () {
+      if (!txt.isConnected) { observer.disconnect(); return; }
+      measureCap(txt, initial);
+    });
+    observer.observe(txt);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { if (txt.isConnected) measureCap(txt, initial); });
+  }
+  // How many lines the step has (drop or raise the initial), and how wide the initial is (to set it beside its word).
+  function measureCap(txt, initial) {
+    var start = document.createTreeWalker(txt, NodeFilter.SHOW_TEXT).nextNode();
+    if (!start || (start.nodeValue || '').length < initial.length) return;
+    var cap = document.createRange();
+    cap.setStart(start, 0); cap.setEnd(start, initial.length);
+    var rest = document.createRange();
+    rest.setStart(start, initial.length); rest.setEnd(txt, txt.childNodes.length);
+    var shape = RC.capShape(RC.lineCount(Array.prototype.slice.call(rest.getClientRects())));
+    if (txt.dataset.cap !== shape) txt.dataset.cap = shape;
+    var num = txt.parentElement && txt.parentElement.querySelector('.rc-num');
+    var gutter = num ? txt.getBoundingClientRect().left - num.getBoundingClientRect().left : 0;
+    var gap = parseFloat(getComputedStyle(txt, '::first-letter').marginRight) || 0;
+    var shift = RC.capShift(cap.getBoundingClientRect().width, gap, gutter).toFixed(2) + 'px';
+    if (txt.style.getPropertyValue('--bk-cap-shift') !== shift) txt.style.setProperty('--bk-cap-shift', shift);
+  }
+
+  // ---------- pieces ----------
+  function checkItem(key, state, render) {
+    var li = el('li'), label = el('label'), box = el('input');
+    box.type = 'checkbox';
+    if (state[key]) { box.checked = true; li.classList.add('done'); }
+    box.addEventListener('change', function () { state[key] = box.checked; li.classList.toggle('done', box.checked); });
+    label.appendChild(box);
+    render(label);
+    li.appendChild(label);
+    return li;
+  }
+  function selectGroup(id, label, options, initial, onPick) {
+    var g = el('div', 'rc-group');
+    var lab = el('label', null, label); lab.htmlFor = id;
+    var sel = el('select', 'rc-select'); sel.id = id;
+    options.forEach(function (o, i) {
+      var opt = el('option', null, o[1]); opt.value = String(i);
+      if (o[0] === initial) opt.selected = true;
+      sel.appendChild(opt);
+    });
+    sel.addEventListener('change', function () { onPick(options[+sel.value][0]); });
+    g.appendChild(lab); g.appendChild(sel);
+    return g;
+  }
+  function styleToggle() {
+    var g = el('div', 'rc-group');
+    var lab = el('span', null, 'Style'); lab.id = 'rc-style-label';
+    var seg = el('div', 'rc-seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-labelledby', 'rc-style-label');
+    [['card', 'Card'], ['book', 'Cookbook']].forEach(function (o) {
+      var b = el('button', null, o[1]); b.type = 'button'; b.id = 'rc-style-' + o[0];
+      b.setAttribute('aria-pressed', String(view.style === o[0]));
+      b.addEventListener('click', function () {
+        if (view.style === o[0]) return;
+        view.style = o[0];
+        RC.saveStyle(storage, o[0]);
+        draw();
+      });
+      seg.appendChild(b);
+    });
+    g.appendChild(lab); g.appendChild(seg);
+    return g;
+  }
+  function controls() {
+    var c = el('div', 'rc-controls');
+    c.appendChild(selectGroup('rc-scale', 'Scale', RC.SCALE_OPTIONS, view.factor, function (v) {
+      view.factor = v; draw();
+    }));
+    if (canConvert) {
+      c.appendChild(selectGroup('rc-units', 'Units', RC.UNIT_OPTIONS, view.mode, function (v) {
+        view.mode = v; RC.saveUnits(storage, v); draw();
+      }));
+    }
+    c.appendChild(styleToggle());
+    return c;
+  }
+  function sourceLink(text) {
+    if (R.source_url && /^https?:\/\//.test(R.source_url)) {
+      var a = el('a', null, text); a.href = R.source_url; a.target = '_blank'; a.rel = 'noopener';
+      return a;
+    }
+    return document.createTextNode(text);
+  }
+  function heading(title, book) { return el('h3', null, book ? RC.bookHeading(title) : title); }
+
+  function ingredientsColumn(book) {
+    var col = el('section', 'rc-col rc-ing');
+    col.appendChild(el('h2', null, 'Ingredients'));
+    if (!ingGroups.length) col.appendChild(el('p', 'rc-empty', 'No ingredients listed.'));
+    var items = [];
+    ingGroups.forEach(function (g, gi) {
+      if (g.title) col.appendChild(heading(g.title, book));
+      var ul = el('ul');
+      g.items.forEach(function (line, ii) {
+        ul.appendChild(checkItem(gi + ':' + ii, ingState, function (label) {
+          var parts = RC.ingredientParts(line, view.factor, view.mode);
+          items.push(parts.item);
+          var t = el('span', 'rc-txt');
+          if (parts.lead) {
+            var q = el('span', 'rc-qty', parts.lead);
+            // A count rounded to a half (⅓ egg is ½) says what it was.
+            if (parts.exact) q.title = 'Exactly ' + parts.exact;
+            t.appendChild(q);
+            t.appendChild(document.createTextNode(' '));
+          }
+          t.appendChild(document.createTextNode(parts.name));
+          if (parts.note) t.appendChild(el('span', 'rc-ing-note', parts.note));
+          label.appendChild(t);
+        }));
+      });
+      col.appendChild(ul);
+    });
+    var names = items.map(function (i) { return i.name; });
+    var hint = RC.scaleHint(names, view.factor);
+    if (hint) col.appendChild(el('p', 'rc-foot', hint));
+    if (view.mode === 'metric') col.appendChild(el('p', 'rc-foot', RC.metricNote(RC.weighedNames(items, view.factor))));
+    if (regional && (view.mode !== 'orig' || view.factor !== 1)) col.appendChild(el('p', 'rc-foot', RC.regionNote(region.region, region)));
+    return col;
+  }
+  function stepsColumn(book) {
+    var col = el('section', 'rc-col rc-steps');
+    col.appendChild(el('h2', null, 'Directions'));
+    if (!stepGroups.length) col.appendChild(el('p', 'rc-empty', 'No directions listed.'));
+    var n = 0;
+    stepGroups.forEach(function (g) {
+      if (g.title) col.appendChild(heading(g.title, book));
+      var ol = el('ol');
+      g.items.forEach(function (line) {
+        var num = ++n;
+        ol.appendChild(checkItem(num, stepState, function (label) {
+          label.appendChild(el('span', 'rc-num', String(num)));
+          var t = el('span', 'rc-txt');
+          var parts = RC.stepParts(RC.prose(line.replace(/^\d+[.)]\s+/, ''), view.mode));
+          stepNodes(parts, num).forEach(function (node) { t.appendChild(node); });
+          label.appendChild(t);
+          // The first step opens with an initial, when its first word takes one.
+          var initial = book && num === 1 && CAN_CAP && RC.capInitial(parts);
+          if (initial) markDropCap(t, initial);
+        }));
+      });
+      col.appendChild(ol);
+    });
+    return col;
+  }
+  function notesSection(book) {
+    if (!R.notes || !String(R.notes).trim()) return null;
+    var box = el('section', 'rc-notes');
+    box.appendChild(el('h2', null, book ? 'Cook’s notes' : 'Notes'));
+    String(R.notes).split(/\n\s*\n/).forEach(function (para) {
+      if (para.trim()) box.appendChild(el('p', null, RC.prose(para.trim(), view.mode)));
+    });
+    return box;
+  }
+  function body(book) {
+    var b = el('div', 'rc-body');
+    b.appendChild(ingredientsColumn(book));
+    b.appendChild(stepsColumn(book));
+    return b;
+  }
+  function photo(cls) {
+    var img = el('img', cls); img.src = R.photo_data_url; img.alt = R.name || '';
+    return img;
+  }
+
+  // ---------- the two styles ----------
+  function drawCard() {
+    // Wide photos run across the top; small ones (under 600px) sit beside the title.
+    if (R.photo_data_url && R.photo_wide) card.appendChild(photo('rc-photo'));
+    var head = el('header', 'rc-head');
+    var top = el('div', 'rc-top'), titleBox = el('div');
+    top.appendChild(titleBox);
+    if (R.photo_data_url && !R.photo_wide) top.appendChild(photo('rc-thumb'));
+    head.appendChild(top);
+    titleBox.appendChild(el('h1', 'rc-title', R.name || 'Untitled recipe'));
+    if (R.description) titleBox.appendChild(el('p', 'rc-desc', R.description));
+    if (R.source || R.source_url) {
+      var src = el('p', 'rc-source', 'Source: ');
+      src.appendChild(sourceLink(R.source || R.source_url));
+      titleBox.appendChild(src);
+    }
+    var meta = el('div', 'rc-meta');
+    [['Yield', R.servings && RC.enDash(RC.yieldText(R.servings, view.factor, view.mode))], ['Prep', R.prep_time], ['Cook', R.cook_time], ['Total', R.total_time], ['Difficulty', R.difficulty]].forEach(function (p) {
+      if (!p[1]) return;
+      var c = el('div', 'rc-chip');
+      c.appendChild(el('b', null, p[0]));
+      c.appendChild(el('span', null, p[1]));
+      meta.appendChild(c);
+    });
+    if (meta.childNodes.length) head.appendChild(meta);
+    head.appendChild(controls());
+    card.appendChild(head);
+    card.appendChild(body(false));
+    var notes = notesSection(false);
+    if (notes) card.appendChild(notes);
+  }
+  function drawBook() {
+    if (R.photo_data_url && R.photo_wide) card.appendChild(photo('rc-photo'));
+    var head = el('header', 'bk-head');
+    if (R.photo_data_url && !R.photo_wide) head.appendChild(photo('bk-thumb'));
+    var top = RC.kicker(R);
+    if (top) head.appendChild(el('p', 'bk-kicker', top));
+    head.appendChild(el('h1', 'bk-title', R.name || 'Untitled recipe'));
+    if (R.description) head.appendChild(el('p', 'bk-desc', R.description));
+    var by = RC.credit(R);
+    if (by) {
+      var line = el('p', 'bk-credit');
+      line.appendChild(sourceLink(by));
+      head.appendChild(line);
+    }
+    var orn = el('div', 'bk-rule', '❦'); orn.setAttribute('aria-hidden', 'true');
+    head.appendChild(orn);
+    var meta = RC.metaLine(R, RC.enDash(RC.yieldText(R.servings, view.factor, view.mode)));
+    if (meta.length) {
+      var p = el('p', 'bk-meta');
+      meta.forEach(function (m) { p.appendChild(el('span', null, m)); });
+      head.appendChild(p);
+    }
+    head.appendChild(controls());
+    card.appendChild(head);
+    card.appendChild(body(true));
+    var notes = notesSection(true);
+    if (notes) card.appendChild(notes);
+  }
+  // Redraws the whole card (scale, units or style changed), keeping ticks, timers and focus.
+  function draw() {
+    var active = document.activeElement;
+    var focusId = active && active.id, focusTimer = active && active.dataset && active.dataset.timer;
+    card.textContent = '';
+    card.className = view.style === 'book' ? 'rc-card rc-book' : 'rc-card';
+    // Measures are read in the recipe's region throughout (a UK pint is 568 ml).
+    RC.withMeasures({ region: region.region }, function () { if (view.style === 'book') drawBook(); else drawCard(); });
+    var back = focusId ? document.getElementById(focusId) : focusTimer ? card.querySelector('[data-timer="' + focusTimer + '"]') : null;
+    if (back) back.focus();
+  }
+  // ---------- theme colours (palette-fit.ts) ----------
+  // Orca puts its tokens and color-scheme in with webFrame.insertCSS (no element to watch) and
+  // toggles `dark` on <html>; it sends no event. The colours are fitted at load and again when a
+  // token or the scheme changes: watchTheme notices both.
+  var probe = null, paint = null;
+  // A hidden Cookbook page that resolves the palette the way a shown one would, light or dark.
+  function bookProbe() {
+    if (!probe || !probe.isConnected) {
+      probe = el('div', 'rc-book'); probe.hidden = true; probe.setAttribute('aria-hidden', 'true');
+      document.body.appendChild(probe);
+    }
+    return probe;
+  }
+  // Any CSS colour the browser resolved (oklch, color-mix, rgb) as sRGB, via a one-pixel canvas.
+  function toRgb(color) {
+    if (!paint) paint = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    if (!paint) return null;
+    paint.clearRect(0, 0, 1, 1);
+    paint.fillStyle = '#000'; paint.fillStyle = color;
+    paint.fillRect(0, 0, 1, 1);
+    var d = paint.getImageData(0, 0, 1, 1).data;
+    return d[3] === 0 ? null : { r: d[0] / 255, g: d[1] / 255, b: d[2] / 255 };
+  }
+  function resolved(value) {
+    var p = bookProbe();
+    p.style.color = value;
+    return toRgb(getComputedStyle(p).color);
+  }
+  // Only real changes are written: the root's style is watched, so an equal write would loop.
+  function setVar(name, rgb) {
+    var root = document.documentElement.style, value = rgb ? RC.toHex(rgb) : '';
+    if (root.getPropertyValue(name) === value) return;
+    if (value) root.setProperty(name, value); else root.removeProperty(name);
+  }
+  function fitTheme() {
+    try {
+      var cs = getComputedStyle(document.documentElement), tokens = {};
+      RC.ANCHORS.forEach(function (t) {
+        var v = cs.getPropertyValue('--' + t).trim();
+        var c = v ? RC.parseHex(v) || toRgb(v) : null;
+        if (c) tokens[t] = c;
+      });
+      var scheme = resolved('light-dark(#000, #fff)');
+      var dark = !!scheme && scheme.r > 0.5;
+      // The Card's timer chips (highlights.ts): no card token, no fit, and the fixed green shows.
+      var lit = RC.deriveHighlights({ dark: dark, tokens: tokens });
+      setVar('--rc-timer-fit', lit && lit.timer.color);
+      // The Cookbook page: outside Orca its neutral fallback, ink accent included, stands as it is.
+      var html = document.documentElement;
+      if (!tokens.background && !tokens.foreground && !tokens.primary) {
+        setVar('--bk-accent-fit', null); setVar('--bk-soft-fit', null);
+        html.dataset.bkAccent = 'ink';
+        return;
+      }
+      var book = RC.bookColors({
+        dark: dark, primary: tokens.primary || null,
+        paper: resolved('var(--bk-theme-paper)'), ink: resolved('var(--bk-ink)'), soft: resolved('var(--bk-soft-base)')
+      });
+      setVar('--bk-accent-fit', book.accent);
+      setVar('--bk-soft-fit', book.soft);
+      if (book.neutral) html.dataset.bkAccent = 'ink'; else delete html.dataset.bkAccent;
+    } catch (e) {
+      console.error(e);
+    }
+  }
+  var fitTimer = null;
+  function refit() {
+    if (fitTimer === null) fitTimer = setTimeout(function () { fitTimer = null; fitTheme(); }, 0);
+  }
+  // A hidden element whose box-shadow carries every token the fit reads and the scheme: when any
+  // changes, its 1 ms transition fires transitionrun. Orca's `dark` class, the root's inline style
+  // and the system scheme are watched too, for a browser that skips the transition.
+  function watchTheme() {
+    var w = el('span');
+    w.setAttribute('aria-hidden', 'true');
+    w.style.cssText = 'position:absolute;width:0;height:0;overflow:hidden;visibility:hidden;pointer-events:none;transition:box-shadow 1ms;box-shadow:' +
+      RC.ANCHORS.concat(['light-dark(#000, #fff)']).map(function (t) {
+        return '0 0 0 0 ' + (t.indexOf('(') >= 0 ? t : 'var(--' + t + ', transparent)');
+      }).join(',');
+    document.body.appendChild(w);
+    w.addEventListener('transitionrun', refit);
+    w.addEventListener('transitionend', refit);
+    if (window.MutationObserver) new MutationObserver(refit).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
+    try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', refit); } catch (e) { /* no system scheme to follow */ }
+  }
+
+  draw();
+  fitTheme();
+  watchTheme();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,592 @@
+{
+  "source": "Armada for Orca 1.3.1 (davidseptimus.armada-theme), themes/armada-light.json, MIT",
+  "base": "light",
+  "editorBackground": "#ffffff",
+  "tokenColors": [
+    {
+      "scope": [
+        "support.type.property-name",
+        "tag.css",
+        "tag.scss",
+        "tag.less",
+        "entity.name.section.markdown",
+        "punctuation.definition.heading.markdown",
+        "entity.other.attribute-name",
+        "support.function",
+        "markup.heading",
+        "constant.other.character-class.set.regexp",
+        "constant.other.character-class.regexp",
+        "keyword.operator.quantifier.regexp",
+        "keyword.control.anchor.regexp",
+        "variable.function",
+        "punctuation.definition.metadata.markdown",
+        "entity.name.function.ts",
+        "entity.name.function.tsx",
+        "entity.name.function.js",
+        "keyword.operator.logical.and.media.css",
+        "keyword.operator.logical.not.media.css",
+        "keyword.operator.logical.only.media.css",
+        "keyword.operator.logical.feature.and.css",
+        "keyword.operator.logical.feature.not.css",
+        "keyword.operator.logical.feature.or.css",
+        "entity.name.tag.custom.css",
+        "entity.name.tag.nesting.css",
+        "entity.name.tag.wildcard.css",
+        "entity.other.keyframe-offset.percentage.css",
+        "keyword.other.important.css",
+        "entity.name.tag.css",
+        "punctuation.definition.entity.css",
+        "entity.other.keyframe-offset.css",
+        "entity.other.namespace-prefix.css",
+        "variable.argument.css",
+        "keyword.other.important.scss",
+        "keyword.other.default.scss",
+        "punctuation.separator.key-value.less",
+        "punctuation.definition.entity.less",
+        "entity.name.tag.less",
+        "keyword.other.important.less",
+        "string.unquoted.plain.out.yaml",
+        "string.unquoted.plain.in.yaml",
+        "constant.language.merge.yaml",
+        "constant.numeric.integer.yaml",
+        "constant.numeric.float.yaml",
+        "string.quoted.single.yaml",
+        "constant.language.boolean.yaml",
+        "meta.function-call.generic.python",
+        "entity.name.function.support.go",
+        "entity.name.function.call.shell",
+        "punctuation.definition.evaluation.backticks.shell",
+        "variable.language.documentroot.xml",
+        "punctuation.separator.namespace.xml",
+        "entity.name.tag.xml",
+        "entity.name.function.php",
+        "entity.name.function.annotation.kotlin",
+        "entity.name.function.call.kotlin",
+        "entity.name.function.kotlin"
+      ],
+      "settings": {
+        "foreground": "#5511bf"
+      }
+    },
+    {
+      "scope": [
+        "attribute.name.css",
+        "attribute.name.scss",
+        "attribute.name.less",
+        "type.yaml",
+        "entity.name.section",
+        "keyword",
+        "constant",
+        "meta.diff.header.from-file",
+        "meta.diff.header.to-file",
+        "keyword.operator.expression.import",
+        "support.type.object.module",
+        "keyword.operator.expression.keyof",
+        "support.type.object.console",
+        "support.type.object.dom",
+        "keyword.operator.expression.delete",
+        "keyword.operator.expression.in",
+        "keyword.operator.expression.of",
+        "keyword.operator.expression.instanceof",
+        "keyword.operator.expression.typeof",
+        "keyword.operator.expression.void",
+        "support.type.type.flowtype",
+        "support.type.prelude.elm",
+        "support.type.vb.asp",
+        "keyword.operator.new",
+        "punctuation.definition.bold",
+        "punctuation.definition.italic",
+        "support.type.primitive",
+        "support.type.swift",
+        "variable.language",
+        "storage",
+        "punctuation.definition.quote.begin.markdown",
+        "punctuation.definition.table.markdown",
+        "punctuation.separator.table.markdown",
+        "meta.separator.markdown",
+        "support.type.builtin.ts",
+        "support.type.builtin.tsx",
+        "support.type.property-name.media.css",
+        "support.type.vendored.property-name.css",
+        "support.type.property-name.css",
+        "variable.css",
+        "support.type.map.key.scss",
+        "support.constant.property-value.scss",
+        "support.type.property-name.less",
+        "entity.name.tag.yaml",
+        "variable.other.key.toml",
+        "support.variable.magic.python",
+        "keyword.operator.logical.python",
+        "support.type.python",
+        "entity.name.function.support.builtin.go",
+        "punctuation.definition.from-file.diff",
+        "punctuation.definition.to-file.diff",
+        "support.type.posix-reserved.c",
+        "keyword.operator.sizeof.c",
+        "support.type.posix-reserved.cpp",
+        "keyword.operator.sizeof.cpp"
+      ],
+      "settings": {
+        "foreground": "#14646e"
+      }
+    },
+    {
+      "scope": [
+        "meta.decorator",
+        "tag.python",
+        "storage.type.annotation",
+        "punctuation.definition.annotation",
+        "keyword.control.at-rule",
+        "variable.parameter.ts",
+        "variable.parameter.tsx",
+        "variable.parameter.js",
+        "punctuation.definition.keyword.css",
+        "keyword.control.conditional.less",
+        "string.quoted.raw.binary.single.python",
+        "string.quoted.raw.binary.multi.python",
+        "entity.name.function.decorator.python",
+        "meta.function.decorator.identifier.python",
+        "string.quoted.binary.single.python",
+        "string.quoted.binary.multi.python",
+        "punctuation.definition.decorator.python",
+        "support.token.decorator.python",
+        "entity.name.tag.namespace.xml",
+        "entity.name.type.annotation.kotlin"
+      ],
+      "settings": {
+        "foreground": "#616605"
+      }
+    },
+    {
+      "scope": [
+        "entity.name.type",
+        "entity.name.tag",
+        "entity.name.class.identifier.namespace.type",
+        "entity.name.scope-resolution.function.call",
+        "entity.name.scope-resolution.function.definition",
+        "entity.name.namespace",
+        "support.class",
+        "variable.scss",
+        "variable.other.readwrite.less",
+        "entity.name.lifetime.rust",
+        "keyword.other.doctype.xml"
+      ],
+      "settings": {
+        "foreground": "#1749bd"
+      }
+    },
+    {
+      "scope": [
+        "entity.name.function",
+        "keyword.operator",
+        "variable",
+        "keyword.other.interpolation.begin.hcl",
+        "keyword.other.interpolation.end.hcl",
+        "string.other.begin.expression.mdx",
+        "entity.name.type.instance.jsdoc",
+        "storage.type.function.arrow",
+        "support.constant.property.math",
+        "meta.scope.prerequisites.makefile",
+        "support.constant.edge",
+        "punctuation.separator.key-value",
+        "support.constant.math",
+        "support.module.node",
+        "punctuation.separator.delimiter",
+        "support.constant.property-value",
+        "support.constant.font-name",
+        "entity.other.inherited-class",
+        "punctuation.definition.subshell",
+        "punctuation.section.embedded",
+        "meta.template.expression",
+        "meta.property.object",
+        "support.constant.elm",
+        "punctuation.quasi.element",
+        "meta.arguments.coffee",
+        "meta.brace.square",
+        "token.package",
+        "meta.require",
+        "control.elements",
+        "token.storage",
+        "meta.tag",
+        "meta.selector",
+        "todo.bold",
+        "todo.emphasis",
+        "invalid.illegal",
+        "invalid.broken",
+        "invalid.deprecated",
+        "invalid.unimplemented",
+        "function.parameter",
+        "function.brace",
+        "selector.sass",
+        "source.makefile",
+        "text.variable",
+        "text.bracketed",
+        "log.date",
+        "log.constant",
+        "log.verbose",
+        "rgb-value",
+        "fenced_code.block.language.attributes.markdown",
+        "punctuation.definition.list.begin.markdown",
+        "markup.raw.block.markdown",
+        "fenced_code.block.language.markdown",
+        "punctuation.definition.list.markdown",
+        "meta.decorator.ts",
+        "meta.jsx.children.tsx",
+        "meta.decorator.js",
+        "support.constant.json",
+        "punctuation.separator.list.comma.css",
+        "support.constant.color.w3c-standard-color-name.css",
+        "support.constant.color.current.css",
+        "support.constant.vendored.property-value.css",
+        "meta.at-rule.media.header.css",
+        "support.constant.media.css",
+        "meta.property-name.css"
+      ],
+      "settings": {
+        "foreground": "#090909"
+      }
+    },
+    {
+      "scope": [
+        "meta.property-value.css",
+        "support.constant.color.w3c-standard-color-name.scss",
+        "meta.attribute-selector.scss",
+        "punctuation.definition.string.begin.less",
+        "punctuation.definition.string.end.less",
+        "punctuation.separator.combinator.less",
+        "meta.function-call.less",
+        "meta.group.less",
+        "string.unquoted.less",
+        "punctuation.definition.block.sequence.item.yaml",
+        "keyword.control.flow.block-scalar.literal.yaml",
+        "keyword.control.property.anchor.yaml",
+        "keyword.control.flow.alias.yaml",
+        "string.unquoted.block.yaml",
+        "meta.schema.yaml",
+        "punctuation.definition.arguments.begin.python",
+        "punctuation.definition.arguments.end.python",
+        "punctuation.definition.list.begin.python",
+        "punctuation.definition.list.end.python",
+        "punctuation.separator.period.python",
+        "punctuation.separator.element.python",
+        "punctuation.parenthesis.begin.python",
+        "punctuation.parenthesis.end.python",
+        "punctuation.separator.arguments.python",
+        "meta.function.decorator.python",
+        "support.constant.core.rust",
+        "string.interpolated.backtick.shell",
+        "markup.changed.diff",
+        "markup.inserted.diff",
+        "markup.deleted.diff",
+        "string.unquoted.cdata.xml",
+        "text.xml",
+        "punctuation.section.block.begin.bracket.curly.c",
+        "punctuation.section.block.end.bracket.curly.c",
+        "punctuation.section.parens.begin.bracket.round.c",
+        "punctuation.section.parens.end.bracket.round.c",
+        "punctuation.section.parameters.begin.bracket.round.c",
+        "punctuation.section.parameters.end.bracket.round.c",
+        "punctuation.terminator.statement.c",
+        "meta.function.c",
+        "punctuation.separator.c",
+        "punctuation.section.block.begin.bracket.curly.cpp",
+        "punctuation.section.block.end.bracket.curly.cpp",
+        "meta.function.cpp",
+        "punctuation.separator.cpp",
+        "entity.name.variable.local.cs",
+        "entity.name.label.cs",
+        "punctuation.definition.constant.hashkey.ruby",
+        "punctuation.definition.section.switch-block.end.bracket.curly.php",
+        "punctuation.definition.section.switch-block.start.bracket.curly.php",
+        "punctuation.definition.section.switch-block.begin.bracket.curly.php",
+        "punctuation.definition.parameters.begin.bracket.round.php",
+        "punctuation.definition.parameters.end.bracket.round.php",
+        "punctuation.definition.arguments.begin.bracket.round.php",
+        "punctuation.definition.arguments.end.bracket.round.php",
+        "punctuation.definition.storage-type.begin.bracket.round.php",
+        "punctuation.definition.storage-type.end.bracket.round.php",
+        "punctuation.definition.array.begin.bracket.round.php",
+        "punctuation.definition.array.end.bracket.round.php",
+        "punctuation.definition.begin.bracket.round.php",
+        "punctuation.definition.end.bracket.round.php",
+        "punctuation.definition.begin.bracket.curly.php",
+        "punctuation.definition.end.bracket.curly.php",
+        "support.other.namespace.use.php"
+      ],
+      "settings": {
+        "foreground": "#090909"
+      }
+    },
+    {
+      "scope": [
+        "support.other.namespace.use-as.php",
+        "punctuation.section.array.begin.php",
+        "punctuation.section.array.end.php",
+        "meta.other.type.phpdoc.php",
+        "punctuation.section.scope.begin.php",
+        "punctuation.section.scope.end.php",
+        "support.function.math.php",
+        "support.other.namespace.php",
+        "entity.other.alias.php",
+        "meta.function-call.object.php",
+        "meta.function-call.static.php",
+        "punctuation.terminator.expression.php",
+        "support.constant.ext.php",
+        "support.constant.std.php",
+        "support.constant.core.php",
+        "support.constant.parser-token.php",
+        "entity.name.goto-label.php",
+        "meta.interface.php",
+        "meta.function-call.php",
+        "support.other.php",
+        "meta.annotation.kotlin",
+        "support.type.kotlin"
+      ],
+      "settings": {
+        "foreground": "#090909"
+      }
+    },
+    {
+      "scope": [
+        "keyword.other.unit",
+        "constant.character.escape",
+        "constant.numeric",
+        "support.variable.object.process",
+        "support.variable.object.node",
+        "meta.object-literal.key",
+        "support.variable.property",
+        "support.variable.dom",
+        "variable.object.property",
+        "variable.other.enummember",
+        "constant.other.symbol",
+        "punctuation.definition.constant",
+        "constant.other.color.rgb-value.hex.css",
+        "constant.other.unicode-range.css",
+        "keyword.other.global.scss",
+        "constant.other.color.rgb-value.less",
+        "constant.other.color.hex-value.less",
+        "constant.other.color.hsl-value.less",
+        "constant.other.color.rgba-value.less",
+        "constant.other.color.hsla-value.less",
+        "constant.other.color.less",
+        "support.constant.property-value.less",
+        "constant.codepoint-range.less",
+        "support.unicode-range.less",
+        "constant.language.symbol.hashkey.ruby",
+        "constant.language.symbol.ruby",
+        "constant.other.class.php",
+        "constant.language.symbol.elixir"
+      ],
+      "settings": {
+        "foreground": "#a31d8d"
+      }
+    },
+    {
+      "scope": [
+        "punctuation.definition.tag"
+      ],
+      "settings": {
+        "foreground": "#949494"
+      }
+    },
+    {
+      "scope": [
+        "markup.bold",
+        "entity.name.function.namespace-prefix.css",
+        "entity.name.function.scss",
+        "entity.name.function.python",
+        "entity.name.function.go",
+        "entity.name.function.ruby",
+        "entity.name.function.declaration.kotlin"
+      ],
+      "settings": {
+        "foreground": "#090909",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "scope": [
+        "markup.italic"
+      ],
+      "settings": {
+        "foreground": "#090909",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "scope": [
+        "string",
+        "constant.character.escape.ini",
+        "source.ini",
+        "markup.inline.raw.string.markdown",
+        "markup.fenced_code.block.markdown",
+        "markup.inline.raw.markdown",
+        "punctuation.definition.raw.markdown",
+        "markup.quote.markdown",
+        "meta.tag.preprocessor.xml",
+        "meta.tag.xml"
+      ],
+      "settings": {
+        "foreground": "#086e14"
+      }
+    },
+    {
+      "scope": [
+        "comment",
+        "punctuation.definition.comment",
+        "string.quoted.docstring.multi.python"
+      ],
+      "settings": {
+        "foreground": "#747576"
+      }
+    },
+    {
+      "scope": [
+        "variable.other.constant",
+        "entity.name.type.class.ruby",
+        "variable.other.class.php"
+      ],
+      "settings": {
+        "foreground": "#a31d8d",
+        "fontStyle": "italic"
+      }
+    },
+    {
+      "scope": [
+        "constant.character.entity",
+        "support.class.component.tsx",
+        "support.class.component.js",
+        "punctuation.definition.entity.html",
+        "constant.character.format.placeholder.other.python",
+        "variable.parameter.function-call.python",
+        "entity.name.type.package.go",
+        "punctuation.definition.constant.xml",
+        "variable.other.php",
+        "entity.name.type.parameter.kotlin"
+      ],
+      "settings": {
+        "foreground": "#664229"
+      }
+    },
+    {
+      "scope": [
+        "markup.strikethrough",
+        "punctuation.definition.strikethrough.markdown"
+      ],
+      "settings": {
+        "foreground": "#747576",
+        "fontStyle": "strikethrough"
+      }
+    },
+    {
+      "scope": [
+        "token.info-token",
+        "log.info"
+      ],
+      "settings": {
+        "foreground": "#14835e"
+      }
+    },
+    {
+      "scope": [
+        "token.warn-token",
+        "log.warning"
+      ],
+      "settings": {
+        "foreground": "#d73251"
+      }
+    },
+    {
+      "scope": [
+        "token.error-token",
+        "log.error"
+      ],
+      "settings": {
+        "foreground": "#086e14",
+        "fontStyle": "bold"
+      }
+    },
+    {
+      "scope": [
+        "token.debug-token",
+        "log.debug"
+      ],
+      "settings": {
+        "foreground": "#0870e4"
+      }
+    },
+    {
+      "scope": [
+        "punctuation.definition.link.description.begin.markdown",
+        "punctuation.definition.link.title.begin.markdown",
+        "punctuation.definition.link.title.end.markdown",
+        "markup.underline.link.image.markdown",
+        "string.other.link.title.markdown",
+        "string.other.link.description.markdown",
+        "markup.underline.link.markdown"
+      ],
+      "settings": {
+        "foreground": "#1d61ba"
+      }
+    },
+    {
+      "scope": [
+        "variable.other.constant.object.ts",
+        "variable.other.constant.ts",
+        "variable.other.constant.object.tsx",
+        "variable.other.constant.tsx",
+        "variable.other.constant.object.js",
+        "variable.other.constant.js"
+      ],
+      "settings": {
+        "foreground": "#090909",
+        "fontStyle": ""
+      }
+    },
+    {
+      "scope": [
+        "variable.parameter.url.css"
+      ],
+      "settings": {
+        "foreground": "#1749be",
+        "fontStyle": "underline"
+      }
+    },
+    {
+      "scope": [
+        "entity.name.type.anchor.yaml",
+        "variable.other.alias.yaml"
+      ],
+      "settings": {
+        "foreground": "#bf4a02"
+      }
+    },
+    {
+      "scope": [
+        "variable.language.special.self.python",
+        "variable.language.this.php"
+      ],
+      "settings": {
+        "foreground": "#8c4f7f"
+      }
+    },
+    {
+      "scope": [
+        "variable.other.constant.go"
+      ],
+      "settings": {
+        "foreground": "#a31d8d",
+        "fontStyle": ""
+      }
+    },
+    {
+      "scope": [
+        "variable.other.constant.kotlin"
+      ],
+      "settings": {
+        "foreground": "#1749bd",
+        "fontStyle": ""
+      }
+    }
+  ]
+}

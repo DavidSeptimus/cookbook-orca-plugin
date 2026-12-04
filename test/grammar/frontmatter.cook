@@ -1,0 +1,96 @@
+---
+-- <- punctuation.definition.tag.begin.cooklang
+# Derived from cooklang/CookVSCode test/test-yaml-highlighting.cook (MIT, see THIRD-PARTY-NOTICES.md).
+# Orca resolves only a plugin's own grammars, so the front matter uses our YAML rules, not source.yaml.
+# Keys also carry support.type.property-name, which Orca colors apart from values in more themes
+# (it colors entity.name.tag only through entity.name.tag, never through a theme's .yaml rule).
+title: Test Recipe with YAML
+-- <- meta.embedded.block.frontmatter.cooklang entity.name.tag.yaml
+--^^^ meta.embedded.block.frontmatter.cooklang entity.name.tag.yaml support.type.property-name.yaml
+--   ^ punctuation.separator.key-value.mapping.yaml
+--     ^^^^^^^^^^^^^^^^^^^^^ string.unquoted.plain.out.yaml
+servings: 4
+--        ^ constant.numeric.integer.yaml
+source: https://example.com/shakshuka?serves=4#method
+--      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ string.unquoted.plain.out.yaml markup.underline.link.cooklang
+description: From https://example.com/a. Try it.
+--           ^^^^ string.unquoted.plain.out.yaml - markup.underline.link
+--                ^^^^^^^^^^^^^^^^^^^^^ markup.underline.link.cooklang
+--                                     ^ - markup.underline.link
+links: [https://example.com/a, plain]
+--      ^^^^^^^^^^^^^^^^^^^^^ string.unquoted.plain.in.yaml markup.underline.link.cooklang
+--                             ^^^^^ - markup.underline.link
+prep time: 10 minutes
+-- <- meta.embedded.block.frontmatter.cooklang entity.name.tag.yaml
+--^^^^^^^ meta.embedded.block.frontmatter.cooklang entity.name.tag.yaml
+--         ^^^^^^^^^^ string.unquoted.plain.out.yaml - constant
+ratio: 1.5
+--     ^^^ constant.numeric.float.yaml
+vegan: true
+--     ^^^^ constant.language.boolean.yaml
+image: ~
+--     ^ constant.language.null.yaml
+tags:
+-- <- meta.embedded.block.frontmatter.cooklang entity.name.tag.yaml
+--^^ meta.embedded.block.frontmatter.cooklang entity.name.tag.yaml
+  - vegetarian
+--^ punctuation.definition.block.sequence.item.yaml
+--  ^^^^^^^^^^ string.unquoted.plain.out.yaml
+  - "quick"
+--  ^^^^^^^ string.quoted.double.yaml
+  - 'healthy'
+--  ^^^^^^^^^ string.quoted.single.yaml
+ingredients:
+  vegetables:
+--^^^^^^^^^^ meta.embedded.block.frontmatter.cooklang entity.name.tag.yaml
+    - name: carrots
+--  ^ punctuation.definition.block.sequence.item.yaml
+--    ^^^^ meta.embedded.block.frontmatter.cooklang entity.name.tag.yaml
+--          ^^^^^^^ string.unquoted.plain.out.yaml
+      amount: 2
+--    ^^^^^^ meta.embedded.block.frontmatter.cooklang entity.name.tag.yaml
+--            ^ constant.numeric.integer.yaml
+  spices:
+    - cumin: "1 tsp"
+--    ^^^^^ meta.embedded.block.frontmatter.cooklang entity.name.tag.yaml
+--           ^^^^^^^ string.quoted.double.yaml
+keywords: [breakfast, "one pan", 30]
+--        ^ punctuation.definition.sequence.begin.yaml
+--         ^^^^^^^^^ string.unquoted.plain.in.yaml
+--                  ^ punctuation.separator.sequence.yaml
+--                    ^^^^^^^^^ string.quoted.double.yaml
+--                               ^^ constant.numeric.integer.yaml
+--                                 ^ punctuation.definition.sequence.end.yaml
+source: https://example.com/a#b # where it came from
+--      ^^^^^^^^^^^^^^^^^^^^^^^ string.unquoted.plain.out.yaml
+--                              ^^^^^^^^^^^^^^^^^^^^ comment.line.number-sign.yaml
+language: C# basics
+--        ^^^^^^^^^ string.unquoted.plain.out.yaml - comment
+# This is a YAML comment
+-- <- comment.line.number-sign.yaml punctuation.definition.comment.yaml
+# Assertions inside a block scalar are indented, so they don't end it.
+multiline: |
+  --       ^ keyword.control.flow.block-scalar.literal.yaml
+      This is a multiline
+  --  ^^^^^^^^^^^^^^^^^^^ string.unquoted.block.yaml - entity
+
+      string: not a key here
+  --  ^^^^^^^^^^^^^^^^^^^^^^ string.unquoted.block.yaml - entity
+another_multiline: >-
+  --               ^^ keyword.control.flow.block-scalar.folded.yaml
+      folded text
+  --  ^^^^^^^^^^^ string.unquoted.block.yaml
+after: block
+-- <- meta.embedded.block.frontmatter.cooklang entity.name.tag.yaml
+--^^^ meta.embedded.block.frontmatter.cooklang entity.name.tag.yaml
+--     ^^^^^ string.unquoted.plain.out.yaml - string.unquoted.block
+---
+-- <- punctuation.definition.tag.end.cooklang - meta.embedded
+
+Dice @onions{1} and #pan, then wait ~{2%minutes}.
+--    ^^^^^^ variable.other.ingredient.cooklang - meta.embedded
+--                   ^^^ entity.name.type.cookware.cooklang
+-- A later key: value line is step text, not YAML.
+title: not metadata
+-- <- - entity.name.tag
+--^^^ - entity.name.tag

@@ -1,0 +1,9 @@
+node_modules/
+.orca/
+.DS_Store
+# Orca loads the .ts as written; JavaScript emitted next to it is never source.
+/editor/**/*.js
+/src/**/*.js
+/test/**/*.js
+/library/**/*.js
+__pycache__/

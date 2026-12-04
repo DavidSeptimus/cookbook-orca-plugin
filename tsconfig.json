@@ -1,0 +1,7 @@
+{
+  "extends": "./.orca/types/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": ["editor", "src", "library", "test"]
+}

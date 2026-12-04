@@ -1,0 +1,237 @@
+import { assert, test } from 'orca/testing'
+import { readFileSync } from 'node:fs'
+import { applyCooklangEdit, parseCooklang } from '../src/formats/cooklang'
+
+const sample = readFileSync(new URL('../samples/shakshuka.cook', import.meta.url), 'utf8')
+const recipe = () => parseCooklang(sample).recipes[0]
+
+/** Lines that differ between two texts of the same length in lines, for "only this changed". */
+function changedLines(a: string, b: string): string[] {
+  const la = a.split('\n')
+  const lb = b.split('\n')
+  const out: string[] = []
+  for (let i = 0; i < Math.max(la.length, lb.length); i++) {
+    if (la[i] !== lb[i]) {
+      out.push(`${la[i] ?? '∅'} => ${lb[i] ?? '∅'}`)
+    }
+  }
+  return out
+}
+
+test('reads metadata from YAML front matter', () => {
+  const r = recipe()
+  assert.equal(r.title, 'Shakshuka')
+  assert.equal(r.servings, '4')
+  assert.equal(r.prepTime, '10 minutes')
+  assert.equal(r.cookTime, '25 minutes')
+  assert.equal(r.source, 'Family notebook')
+  assert.equal(r.sourceUrl, 'https://example.com/shakshuka')
+  assert.deepEqual(r.tags, ['breakfast', 'vegetarian', 'one-pan'])
+  assert.match(r.description, /^Eggs poached/)
+})
+
+test('reads sections, steps, ingredients, cookware, timers and notes', () => {
+  const r = recipe()
+  assert.deepEqual(r.stepSections.map((s) => [s.title, s.steps.length]), [['', 0], ['Sauce', 3], ['Eggs', 2]])
+  assert.deepEqual(r.notes.map((n) => n.text), ['Use the ripest tomatoes you can find; tinned are fine in winter.'])
+  const sauce = r.ingredientSections[1].items
+  assert.deepEqual(
+    sauce.map((i) => [i.quantity, i.unit, i.name, i.note]),
+    [
+      ['3', 'tbsp', 'olive oil', ''],
+      ['1', '', 'onion', 'thinly sliced'],
+      ['2', '', 'red pepper', 'seeded and sliced'],
+      ['3', 'cloves', 'garlic', 'crushed'],
+      ['1', 'tsp', 'ground cumin', ''],
+      ['2', 'tsp', 'sweet paprika', ''],
+      ['1/2', 'tsp', 'chilli flakes', ''],
+      ['800', 'g', 'chopped tomatoes', ''],
+      ['1', 'tsp', 'salt', '']
+    ]
+  )
+  assert.equal(sauce[6].optional, true)
+  assert.equal(sauce[8].fixed, true)
+  assert.deepEqual(r.cookware, ['frying pan', 'wooden spoon'])
+  const step = r.stepSections[1].steps[1]
+  assert.ok(step.tokens.some((t) => t.kind === 'timer' && t.quantity === '1' && t.unit === 'minute'))
+  // Comments never reach the card.
+  assert.ok(!step.tokens.some((t) => t.kind === 'text' && t.text.includes('burn')))
+  const eggs = r.stepSections[2].steps[0]
+  assert.ok(eggs.tokens.some((t) => t.kind === 'text' && t.text.includes('\n')), 'backslash keeps a line break')
+  assert.ok(r.stepSections[1].steps[2].tokens.some((t) => t.kind === 'timer' && t.name === 'sauce' && t.quantity === '10-12'))
+})
+
+test('an edit that changes nothing returns the same text', () => {
+  const r = recipe()
+  const same = [
+    applyCooklangEdit(sample, { kind: 'meta', field: 'title', value: 'Shakshuka' }),
+    applyCooklangEdit(sample, { kind: 'meta', field: 'tags', value: r.tags }),
+    applyCooklangEdit(sample, { kind: 'ingredient.update', id: r.ingredientSections[1].items[1].id, value: { quantity: '1', unit: '', name: 'onion', note: 'thinly sliced' } }),
+    applyCooklangEdit(sample, { kind: 'step.update', id: r.stepSections[1].steps[0].id, source: r.stepSections[1].steps[0].source })
+  ]
+  for (const text of same) {
+    assert.equal(text, sample)
+  }
+})
+
+test('changing the title touches only the title line', () => {
+  const next = applyCooklangEdit(sample, { kind: 'meta', field: 'title', value: 'Green shakshuka' })
+  assert.deepEqual(changedLines(sample, next), ['title: Shakshuka => title: Green shakshuka'])
+  assert.equal(parseCooklang(next).recipes[0].title, 'Green shakshuka')
+})
+
+test('a value YAML would misread is quoted', () => {
+  const next = applyCooklangEdit(sample, { kind: 'meta', field: 'description', value: 'Note: eggs' })
+  assert.ok(next.includes('description: "Note: eggs"'))
+  assert.equal(parseCooklang(next).recipes[0].description, 'Note: eggs')
+})
+
+test('a new field goes before the closing ---, an empty one is removed', () => {
+  const added = applyCooklangEdit(sample, { kind: 'meta', field: 'totalTime', value: '35 minutes' })
+  assert.deepEqual(changedLines(sample.split('---')[1], added.split('---')[1]).length > 0, true)
+  assert.ok(added.includes('time required: 35 minutes\n---'))
+  assert.equal(parseCooklang(added).recipes[0].totalTime, '35 minutes')
+  const removed = applyCooklangEdit(sample, { kind: 'meta', field: 'prepTime', value: '' })
+  assert.ok(!removed.includes('prep time'))
+  assert.equal(removed.split('\n').length, sample.split('\n').length - 1)
+})
+
+test('tags keep the block list style', () => {
+  const next = applyCooklangEdit(sample, { kind: 'meta', field: 'tags', value: ['breakfast', 'brunch'] })
+  assert.ok(next.includes('tags:\n  - breakfast\n  - brunch\n---'))
+})
+
+test('nested source fields change in place', () => {
+  const next = applyCooklangEdit(sample, { kind: 'meta', field: 'sourceUrl', value: 'https://example.org/x' })
+  assert.deepEqual(changedLines(sample, next), ['  url: https://example.com/shakshuka =>   url: https://example.org/x'])
+})
+
+test('an ingredient quantity edit rewrites only that mention', () => {
+  const r = recipe()
+  const oil = r.ingredientSections[1].items[0]
+  const next = applyCooklangEdit(sample, { kind: 'ingredient.update', id: oil.id, value: { ...oil, quantity: '4' } })
+  assert.equal(next, sample.replace('@olive oil{3%tbsp}', '@olive oil{4%tbsp}'))
+})
+
+test('renaming an ingredient keeps its amount, note and modifiers', () => {
+  const r = recipe()
+  const chilli = r.ingredientSections[1].items[6]
+  const next = applyCooklangEdit(sample, { kind: 'ingredient.update', id: chilli.id, value: { ...chilli, name: 'pul biber', note: 'or chilli flakes' } })
+  assert.equal(next, sample.replace('@?chilli flakes{1/2%tsp}', '@?pul biber{1/2%tsp}(or chilli flakes)'))
+  const salt = r.ingredientSections[1].items[8]
+  const salted = applyCooklangEdit(sample, { kind: 'ingredient.update', id: salt.id, value: { ...salt, quantity: '2' } })
+  assert.ok(salted.includes('@salt{=2%tsp}'), 'a locked quantity stays locked')
+})
+
+test('a single-word ingredient gains braces when it needs them', () => {
+  const r = recipe()
+  const bread = r.ingredientSections[2].items.find((i) => i.name === 'bread')
+  assert.ok(bread)
+  const next = applyCooklangEdit(sample, { kind: 'ingredient.update', id: bread.id, value: { ...bread, name: 'flat bread', quantity: '4', unit: 'pieces' } })
+  assert.ok(next.includes('Serve with @flat bread{4%pieces} for dipping.'))
+})
+
+test('removing an ingredient leaves its words in the step', () => {
+  const r = recipe()
+  const cumin = r.ingredientSections[1].items[4]
+  const next = applyCooklangEdit(sample, { kind: 'ingredient.remove', id: cumin.id })
+  assert.ok(next.includes('(crushed), ground cumin, @sweet'))
+  assert.ok(!parseCooklang(next).recipes[0].ingredientSections[1].items.some((i) => i.name === 'ground cumin'))
+})
+
+test('adding an ingredient to a step appends its markup before a comment', () => {
+  const r = recipe()
+  const step = r.stepSections[1].steps[1]
+  const next = applyCooklangEdit(sample, { kind: 'ingredient.add', sectionId: 'section:1', stepId: step.id, value: { quantity: '1', unit: 'tsp', name: 'caraway', note: '' } })
+  assert.ok(next.includes('Cook for ~{1%minute}. @caraway{1%tsp} -- don'))
+  const fresh = applyCooklangEdit(sample, { kind: 'ingredient.add', sectionId: 'section:2', value: { quantity: '', unit: '', name: 'black pepper', note: '' } })
+  assert.ok(fresh.endsWith('for dipping.\n\n@black pepper{}\n'))
+})
+
+test('steps: edit, add, remove and move keep the rest of the file', () => {
+  const r = recipe()
+  const [s1, s2, s3] = r.stepSections[1].steps
+  const edited = applyCooklangEdit(sample, { kind: 'step.update', id: s3.id, source: 'Add the @chopped tomatoes{800%g}. Simmer for ~{15%minutes}.' })
+  assert.equal(changedLines(sample, edited).length, 1)
+
+  const added = applyCooklangEdit(sample, { kind: 'step.add', sectionId: 'section:1', afterId: s1.id, source: 'Taste.' })
+  assert.equal(parseCooklang(added).recipes[0].stepSections[1].steps[1].source, 'Taste.')
+  assert.equal(added.replace('\n\nTaste.', ''), sample)
+
+  const removed = applyCooklangEdit(sample, { kind: 'step.remove', id: s2.id })
+  assert.equal(parseCooklang(removed).recipes[0].stepSections[1].steps.length, 2)
+  assert.ok(!removed.includes('\n\n\n'))
+  assert.equal(applyCooklangEdit(removed, { kind: 'step.add', sectionId: 'section:1', afterId: 'step:0', source: s2.source }), sample)
+
+  const moved = applyCooklangEdit(sample, { kind: 'step.move', id: s1.id, offset: 1 })
+  const order = parseCooklang(moved).recipes[0].stepSections[1].steps.map((s) => s.source)
+  assert.deepEqual(order, [s2.source, s1.source, s3.source])
+  assert.equal(applyCooklangEdit(moved, { kind: 'step.move', id: 'step:1', offset: -1 }), sample)
+  // Moving across a section boundary does nothing.
+  assert.equal(applyCooklangEdit(sample, { kind: 'step.move', id: s3.id, offset: 1 }), sample)
+})
+
+test('sections and notes', () => {
+  const renamed = applyCooklangEdit(sample, { kind: 'section.rename', id: 'section:1', title: 'Tomato sauce' })
+  assert.deepEqual(changedLines(sample, renamed), ['= Sauce => = Tomato sauce'])
+  const withSection = applyCooklangEdit(sample, { kind: 'section.add', title: 'To serve' })
+  assert.ok(withSection.endsWith('for dipping.\n\n= To serve\n'))
+  const note = applyCooklangEdit(sample, { kind: 'note.update', id: 'note:0', text: 'Ripe tomatoes matter.' })
+  assert.deepEqual(changedLines(sample, note), ['> Use the ripest tomatoes you can find; tinned are fine in winter. => > Ripe tomatoes matter.'])
+  const noNote = applyCooklangEdit(sample, { kind: 'note.remove', id: 'note:0' })
+  assert.equal(parseCooklang(noNote).recipes[0].notes.length, 0)
+  assert.ok(noNote.includes('---\n\n= Sauce'))
+})
+
+test('legacy >> metadata keeps its style', () => {
+  const text = '>> servings: 2\n>> source: https://example.com\n\nBoil @eggs{2} for ~{7%minutes}.\n'
+  const r = parseCooklang(text).recipes[0]
+  assert.equal(r.servings, '2')
+  assert.equal(r.sourceUrl, 'https://example.com')
+  const next = applyCooklangEdit(text, { kind: 'meta', field: 'servings', value: '4' })
+  assert.equal(next, text.replace('>> servings: 2', '>> servings: 4'))
+  const titled = applyCooklangEdit(text, { kind: 'meta', field: 'title', value: 'Eggs' })
+  assert.ok(titled.startsWith('>> servings: 2\n>> source: https://example.com\n>> title: Eggs\n'))
+})
+
+test('a file with no metadata gets front matter on its first metadata edit', () => {
+  const text = 'Boil @eggs{2} for ~{7%minutes}.\n'
+  assert.equal(applyCooklangEdit(text, { kind: 'meta', field: 'title', value: 'Eggs' }), '---\ntitle: Eggs\n---\n\nBoil @eggs{2} for ~{7%minutes}.\n')
+  assert.equal(applyCooklangEdit('', { kind: 'step.add', sectionId: 'section:0', source: 'Boil @eggs{2}.' }), 'Boil @eggs{2}.\n')
+})
+
+test('Windows line breaks survive an edit', () => {
+  const text = sample.replace(/\n/g, '\r\n')
+  const r = parseCooklang(text).recipes[0]
+  const next = applyCooklangEdit(text, { kind: 'step.add', sectionId: 'section:2', source: 'Eat.\nNow.' })
+  assert.ok(!/[^\r]\n/.test(next))
+  assert.equal(r.title, 'Shakshuka')
+})
+
+test('spec examples parse', () => {
+  const text = [
+    'Then add @salt and @ground black pepper{} to taste.',
+    '',
+    'Poke holes in @potato{2}.',
+    '',
+    'Place @bacon strips{1%kg} on a baking sheet and glaze with @syrup{1/2%tbsp}.',
+    '',
+    'Mash the potatoes with a #potato masher{}. Bake for ~{25%minutes}.',
+    '',
+    'Pour over with @./sauces/Hollandaise{150%g}.',
+    '',
+    'Crush @garlic{2-3%cloves}. Season with @salt.'
+  ].join('\n')
+  const r = parseCooklang(text).recipes[0]
+  const items = r.ingredientSections[0].items.map((i) => [i.name, i.quantity, i.unit])
+  assert.deepEqual(items, [
+    ['salt', '', ''],
+    ['ground black pepper', '', ''],
+    ['potato', '2', ''],
+    ['bacon strips', '1', 'kg'],
+    ['syrup', '1/2', 'tbsp'],
+    ['Hollandaise', '150', 'g'],
+    ['garlic', '2-3', 'cloves']
+  ])
+  assert.deepEqual(r.cookware, ['potato masher'])
+})

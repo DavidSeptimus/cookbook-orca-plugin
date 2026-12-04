@@ -1,0 +1,18 @@
+-- Ported from cooklang/CookSublime CookLang/syntax_test_comment.cook (MIT, see THIRD-PARTY-NOTICES.md), scopes mapped to ours.
+
+-- Don't burn the roux!
+-- <- comment.line.double-dash.cooklang
+-- ^^^^^^^^^^^^^^^^^^^^ comment.line.double-dash.cooklang
+
+-- Adapted: the carets stop at the end of the line (Sublime counts the newline too).
+Mash @potato{2%kg} until smooth -- alternatively, boil 'em first, then mash 'em, then stick 'em in a stew.
+--                              ^^ punctuation.definition.comment.cooklang
+--                              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ comment.line.double-dash.cooklang
+-- Adapted: upstream checks the blank line after; a line of text checks the same thing.
+Serve hot.
+-- <- - comment
+
+
+here [- This is a
+   block comment -]
+-- ^^^^^^^^^^^^^^ comment.block.cooklang

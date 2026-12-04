@@ -1,0 +1,38 @@
+-- Ported from cooklang/CookSublime CookLang/syntax_test_new_features.cook (MIT, see THIRD-PARTY-NOTICES.md), scopes mapped to ours.
+
+-- Adapted: the title stops before the space ahead of the closing =, as our parser trims it.
+= Preparation Section =
+-- <- punctuation.definition.heading.cooklang
+--^^^^^^^^^^^^^^^^^^^ markup.heading.cooklang entity.name.section.cooklang
+--                    ^ punctuation.definition.heading.cooklang
+
+== Main Section
+-- <- punctuation.definition.heading.cooklang
+-- ^^^^^^^^^^^^ markup.heading.cooklang entity.name.section.cooklang
+
+> This is a recipe note
+-- <- punctuation.definition.quote.cooklang
+--^^^^^^^^^^^^^^^^^^^^^ markup.quote.cooklang
+
+Prepare @potatoes{2%kg}(peeled and diced) in pot.
+--      ^ punctuation.definition.ingredient.cooklang
+--       ^^^^^^^^ variable.other.ingredient.cooklang
+--               ^ punctuation.definition.amount.begin.cooklang
+--                ^ constant.numeric.quantity.cooklang
+--                 ^ punctuation.separator.unit.cooklang
+--                  ^^ keyword.other.unit.cooklang
+--                    ^ punctuation.definition.amount.end.cooklang
+--                     ^ punctuation.definition.preparation.begin.cooklang
+--                      ^^^^^^^^^^^^^^^^ comment.other.preparation.cooklang
+--                                      ^ punctuation.definition.preparation.end.cooklang
+
+
+Cook for ~preparation{20%minutes}.
+--       ^ punctuation.definition.timer.cooklang
+--        ^^^^^^^^^^^ entity.name.function.timer.cooklang
+--                   ^ punctuation.definition.amount.begin.cooklang
+--                    ^^ constant.numeric.quantity.cooklang
+--                      ^ punctuation.separator.unit.cooklang
+--                       ^^^^^^^ keyword.other.unit.cooklang
+--                              ^ punctuation.definition.amount.end.cooklang
+

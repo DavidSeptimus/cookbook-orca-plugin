@@ -1,0 +1,97 @@
+-- Ported from cooklang/CookSublime CookLang/syntax_test_ingredient.cook (MIT, see THIRD-PARTY-NOTICES.md), scopes mapped to ours.
+
+Then add @salt and @ground black pepper{} to taste.
+-- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.cooklang
+--       ^ punctuation.definition.ingredient.cooklang
+--        ^^^^ variable.other.ingredient.cooklang
+--                  ^^^^^^^^^^^^^^^^^^^ variable.other.ingredient.cooklang
+--                                     ^ punctuation.definition.amount.begin.cooklang
+--                                      ^ punctuation.definition.amount.end.cooklang
+
+
+Poke holes in @potato{2}.
+--            ^ punctuation.definition.ingredient.cooklang
+--             ^^^^^^ variable.other.ingredient.cooklang
+--                   ^ punctuation.definition.amount.begin.cooklang
+--                    ^ constant.numeric.quantity.cooklang
+--                     ^ punctuation.definition.amount.end.cooklang
+
+Place @bacon strips{1%kg} about 70-80 g each on a #baking sheet{} and glaze with @syrup{1/2%tbsp}.
+--    ^ punctuation.definition.ingredient.cooklang
+--     ^^^^^^^^^^^^ variable.other.ingredient.cooklang
+--                 ^ punctuation.definition.amount.begin.cooklang
+--                  ^ constant.numeric.quantity.cooklang
+--                   ^ punctuation.separator.unit.cooklang
+--                    ^^ keyword.other.unit.cooklang
+--                      ^ punctuation.definition.amount.end.cooklang
+
+Mix in bacon, @shredded cheddar cheese{1/5*%cup}, and @sour cream{1/6*%cup}. Then add @salt, and @pepper to taste.
+
+Top with @green onions{1%tbsp}(finely chopped).
+--       ^ punctuation.definition.ingredient.cooklang
+--        ^^^^^^^^^^^^ variable.other.ingredient.cooklang
+--                    ^ punctuation.definition.amount.begin.cooklang
+--                     ^ constant.numeric.quantity.cooklang
+--                      ^ punctuation.separator.unit.cooklang
+--                       ^^^^ keyword.other.unit.cooklang
+--                           ^ punctuation.definition.amount.end.cooklang
+--                            ^ punctuation.definition.preparation.begin.cooklang
+--                             ^^^^ comment.other.preparation.cooklang
+--                                           ^ punctuation.definition.preparation.end.cooklang
+
+-- Adapted: a quantity such as 1/2 stays one token (upstream colors / and * as operators).
+Add @milk{1/2*%cup} and mix until smooth.
+--  ^ punctuation.definition.ingredient.cooklang
+--   ^^^^ variable.other.ingredient.cooklang
+--       ^ punctuation.definition.amount.begin.cooklang
+--        ^ constant.numeric.quantity.cooklang
+--         ^ constant.numeric.quantity.cooklang
+--          ^ constant.numeric.quantity.cooklang
+--           ^ constant.numeric.quantity.cooklang
+--            ^ punctuation.separator.unit.cooklang
+--             ^^^ keyword.other.unit.cooklang
+--                ^ punctuation.definition.amount.end.cooklang
+
+Add @salt{1|1|1%tsp}
+--  ^ punctuation.definition.ingredient.cooklang
+--   ^^^^ variable.other.ingredient.cooklang
+--       ^ punctuation.definition.amount.begin.cooklang
+--        ^ constant.numeric.quantity.cooklang
+--         ^ punctuation.separator.sequence.cooklang
+--          ^ constant.numeric.quantity.cooklang
+--           ^ punctuation.separator.sequence.cooklang
+--            ^ constant.numeric.quantity.cooklang
+--             ^ punctuation.separator.unit.cooklang
+--              ^^^ keyword.other.unit.cooklang
+--                 ^ punctuation.definition.amount.end.cooklang
+
+Add @salt
+--  ^ punctuation.definition.ingredient.cooklang
+--   ^^^^ variable.other.ingredient.cooklang
+
+-- Adapted: with no closing brace our parser has no amount, so the unclosed brace is marked
+-- and what follows it is plain text (upstream marks the end of the line).
+Poke holes in @potato{2%lar
+--            ^ punctuation.definition.ingredient.cooklang
+--             ^^^^^^ variable.other.ingredient.cooklang
+--                   ^ invalid.illegal.unclosed-amount.cooklang
+--                    ^ - constant.numeric
+--                     ^ - punctuation
+--                      ^^^ - keyword.other.unit
+--                        ^ - invalid
+
+-- Adapted: with no closing parenthesis our parser has no note, so the parenthesis is marked
+-- and what follows it is plain text (upstream marks the end of the line).
+Top with @green onions{1%tbsp}(finely cho
+--       ^ punctuation.definition.ingredient.cooklang
+--        ^^^^^^^^^^^^ variable.other.ingredient.cooklang
+--                    ^ punctuation.definition.amount.begin.cooklang
+--                     ^ constant.numeric.quantity.cooklang
+--                      ^ punctuation.separator.unit.cooklang
+--                       ^^^^ keyword.other.unit.cooklang
+--                           ^ punctuation.definition.amount.end.cooklang
+--                            ^ invalid.illegal.unclosed-preparation.cooklang
+--                             ^^^^ - comment.other.preparation
+--                                      ^ - invalid
+
+Just empty text

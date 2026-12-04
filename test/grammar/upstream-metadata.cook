@@ -1,0 +1,45 @@
+-- Ported from cooklang/CookSublime CookLang/syntax_test_metadata.cook (MIT, see THIRD-PARTY-NOTICES.md), scopes mapped to ours.
+
+>> source: https://www.gimmesomeoven.com/baked-potato/
+-- ^^^^^^^^^^^^^ source.cooklang
+-- <- punctuation.definition.tag.cooklang
+-- ^^^^^^ entity.name.tag.cooklang
+--         ^^^^^^ string.unquoted.cooklang
+>> course: dinner
+-- ^^^^^^ entity.name.tag.cooklang
+--         ^^^^^^ string.unquoted.cooklang
+--       ^ punctuation.separator.key-value.cooklang
+
+>> cooking time: 1 hour
+-- ^^^^^^^^^^^^ entity.name.tag.cooklang
+--               ^^^^^^ string.unquoted.cooklang
+--             ^ punctuation.separator.key-value.cooklang
+
+-- Adapted: without a colon our parser reads the line as step text, so it isn't metadata. We don't
+-- mark it invalid: it would show red while the key is being typed.
+>> course
+-- ^^^^^^ - entity.name.tag
+--      ^ - invalid
+-- Adapted: an empty value is allowed (the parser reads an empty value), so nothing is invalid.
+>> course:
+-- ^^^^^^ entity.name.tag.cooklang
+--       ^ punctuation.separator.key-value.cooklang
+--       ^ - invalid
+
+>> @course: @dinner
+-- ^^^^^^^ entity.name.tag.cooklang
+--          ^^^^^^^ string.unquoted.cooklang
+--        ^ punctuation.separator.key-value.cooklang
+
+>> servings: 1
+-- Adapted: metadata values are plain text in the Cooklang spec and in our card, not amounts.
+>> produce: 350%g
+--          ^^^ string.unquoted.cooklang - constant.numeric
+--             ^ string.unquoted.cooklang - punctuation
+--              ^ string.unquoted.cooklang - keyword
+--              ^ - invalid
+>> calories: 670%kkal
+-- <- meta.metadata.cooklang punctuation.definition.tag.cooklang
+>> protein: 40%g
+>> total fat: 50%g
+>> total carb.: 11%g

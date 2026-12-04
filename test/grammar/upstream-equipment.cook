@@ -1,0 +1,23 @@
+-- Ported from cooklang/CookSublime CookLang/syntax_test_equipment.cook (MIT, see THIRD-PARTY-NOTICES.md), scopes mapped to ours.
+
+Place the potatoes into a #pot.
+-- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.cooklang
+--                        ^ punctuation.definition.cookware.cooklang
+--                         ^^^ entity.name.type.cookware.cooklang
+
+
+Mash the potatoes with a #potato masher{}.
+-- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.cooklang
+--                       ^ punctuation.definition.cookware.cooklang
+--                        ^^^^^^^^^^^^^ entity.name.type.cookware.cooklang
+--                                     ^ punctuation.definition.amount.begin.cooklang
+--                                      ^ punctuation.definition.amount.end.cooklang
+
+-- Adapted: with no closing brace our parser reads one-word #potato, so only that is cookware,
+-- and the unclosed brace itself is marked (upstream marks the end of the line).
+Mash the potatoes with a #potato masher{
+-- ^^^^^^^^^^^^^^^^^^^^^^^^^^^^ source.cooklang
+--                       ^ punctuation.definition.cookware.cooklang
+--                        ^^^^^^ entity.name.type.cookware.cooklang
+--                              ^^^^^^^ - entity.name.type.cookware
+--                                     ^ invalid.illegal.unclosed-amount.cooklang
