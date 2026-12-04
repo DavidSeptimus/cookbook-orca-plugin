@@ -160,15 +160,17 @@ class Writer {
     for (const d of findDurations(text)) {
       const m = text
         .slice(d.start, d.end)
-        .match(/^(\d+(?:\.\d+)?(?:\s*[½⅓⅔¼¾])?|[½⅓⅔¼¾])(?:\s*[-–]\s*(\d+(?:\.\d+)?(?:\s*[½⅓⅔¼¾])?|[½⅓⅔¼¾]))?\s*(seconds?|secs?|minutes?|mins?|hours?|hrs?|hr)$/i)
+        .match(/^(\d+(?:\.\d+)?(?:\s*[½⅓⅔¼¾])?|[½⅓⅔¼¾])(?:(\s*[-–]\s*|\s+to\s+|\s+and\s+)(\d+(?:\.\d+)?(?:\s*[½⅓⅔¼¾])?|[½⅓⅔¼¾]))?\s*(seconds?|secs?|minutes?|mins?|hours?|hrs?|hr)$/i)
       if (!m) {
         continue
       }
-      const quantity = (m[2] ? `${m[1]}-${m[2]}` : m[1]).replace(/\s+/g, '')
-      if (timerSeconds(quantity, m[3]) === null) {
+      const quantity = (m[3] ? `${m[1]}-${m[3]}` : m[1]).replace(/\s+/g, '')
+      if (timerSeconds(quantity, m[4]) === null) {
         continue
       }
-      out += this.escape(text.slice(last, d.start), '~') + `~{${quantity}%${m[3]}}`
+      // `between 2 and 4 hours` is the range `~{2-4%hours}`, never `between 2 and ~{4%hours}`.
+      const lead = /\band\b/i.test(m[2] ?? '') ? text.slice(last, d.start).replace(/\bbetween\s+$/i, '') : text.slice(last, d.start)
+      out += this.escape(lead, '~') + `~{${quantity}%${m[4]}}`
       last = d.end
     }
     return out + this.escape(text.slice(last), after)

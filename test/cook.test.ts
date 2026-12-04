@@ -40,6 +40,35 @@ test('durations in prose become timers', () => {
   const text = 'Cook for 6 minutes, until set.'
   const [d] = findDurations(text)
   assert.equal(text.slice(d.start, d.end), '6 minutes')
+  // `between N and M` is a range from its number on, not a timer for the high end.
+  const between = 'Let rise between 2 and 4 hours.'
+  const [b] = findDurations(between)
+  assert.equal(between.slice(b.start, b.end), '2 and 4 hours')
+  assert.equal(b.seconds, 7200)
+  assert.deepEqual(secs('Stir 2 and 4 minutes later'), [240], 'and joins a range only after between')
+})
+
+/** A Cooklang step as the card draws it: chips in brackets with their seconds. */
+const drawn = (source: string) =>
+  stepParts(parseCooklang(source).recipes[0].stepSections[0].steps[0].tokens, 'orig')
+    .map((p) => (p.kind === 'timer' ? `[${p.text}|${p.seconds}]` : p.kind === 'text' ? p.text : p.name))
+    .join('')
+
+test('a range written around a timer is one range on the card, counting down from its low end', () => {
+  // Fragments from the survey of 1,301 recipes, where this is the commonest mistake (645 files).
+  assert.equal(drawn('Bake for 55 to ~{65%minutes}.'), 'Bake for [55–65 minutes|3300].')
+  assert.equal(drawn('Ferment at room temperature for 12 to ~{18%hours}.'), 'Ferment at room temperature for [12–18 hours|43200].')
+  assert.equal(drawn('Beat 8 to ~{10%minutes} at medium-low speed.'), 'Beat [8–10 minutes|480] at medium-low speed.')
+  assert.equal(drawn('Cook for 1 1/2 to ~{2%hours}, or 2.5 to ~{3%hours}.'), 'Cook for [1½–2 hours|5400], or [2.5–3 hours|9000].')
+  assert.equal(drawn('Simmer 10-~{12%minutes}, then 3–~{4%minutes}.'), 'Simmer [10–12 minutes|600], then [3–4 minutes|180].')
+  assert.equal(drawn('It may take between 10 and ~{15%minutes} more.'), 'It may take [10–15 minutes|600] more.')
+  assert.equal(drawn('Whisk for about ~{3%minutes} to ~{5%minutes}.'), 'Whisk for about [3–5 minutes|180].')
+  // Not a range: a high end below the low, different units, or a written range already.
+  assert.equal(drawn('Bake at 180 - ~{20%minutes}.'), 'Bake at 180 - [20 minutes|1200].')
+  assert.equal(drawn('Rest ~{45%minutes} to ~{1%hour}.'), 'Rest [45 minutes|2700] to [1 hour|3600].')
+  assert.equal(drawn('Bake 50 to ~{55-60%minutes}.'), 'Bake 50 to [55–60 minutes|3300].')
+  // The source is untouched: Edit still shows what the author wrote.
+  assert.equal(parseCooklang('Bake for 55 to ~{65%minutes}.').recipes[0].stepSections[0].steps[0].source, 'Bake for 55 to ~{65%minutes}.')
 })
 
 test('clock and duration labels', () => {
