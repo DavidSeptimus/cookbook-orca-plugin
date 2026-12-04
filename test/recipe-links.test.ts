@@ -1,9 +1,11 @@
 // Links between recipes: Cooklang's recipe references (`@./sauces/Hollandaise{150%g}`), read by
 // the reader, resolved by the worker against the open recipe's own file (src/recipe-links.ts,
 // library/links.ts), and completed after `@./` in Edit (src/completion.ts).
+import { readFileSync } from 'node:fs'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { afterEach, assert, mockHost, mountWorker, test, type TestWorker } from 'orca/testing'
 import * as main from '../library/worker'
 import type { LibraryAnswer, LibraryNames, RecipeLinks } from '../library/protocol'
@@ -11,6 +13,7 @@ import { usedText } from '../library/panel'
 import { applyInsertion, completionContext, insertion, rankReferences } from '../src/completion'
 import { stepIngredients, stepParts } from '../src/cook'
 import { applyCooklangEdit, parseCooklang } from '../src/formats/cooklang'
+import { recipeIssues } from '../src/formats/cooklang/issues'
 import { ingredientView } from '../src/ingredient-view'
 import { allSteps, editableName, type Ingredient } from '../src/model'
 import {
@@ -388,4 +391,30 @@ test('the Recipes panel’s rows say how many other recipes link to each one', a
   assert.equal(usedText({ usedIn: 2 }), 'Used in 2 recipes')
   assert.equal(usedText({ usedIn: 1 }), 'Used in 1 recipe')
   assert.equal(usedText({}), '')
+})
+
+// ---------------------------------------------------------------- the samples
+
+const SAMPLES = fileURLToPath(new URL('../samples/', import.meta.url))
+const sampleText = (relPath: string) => readFileSync(new URL(`../samples/${relPath}`, import.meta.url), 'utf8')
+
+test('samples: eggs-benedict.cook links to sauces/hollandaise.cook, and neither has a markup problem', async () => {
+  const benedict = sampleText('eggs-benedict.cook')
+  for (const path of ['eggs-benedict.cook', 'sauces/hollandaise.cook']) {
+    assert.deepEqual(recipeIssues(sampleText(path)), [], path)
+    assert.deepEqual(parseCooklang(sampleText(path)).warnings, [], path)
+  }
+  // One row for the sauce, though the last step uses it again.
+  const references = parseCooklang(benedict).recipes[0].ingredientSections.flatMap((s) => s.items).filter((i) => i.reference)
+  assert.deepEqual(references.map((i) => [i.name, i.reference, i.quantity, i.unit]), [['hollandaise', './sauces/hollandaise', '150', 'g']])
+  worker = await mountWorker(main, { host: hostFor(SAMPLES) })
+  const answer = await links(worker, benedict)
+  assert.equal(answer.self, 'eggs-benedict.cook')
+  assert.deepEqual(answer.links.map((l) => [l.reference, l.path, l.title, l.reason]), [['./sauces/hollandaise', 'sauces/hollandaise.cook', 'Hollandaise', '']])
+  assert.deepEqual(await worker.request('recipe.follow', { path: 'sauces/hollandaise.cook' }), { opened: true, message: '' })
+  const names = (await worker.request('library.names', {})) as LibraryNames
+  assert.ok(rankRecipes('./', 'eggs-benedict.cook', names.recipes).some((r) => r.path === './sauces/hollandaise' && r.title === 'Hollandaise'))
+  assert.deepEqual(rankRecipes('./sau', 'eggs-benedict.cook', names.recipes), [{ path: './sauces/hollandaise', title: 'Hollandaise' }])
+  const rows = ((await worker.request('library.query', { query: '', category: null, limit: 500 })) as LibraryAnswer).rows
+  assert.equal(usedText(rows.find((r) => r.path === 'sauces/hollandaise.cook') ?? {}), 'Used in 1 recipe')
 })

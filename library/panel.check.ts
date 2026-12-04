@@ -1,5 +1,5 @@
 // `orca plugin check` renders the Recipes panel once per scenario, with the real worker indexing a
-// folder of this plugin: samples/ holds one recipe file of each format, assets/ none.
+// folder of this plugin: samples/ holds a recipe file of each format and one linking to another, assets/ none.
 import { fileURLToPath } from 'node:url'
 import { defineCheck } from 'orca/testing'
 
