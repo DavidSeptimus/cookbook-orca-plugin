@@ -48,7 +48,8 @@ reader had to guess at counts; style doesn't (`>>` metadata, a space before a `(
 cookware name, an amount repeated in the prose).
 
 Where the author's own text has one obvious rewrite, with nothing invented, the problem has a fix.
-A fix is applied only when you ask for it.
+A fix is applied only when you ask for it. [docs/inspections](inspections/README.md) has a page for
+each kind, with its id, examples, the fix or why there is none, and how the card reads it meanwhile.
 
 - **Edit** underlines each problem in a step field with a quiet dotted line; the pointer over it
   shows what it is as the field's tooltip. With the caret in one, a muted line under the field
