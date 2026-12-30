@@ -211,5 +211,7 @@ finds the repository by its topic and looks for new version tags every 30 minute
 ## License
 
 MIT, see [LICENSE](LICENSE); third-party material is in
-[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). The icon is `assets/icon.svg`, rendered with
-`rsvg-convert -w 256 -h 256 assets/icon.svg -o assets/icon.png`.
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). The plugin icon is `assets/icon.svg`; editor
+tabs and the New recipe menu entry use the simpler `assets/icon-small.svg`, drawn for 12–16 px.
+Each is rendered with `rsvg-convert -w 256 -h 256 assets/icon.svg -o assets/icon.png` (likewise
+`icon-small`).

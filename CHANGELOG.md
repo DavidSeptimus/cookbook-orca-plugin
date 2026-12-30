@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- New icon: an orca curled into a C, with a fork for its tail. Tabs and the New recipe menu use a
+  simpler drawing of it that stays readable at 12 to 16 px.
+
 ## 1.1.1 (2026-12-04)
 
 - Printing loads its fonts from the plugin's files instead of embedding them in code. A page

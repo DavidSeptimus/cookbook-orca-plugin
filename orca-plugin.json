@@ -72,7 +72,7 @@
         ],
         "entry": "editor/cooklang.ts",
         "frame": "isolated",
-        "icon": "assets/icon.png"
+        "icon": "assets/icon-small.png"
       },
       {
         "id": "schema-org",
@@ -82,7 +82,7 @@
         ],
         "entry": "editor/schema-org.ts",
         "frame": "isolated",
-        "icon": "assets/icon.png"
+        "icon": "assets/icon-small.png"
       },
       {
         "id": "paprika",
@@ -94,7 +94,7 @@
         "entry": "editor/paprika.ts",
         "contentKind": "bytes",
         "frame": "isolated",
-        "icon": "assets/icon.png"
+        "icon": "assets/icon-small.png"
       }
     ],
     "syntaxes": [
@@ -116,7 +116,7 @@
         "title": "New recipe",
         "extension": ".cook",
         "template": "templates/new-recipe.cook",
-        "icon": "assets/icon.png"
+        "icon": "assets/icon-small.png"
       }
     ],
     "settings": [
